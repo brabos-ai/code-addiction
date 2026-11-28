@@ -172,7 +172,7 @@ describe('docs-no-legacy — tracked paths', () => {
 
 describe('docs-no-legacy — built provider trees', () => {
   const TREES = [
-    'framwork/.claude', 'framwork/.agents', 'framwork/.agent', 'framwork/.cursor', 'framwork/.opencode', 'framwork/.codex', 'framwork/.zcode',
+    'framwork/.claude', 'framwork/.agents', 'framwork/.agent', 'framwork/.cursor', 'framwork/.opencode', 'framwork/.codex', 'framwork/.zcode', 'framwork/.antigravity',
     '.claude/commands', '.claude/skills', '.claude/agents', '.opencode', '.agents', '.codex',
   ];
   it('built output carries no previous docs location', () => {

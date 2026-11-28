@@ -233,14 +233,21 @@ describe('provider-map.json capabilities', () => {
     expect(map.providers.claude.agents).toBe('agents/{name}.md');
   });
 
-  it('agent-capable providers declare an agents pattern; antigrav is deferred', () => {
-    // antigrav's native agents path (.agents/agents/) collides with this repo's
-    // Codex skills root; resolving it means relocating installed projects, so it
-    // is deferred with the decision recorded rather than guessed.
-    for (const key of ['claude', 'cursor', 'opencode', 'codex']) {
+  it('every agent-capable provider declares an agents pattern, antigrav included', () => {
+    for (const key of ['claude', 'cursor', 'opencode', 'codex', 'zcode', 'antigrav']) {
       expect(map.providers[key].agents, `provider ${key} should have an agents pattern`).toBeDefined();
     }
-    expect(map.providers.antigrav.agents, 'antigrav is deliberately deferred').toBeUndefined();
+  });
+
+  it('antigrav runs on codex\'s shared .agents tree and builds agents into .antigravity', () => {
+    const a = map.providers.antigrav;
+    expect(a.dir).toBe('framwork/.agents');
+    expect(a.agentsDir).toBe('framwork/.antigravity');
+    expect(a.agents).toBe('agents/{name}.md');
+    expect(a.capabilities.hooks).toBe(true);
+    expect(a.links).toContain('https://antigravity.google/docs/customization-discovery/');
+    expect(a.links).toContain('https://antigravity.google/docs/subagents/');
+    expect(a.links).not.toContain('https://antigravity.google/docs/rules-workflows');
   });
 
   it('codex agents are emitted outside its shared skills root', () => {
@@ -535,9 +542,9 @@ describe('buildAgents', () => {
   }
 
   it('builds agent files for every agent-capable provider', () => {
-    // 22 agents × 5 providers (claude, cursor, opencode, codex, zcode).
+    // One agent per registry key × 6 providers (claude, cursor, opencode, codex, zcode, antigrav).
     const count = buildAgents(redirected());
-    expect(count).toBe(110);
+    expect(count).toBe(Object.keys(map.agents).length * 6);
   });
 
   it('fails loud when a registered agent has no source file', () => {
@@ -597,9 +604,38 @@ describe('buildAgents', () => {
     expect(zcodeHeader).toMatch(/^tools: Read, Grep$/m);
   });
 
-  it('does not build agents for antigrav (no agents pattern)', () => {
-    const antigravAgentsDir = path.resolve(import.meta.dirname, '..', '..', 'framwork', '.agent', 'agents');
-    expect(fs.existsSync(antigravAgentsDir)).toBe(false);
+  it('AGENT_DIALECTS covers exactly the agent-capable providers', () => {
+    expect(Object.keys(AGENT_DIALECTS).sort()).toEqual(['antigrav', 'claude', 'codex', 'cursor', 'opencode', 'zcode']);
+  });
+
+  it('the antigrav dialect carries name and description only — no tools, model, skills', () => {
+    const { fields, blocks, body } = splitFrontmatter(
+      '---\nname: probe-agent\ndescription: probe\nmodel: sonnet\ntools: Read, Grep\nskills:\n  - x\nmemory: project\n---\n\nBody.\n',
+    );
+    const meta = { name: 'probe-agent', description: 'probe', readonly: true };
+    expect(AGENT_DIALECTS.antigrav({ fields, blocks }, body, meta))
+      .toBe('---\nname: probe-agent\ndescription: probe\n---\n\nBody.\n');
+  });
+
+  it('builds one antigrav agent per registry key into framwork/.antigravity, never into the shared .agents tree', () => {
+    const root = path.resolve(import.meta.dirname, '..', '..', 'framwork');
+    const dir = path.join(root, '.antigravity', 'agents');
+    expect(fs.existsSync(dir), 'framwork/.antigravity/agents missing — run node scripts/build.js').toBe(true);
+    expect(fs.readdirSync(dir).sort()).toEqual(Object.keys(map.agents).map((n) => `${n}.md`).sort());
+    for (const [name, entry] of Object.entries(map.agents)) {
+      const out = fs.readFileSync(path.join(dir, `${name}.md`), 'utf8');
+      const claude = fs.readFileSync(path.join(root, '.claude', 'agents', `${name}.md`), 'utf8');
+      const head = /^---\nname: ([^\n]+)\ndescription: ([^\n]+)\n---\n\n/.exec(out);
+      expect(head, `${name}: header is not name+description only`).not.toBeNull();
+      expect(head[1]).toBe(name);
+      expect(out).not.toMatch(/^(model|tools|skills|memory):/m);
+      // Same body as claude's, except the resource base: resolveResourcePaths points
+      // antigrav's skill references at .agents/, where its skills install.
+      const claudeBody = claude.slice(claude.indexOf('\n---\n', 4) + 6).replace(/^\n/, '').replaceAll('.claude/', '.agents/');
+      expect(out.slice(head[0].length), `${name}: body differs from claude`).toBe(claudeBody);
+      expect(entry.description.length).toBeGreaterThan(0);
+    }
+    expect(fs.existsSync(path.join(root, '.agents', 'agents'))).toBe(false);
   });
 
   it('zcode reuses codex\'s dir, commands and skills patterns byte for byte', () => {
