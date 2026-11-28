@@ -165,7 +165,7 @@ All three are gitignored and packaged explicitly by `release.yml`. `SIDECARS` in
 
 ### Providers
 
-The 6 supported providers (claude, codex, cursor, antigrav, opencode, zcode) are all MCP-capable and markdown-native. Commands and skills build to all 6 by default; agents only to providers declaring an `agents` pattern. Antigravity agents are deliberately deferred — its native `.agents/agents/` collides with the Codex skills root. ZCode reuses codex's `dir`/`commands`/`skills` values verbatim rather than building its own tree, and has its own `agentsDir`. Per-provider capabilities and distribution overrides live in `provider-map.json` → `providers.{name}`.
+The 6 supported providers (claude, codex, cursor, antigrav, opencode, zcode) are all MCP-capable and markdown-native. Commands and skills build to all 6 by default; agents only to providers declaring an `agents` pattern. Antigravity reuses codex's `.agents/skills/` tree like ZCode; its agents build to `framwork/.antigravity` and install to `.agents/agents/`, its MCP file is `.agents/mcp_config.json`, and shared-root removal uses the most-specific-root rule (`exclusiveFiles` in `cli/src/providers.js`). ZCode reuses codex's `dir`/`commands`/`skills` values verbatim rather than building its own tree, and has its own `agentsDir`. Per-provider capabilities and distribution overrides live in `provider-map.json` → `providers.{name}`.
 
 ## Feature Injection System
 
