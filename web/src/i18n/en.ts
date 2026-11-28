@@ -468,7 +468,7 @@ export const en = {
       provider: "Provider",
       directory: "Directory",
       format: "Format",
-      caveat: 'Commands and skills build to all six providers. Agent definitions ship to Claude Code, Cursor, OpenCode, Codex and ZCode — Antigravity is deferred because its native <code class="font-mono">.agents/agents/</code> path collides with the Codex skills root. ZCode reads commands and skills from the same <code class="font-mono">.agents/</code> tree as Codex and keeps its agents in <code class="font-mono">.zcode/</code>, so the two never duplicate a file on disk.',
+      caveat: 'Commands and skills build to all six providers. Agent definitions ship to all six. Antigravity, ZCode and Codex read commands and skills from the same <code class="font-mono">.agents/</code> tree, so none of them duplicates a file on disk. Antigravity keeps its agents in <code class="font-mono">.agents/agents/</code>, ZCode in <code class="font-mono">.zcode/</code> and Codex in <code class="font-mono">.codex/</code>.',
     },
     docsBranch: {
       heading: "Docs Branch",

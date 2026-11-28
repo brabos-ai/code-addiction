@@ -333,6 +333,12 @@ describe('license shown before enabling (L1.9)', () => {
     expect(e.postEnableHint).toContain('grep');
     expect(e.installHint).toContain('npm install -g gitnexus');
   });
+  it('the hint names the Antigravity route: the same server in .agents/mcp_config.json under mcpServers', () => {
+    const hint = catalogEntry().postEnableHint;
+    expect(hint).toContain('.agents/mcp_config.json');
+    expect(hint).toContain('mcpServers');
+    expect(hint).not.toContain('.agent/mcp_config.json');
+  });
   it('add-setup offer row states the license', () => {
     const row = read(COMMANDS_DIR, 'add-setup.md').split('\n').find((l) => l.startsWith('|') && l.includes('gitnexus'));
     expect(row).toContain('PolyForm Noncommercial');

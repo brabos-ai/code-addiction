@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 /**
  * Map of AI provider keys to their source (inside zip) and destination paths.
  * Source is relative to the extracted zip root (e.g. framwork/.claude).
@@ -55,12 +57,18 @@ export const PROVIDERS = {
   },
   antigrav: {
     label: 'Antigravity (Google)',
-    hint: '.agent/skills/',
-    src: 'framwork/.agent',
-    dest: '.agent',
+    hint: '.agents/skills/',
+    // Antigravity's native workspace root is .agents/. Like ZCode it reuses
+    // codex's skills tree, so one copy sits on disk. Unlike ZCode its agents
+    // install INSIDE that shared root (.agents/agents/), which is why
+    // `exclusiveFiles` decides ownership by the most specific root.
+    src: 'framwork/.agents',
+    dest: '.agents',
     commandsSubdir: null,
     skillsSubdir: 'skills',
-    agentsSubdir: null,
+    agentsSubdir: 'agents',
+    agentsSrc: 'framwork/.antigravity',
+    agentsDest: '.agents',
     globalDest: null,
   },
   opencode: {
@@ -130,14 +138,20 @@ export function agentDest(p) {
 
 /**
  * The directory roots a provider writes into: its `dest` and, when agents live
- * elsewhere, the agent root. Codex and ZCode both own `.agents`, so a shared
- * root appears in both providers' answers — that is what `exclusiveFiles` uses
- * to tell a removable file from one a remaining provider still needs.
- * @param {{dest: string, agentsDest?: string}} p  a resolveSelected() entry, so `dest` is already the scope's root
+ * elsewhere, the agent root. Codex, ZCode and Antigravity all own `.agents`, so
+ * a shared root appears in each provider's answer. A provider whose agents sit
+ * INSIDE its own dest (Antigravity: `.agents/agents`) also owns that nested
+ * root — it is what lets `exclusiveFiles` tell its agents from the skills the
+ * other providers share.
+ * @param {{dest: string, agentsSrc?: string, agentsSubdir?: string|null, agentsDest?: string}} p  a resolveSelected() entry, so `dest` is already the scope's root
  * @returns {string[]}
  */
 export function ownedRoots(p) {
-  return [...new Set([p.dest, agentDest(p)])];
+  const roots = [p.dest, agentDest(p)];
+  if (p.agentsSrc && p.agentsSubdir && agentDest(p) === p.dest) {
+    roots.push(path.posix.join(p.dest, p.agentsSubdir));
+  }
+  return [...new Set(roots)];
 }
 
 /**
@@ -149,8 +163,15 @@ function isUnder(file, root) {
 }
 
 /**
- * The manifest files a provider removal may delete: those under a removed
- * provider's roots and under no remaining provider's root.
+ * The manifest files a provider removal may delete.
+ *
+ * MOST-SPECIFIC-ROOT RULE. For each file, take the longest root — among the
+ * removed and the remaining providers' roots — that the file sits under. The
+ * file is removable only when a removed provider owns that root and no remaining
+ * provider does. Deciding by the shallowest root was not enough: once antigrav
+ * owned `.agents` and `.agents/agents`, removing it while codex stayed would
+ * have kept every `.agents/agents/*.md` forever, because `.agents` is still a
+ * kept root. A file under no root at all is never removable.
  *
  * Computable from the manifest alone, with no zip — which is why removal never
  * needs a download.
@@ -161,11 +182,16 @@ function isUnder(file, root) {
  * @returns {string[]}
  */
 export function exclusiveFiles(files, removedProviders, remainingProviders) {
-  const removedRoots = removedProviders.flatMap(ownedRoots);
-  const keptRoots = remainingProviders.flatMap(ownedRoots);
-  return files.filter(
-    (file) => removedRoots.some((r) => isUnder(file, r)) && !keptRoots.some((r) => isUnder(file, r)),
-  );
+  const removedRoots = new Set(removedProviders.flatMap(ownedRoots));
+  const keptRoots = new Set(remainingProviders.flatMap(ownedRoots));
+  const all = [...removedRoots, ...keptRoots];
+  return files.filter((file) => {
+    let owner = null;
+    for (const root of all) {
+      if (isUnder(file, root) && (owner === null || root.length > owner.length)) owner = root;
+    }
+    return owner !== null && removedRoots.has(owner) && !keptRoots.has(owner);
+  });
 }
 
 /**

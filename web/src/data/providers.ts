@@ -18,7 +18,7 @@ export const providers: Provider[] = [
   { key: "claude", name: "Claude Code", dir: ".claude/", format: "commands/" },
   { key: "codex", name: "Codex (OpenAI)", dir: ".agents/", agentsDir: ".codex/", format: "skills/" },
   { key: "cursor", name: "Cursor", dir: ".cursor/", format: "commands/" },
-  { key: "antigrav", name: "Google Antigravity", dir: ".agent/", format: "skills/" },
+  { key: "antigrav", name: "Google Antigravity", dir: ".agents/", format: "skills/" },
   { key: "opencode", name: "OpenCode", dir: ".opencode/", format: "commands/" },
   { key: "zcode", name: "ZCode (Z.ai)", dir: ".agents/", agentsDir: ".zcode/", format: "skills/" },
 ];

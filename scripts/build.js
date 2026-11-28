@@ -2194,16 +2194,20 @@ const skillStrategy = {
 //   cursor    .cursor/agents/<name>.md      name, description, readonly
 //   codex     .codex/agents/<name>.toml     name, description, developer_instructions
 //   zcode     .zcode/agents/<name>.md       name, description, tools, disallowedTools
+//   antigrav  .antigravity/agents/<name>.md (installed to .agents/agents/)  name, description
 //
 // `model` reaches claude only. The sources pin Claude names (sonnet, haiku,
 // inherit), which name nothing on the other four — a subagent pinned to one
 // fails to dispatch on a non-Claude session. Without the key, each of those
 // providers runs the subagent on the session model.
 //
-// antigrav is deliberately absent: its native agents live at .agents/agents/,
-// which collides with this repo's Codex skills root, and resolving that means
-// relocating installed projects. Deferred with the decision recorded, not
-// guessed. It carries no `agents` pattern, so buildResources skips it.
+// antigrav ships name and description only. `tools` is omitted because an
+// unmapped tool name can hang an Antigravity subagent; `model` because the
+// sources pin Claude names; `skills`/`memory` and the remaining optional keys
+// are left to Antigravity's own defaults rather than guessed. Antigravity has
+// no read-only field, so `readonly: true` stays the prose already in the body.
+// Its agents build to framwork/.antigravity, never into the shared
+// framwork/.agents tree, which every codex and zcode install copies whole.
 // ---------------------------------------------------------------------------
 
 /**
@@ -2313,6 +2317,11 @@ const AGENT_DIALECTS = {
     const out = [`name = ${tomlString(meta.name)}`, `description = ${tomlString(meta.description)}`];
     out.push(`developer_instructions = ${tomlMultiline(body)}`);
     return `${out.join('\n')}\n`;
+  },
+
+  antigrav(_frontmatter, body, meta) {
+    const out = [`name: ${meta.name}`, `description: ${yamlScalar(meta.description)}`];
+    return `---\n${out.join('\n')}\n---\n\n${body}\n`;
   },
 
   zcode({ blocks }, body, meta) {

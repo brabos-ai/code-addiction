@@ -56,7 +56,7 @@ IF `git ls-files -- docs` PRINTS ANY PATH (STEP 0, or the STEP 6 post-check):
 ALWAYS:
   ⛔ DO NOT USE: Write on framwork/.codeadd/commands/ or framwork/.codeadd/skills/ (except ecosystem map in STEP 2)
   ⛔ DO NOT USE: Edit on framwork/.codeadd/commands/
-  ⛔ DO NOT USE: Write on provider directories (framwork/.claude/, framwork/.agent/, framwork/.agents/, etc.)
+  ⛔ DO NOT USE: Write on provider directories (framwork/.claude/, framwork/.antigravity/, framwork/.agents/, etc.)
   ⛔ DO NOT: Create commits or stage any files — the user stages after review, by path from the write-set, never `git add -A` or `git add .`
   ⛔ DO NOT: Let agents apply edits directly — coordinator is the sole writer
 ```
@@ -460,7 +460,7 @@ NEVER:
 - Let agents write directly to README.md, docs.astro, index.astro, web/src/data/providers.ts, web/src/i18n/en.ts, web/src/i18n/pt-br.ts (edited only by the coordinator, from a report), or SVG files
 - Edit `web/public/artefact-graph.mmd` or `web/public/ecosystem.json` by hand: STEP 2.1 regenerates both
 - Modify framwork/.codeadd/commands/ or skill files (except ecosystem map in STEP 2)
-- Write to provider directories (framwork/.claude/, framwork/.agent/, etc.)
+- Write to provider directories (framwork/.claude/, framwork/.antigravity/, etc.)
 - Create commits or stage files — leave all changes uncommitted
 - Batch multiple edits into a single Edit tool call
 - Skip `old` text validation before applying any edit

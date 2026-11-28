@@ -144,6 +144,37 @@ describe('ownedRoots', () => {
   it('uses the scope-resolved dest in global scope', () => {
     expect(ownedRoots(resolveSelected(['opencode'], 'global')[0])).toEqual(['.config/opencode']);
   });
+
+  it('antigrav owns .agents and, inside it, .agents/agents — its agents share the root', () => {
+    expect(ownedRoots(resolveSelected(['antigrav'])[0])).toEqual(['.agents', '.agents/agents']);
+  });
+});
+
+describe('antigrav on the native .agents root (L2.1)', () => {
+  it('resolves to the shared skills tree and its own agents source', () => {
+    const [a] = resolveSelected(['antigrav']);
+    expect(a.hint).toBe('.agents/skills/');
+    expect(a.src).toBe('framwork/.agents');
+    expect(a.dest).toBe('.agents');
+    expect(a.agentsSubdir).toBe('agents');
+    expect(a.agentsSrc).toBe('framwork/.antigravity');
+    expect(a.agentsDest).toBe('.agents');
+    expect(a.commandsSubdir).toBeNull();
+    expect(a.globalDest).toBeNull();
+    expect(a.agentInjection).toBeUndefined();
+  });
+
+  // Snapshot of `main` — a change here is a change to another provider's install.
+  it('leaves every other provider entry exactly as it was on main', () => {
+    const { antigrav: _a, ...others } = PROVIDERS;
+    expect(others).toEqual({
+      claude: { label: 'Claude Code', hint: '.claude/commands/', src: 'framwork/.claude', dest: '.claude', commandsSubdir: 'commands', skillsSubdir: 'skills', agentsSubdir: 'agents', agentInjection: true, globalDest: '.claude' },
+      codex: { label: 'Codex (OpenAI)', hint: '.agents/skills/', src: 'framwork/.agents', dest: '.agents', commandsSubdir: null, skillsSubdir: 'skills', agentsSubdir: 'agents', agentsSrc: 'framwork/.codex', agentsDest: '.codex', globalDest: '.agents' },
+      cursor: { label: 'Cursor', hint: '.cursor/commands/', src: 'framwork/.cursor', dest: '.cursor', commandsSubdir: 'commands', skillsSubdir: 'skills', agentsSubdir: 'agents', globalDest: null },
+      opencode: { label: 'OpenCode', hint: '.opencode/commands/', src: 'framwork/.opencode', dest: '.opencode', commandsSubdir: 'commands', skillsSubdir: 'skills', agentsSubdir: 'agents', globalDest: '.config/opencode' },
+      zcode: { label: 'ZCode (Z.ai)', hint: '.agents/skills/', src: 'framwork/.agents', dest: '.agents', commandsSubdir: null, skillsSubdir: 'skills', agentsSubdir: 'agents', agentsSrc: 'framwork/.zcode', agentsDest: '.zcode', globalDest: '.agents' },
+    });
+  });
 });
 
 describe('exclusiveFiles (L1.1)', () => {
@@ -190,5 +221,33 @@ describe('exclusiveFiles (L1.1)', () => {
     expect(exclusiveFiles(files, sel(['opencode'], 'global'), sel(['claude'], 'global'))).toEqual([
       '.config/opencode/commands/a.md',
     ]);
+  });
+});
+
+describe('exclusiveFiles — the most-specific-root rule (L2.4)', () => {
+  // codex, zcode and antigrav all own `.agents`; antigrav's agents sit inside it.
+  const files = ['.agents/skills/s/SKILL.md', '.agents/agents/a.md', '.codex/agents/c.toml', '.zcode/agents/z.md'];
+  const run = (removed, kept) => exclusiveFiles(files, resolveSelected(removed), resolveSelected(kept)).sort();
+
+  it('remove antigrav, keep codex -> only the agents', () => {
+    expect(run(['antigrav'], ['codex'])).toEqual(['.agents/agents/a.md']);
+  });
+  it('remove antigrav, keep zcode -> only the agents', () => {
+    expect(run(['antigrav'], ['zcode'])).toEqual(['.agents/agents/a.md']);
+  });
+  it('remove codex, keep antigrav -> only .codex', () => {
+    expect(run(['codex'], ['antigrav'])).toEqual(['.codex/agents/c.toml']);
+  });
+  it('remove codex and zcode, keep antigrav -> both agent roots, not .agents', () => {
+    expect(run(['codex', 'zcode'], ['antigrav'])).toEqual(['.codex/agents/c.toml', '.zcode/agents/z.md']);
+  });
+  it('remove antigrav, codex and zcode -> all four', () => {
+    expect(run(['antigrav', 'codex', 'zcode'], [])).toEqual([...files].sort());
+  });
+  it('remove codex, keep zcode (no antigrav) -> identical to main', () => {
+    expect(run(['codex'], ['zcode'])).toEqual(['.codex/agents/c.toml']);
+  });
+  it('remove antigrav alone -> everything under .agents', () => {
+    expect(run(['antigrav'], [])).toEqual(['.agents/agents/a.md', '.agents/skills/s/SKILL.md']);
   });
 });

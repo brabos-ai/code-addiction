@@ -2,7 +2,9 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { pruneObsolete } from '../src/release-copy.js';
+import AdmZip from 'adm-zip';
+import { pruneObsolete, copyRelease } from '../src/release-copy.js';
+import { resolveSelected } from '../src/providers.js';
 
 /**
  * pruneObsolete removes the files a previous install wrote and this one did not, and the
@@ -83,5 +85,21 @@ describe('pruneObsolete — emptied directories', () => {
 
     expect(removed).toBe(0);
     expect(has('.codeadd/history/session.json')).toBe(true);
+  });
+});
+
+describe('copyRelease — antigrav writes the native root only (L2.1b)', () => {
+  it('puts skills in .agents/skills and agents in .agents/agents, nothing under .agent/', () => {
+    const zip = new AdmZip();
+    zip.addFile('framwork/.agents/skills/x/SKILL.md', Buffer.from('skill'));
+    zip.addFile('framwork/.antigravity/agents/y.md', Buffer.from('agent'));
+    zip.addFile('framwork/.codeadd/scripts/z.cjs', Buffer.from('z'));
+
+    const written = copyRelease(zip, root, resolveSelected(['antigrav']));
+
+    expect(has('.agents/skills/x/SKILL.md')).toBe(true);
+    expect(has('.agents/agents/y.md')).toBe(true);
+    expect(has('.agent')).toBe(false);
+    expect(written).toEqual(expect.arrayContaining(['.agents/skills/x/SKILL.md', '.agents/agents/y.md']));
   });
 });

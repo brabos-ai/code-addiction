@@ -198,6 +198,10 @@ It takes effect on Claude Code, Cursor and OpenCode. Codex, Antigravity and ZCod
 as skills and cannot receive feature injection, so the flag changes nothing there: their commands keep
 the human wording.
 
+Antigravity does receive the commands as skills and the subagents, so `/add-plan`, `/add-build` and
+`/add-review` run there in its interactive session. The headless path for bots (`agy -p`) is out of
+scope under Google's terms for consumer plans, and this guide documents no headless invocation for it.
+
 ## 8. Answer a stop
 
 A stop that waits ends the call with `needs-approval`, and `next_step` holds the numbered questions.
