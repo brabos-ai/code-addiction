@@ -10,6 +10,8 @@ import {
   registerProvider,
   writeMcpRegistration,
   unregisterProvider,
+  unregisterLegacy,
+  LEGACY_MCP_CONFIG,
 } from '../src/mcp-registration.js';
 import { PROVIDERS, resolveSelected } from '../src/providers.js';
 
@@ -371,5 +373,33 @@ describe('unregisterProvider (L1.2)', () => {
   it('no config file at all: reports absent and creates nothing', () => {
     expect(unregisterProvider(cwd, 'claude').status).toBe('absent');
     expect(fs.existsSync(path.join(cwd, '.mcp.json'))).toBe(false);
+  });
+});
+
+describe('antigrav MCP on the native root (L2.2)', () => {
+  it('registers in .agents/mcp_config.json and creates no .agent/', () => {
+    expect(MCP_CONFIG.antigrav.file).toBe('.agents/mcp_config.json');
+    expect(registerProvider(cwd, 'antigrav', '1.2.3').status).toBe('written');
+    expect(readJson('.agents/mcp_config.json').mcpServers[SERVER_NAME]).toEqual(registrationFor('1.2.3'));
+    expect(fs.existsSync(path.join(cwd, '.agent'))).toBe(false);
+  });
+
+  it('names the legacy file the installer used to write', () => {
+    expect(LEGACY_MCP_CONFIG.antigrav).toEqual({ file: '.agent/mcp_config.json', format: 'mcpServers' });
+  });
+
+  it('unregisterLegacy removes only the docs server and keeps another one', () => {
+    fs.mkdirSync(path.join(cwd, '.agent'));
+    fs.writeFileSync(
+      path.join(cwd, '.agent/mcp_config.json'),
+      JSON.stringify({ mcpServers: { [SERVER_NAME]: registrationFor('1.0.0'), other: { command: 'x' } } }),
+    );
+    expect(unregisterLegacy(cwd, 'antigrav').status).toBe('removed');
+    expect(readJson('.agent/mcp_config.json')).toEqual({ mcpServers: { other: { command: 'x' } } });
+  });
+
+  it('unregisterLegacy on a project with no legacy file touches nothing', () => {
+    expect(unregisterLegacy(cwd, 'antigrav').status).not.toBe('removed');
+    expect(fs.existsSync(path.join(cwd, '.agent'))).toBe(false);
   });
 });

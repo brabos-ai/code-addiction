@@ -39,10 +39,18 @@ export const SERVER_NAME = 'codeadd-docs';
 export const MCP_CONFIG = {
   claude: { file: '.mcp.json', format: 'mcpServers' },
   cursor: { file: '.cursor/mcp.json', format: 'mcpServers' },
-  antigrav: { file: '.agent/mcp_config.json', format: 'mcpServers' },
+  antigrav: { file: '.agents/mcp_config.json', format: 'mcpServers' },
   opencode: { file: 'opencode.json', format: 'opencode' },
   codex: { file: '.codex/config.toml', format: 'toml' },
   zcode: { file: '.zcode/config.json', format: 'mcp.servers' },
+};
+
+/**
+ * Where a provider's registration used to live, for the one-time move to the
+ * native root. Only `unregisterLegacy` reads it — registration never writes here.
+ */
+export const LEGACY_MCP_CONFIG = {
+  antigrav: { file: '.agent/mcp_config.json', format: 'mcpServers' },
 };
 
 /**
@@ -159,8 +167,7 @@ function removalLine(file) {
  *
  * @returns {{provider: string, status: 'removed'|'absent'|'print'|'unreadable', file: string|null, line: string}}
  */
-export function unregisterProvider(cwd, providerKey) {
-  const config = MCP_CONFIG[providerKey];
+export function unregisterProvider(cwd, providerKey, config = MCP_CONFIG[providerKey]) {
   if (!config || config.format === 'toml') {
     return { provider: providerKey, status: 'print', file: config?.file ?? null, line: removalLine(config?.file) };
   }
@@ -194,6 +201,19 @@ export function unregisterProvider(cwd, providerKey) {
     // A config this cannot write degrades to a printed line, like registration.
     return result('print');
   }
+}
+
+/**
+ * Remove the docs server from a provider's LEGACY config file — the same
+ * one-key removal `unregisterProvider` does, on the path the installer used
+ * before the provider moved. Nothing else in the file is touched.
+ * @param {string} cwd
+ * @param {string} providerKey
+ */
+export function unregisterLegacy(cwd, providerKey) {
+  const legacy = LEGACY_MCP_CONFIG[providerKey];
+  if (!legacy) return { provider: providerKey, status: 'absent', file: null, line: removalLine(undefined) };
+  return unregisterProvider(cwd, providerKey, legacy);
 }
 
 /**
