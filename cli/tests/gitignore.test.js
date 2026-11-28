@@ -49,7 +49,7 @@ describe('getInstalledDirs', () => {
     expect(dirs).toContain('.codeadd/*');
     expect(dirs).toContain('.claude/');
     expect(dirs).toContain('.agents/');
-    expect(dirs).toContain('.agent/');
+    expect(dirs).not.toContain('.agent/');
     expect(dirs).toContain('.cursor/');
   });
 
@@ -67,10 +67,11 @@ describe('getInstalledDirs', () => {
 
   it('deduplicates when two providers share same dest', () => {
     const dirs = getInstalledDirs(['claude', 'codex', 'antigrav']);
-    // codex (.agents/) and antigrav (.agent/) are different dirs — no dedup needed
-    // but if same dest were shared, Set would deduplicate
-    expect(dirs).toContain('.agents/');
-    expect(dirs).toContain('.agent/');
+    // codex and antigrav now share .agents/ — it must appear once
+    expect(dirs.filter((d) => d === '.agents/')).toHaveLength(1);
+    expect(dirs).not.toContain('.agent/');
+    expect(getInstalledDirs(['antigrav'])).toContain('.agents/');
+    expect(getInstalledDirs(['antigrav'])).not.toContain('.agent/');
     expect(new Set(dirs).size).toBe(dirs.length);
   });
 });

@@ -81,6 +81,7 @@ function releaseZip() {
   add('framwork/.agents/skills/base/SKILL.md', 'base');
   add('framwork/.codex/agents/a.toml', 'a');
   add('framwork/.zcode/agents/a.md', 'a');
+  add('framwork/.antigravity/agents/a.md', 'a');
   add('framwork/.codeadd/injection-points.json', JSON.stringify(SIDECAR));
   add('framwork/.codeadd/fragments/tdd-pipeline/add-new.md', frag('tdd', 'TDD-CONTENT'));
   add('framwork/.codeadd/fragments/qa-pipeline/add-new.md', frag('qa', 'QA-CONTENT'));
@@ -460,6 +461,22 @@ describe('applyDesiredState — remove providers (L2.3, L2.7, L2.12)', () => {
     expect(fs.existsSync(abs('.claude'))).toBe(false);
     expect(fs.existsSync(abs('.codeadd/scripts/x.sh'))).toBe(true);
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('only .codeadd/ remains'));
+  });
+});
+
+describe('applyDesiredState — removing antigrav from a shared .agents root (L2.5)', () => {
+  it('deletes .agents/agents/*.md, prunes the emptied dir and keeps .agents/skills/**', async () => {
+    seed(['codex', 'antigrav']);
+    expect(fs.existsSync(abs('.agents/agents/a.md'))).toBe(true);
+
+    await applyDesiredState(dir, { providers: ['codex'] }, { force: true });
+
+    expect(fs.existsSync(abs('.agents/agents/a.md'))).toBe(false);
+    expect(fs.existsSync(abs('.agents/agents'))).toBe(false);
+    expect(fs.existsSync(abs('.agents/skills/base/SKILL.md'))).toBe(true);
+    expect(fs.existsSync(abs('.codex/agents/a.toml'))).toBe(true);
+    expect(manifest().files).not.toContain('.agents/agents/a.md');
+    expect(manifest().files).toContain('.agents/skills/base/SKILL.md');
   });
 });
 
