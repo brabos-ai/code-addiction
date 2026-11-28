@@ -50,6 +50,10 @@ describe('release packaging', () => {
     }
   });
 
+  it('does not package the legacy .agent dir — nothing builds it any more', () => {
+    expect(packagedSubdirs()).not.toContain('.agent');
+  });
+
   it('ships every post-install runtime .codeadd/* dir', () => {
     const subdirs = packagedSubdirs();
     // These hold assets consumed AFTER install (not build-source compiled into
