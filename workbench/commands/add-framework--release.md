@@ -212,7 +212,7 @@ git diff --stat [LATEST_TAG]..main
 git diff --name-status [LATEST_TAG]..main
 ```
 
-Use file changes to enrich terse commit messages. Provider dirs (`framwork/.claude/`, `framwork/.agent/`, etc.) are generated — exclude from individual listing, summarize as one line if changed.
+Use file changes to enrich terse commit messages. Provider dirs (`framwork/.claude/`, `framwork/.antigravity/`, etc.) are generated — exclude from individual listing, summarize as one line if changed.
 
 ### Plan scan
 
@@ -346,7 +346,7 @@ NEVER:
 - Hand-edit the version field in `cli/package.json` — leaves `package-lock.json` stale
 - Create or push the tag with `git tag` — use `node scripts/create-release-tag.cjs`
 - Run `node scripts/build.js` — pipeline's job
-- Commit generated provider files (`framwork/.claude/`, `.agent/`, etc.)
+- Commit generated provider files (`framwork/.claude/`, `.antigravity/`, etc.)
 - Merge to production for beta releases — beta tags come from main
 - Create a second changelog file — `CHANGELOG.md` is the one, and STEP 4 promotes it
 - Call `gh release create` — pipeline handles release creation
