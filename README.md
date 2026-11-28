@@ -160,12 +160,14 @@ ANALYSIS  (understand existing codebase)
 - Optional providers:
   - Claude Code -> `.claude/`
   - Codex (OpenAI) -> `.codex/`
-  - Google Antigravity -> `.agent/`
+  - Google Antigravity -> `.agents/` (skills, commands as skills, agents in `.agents/agents/`, MCP in `.agents/mcp_config.json`)
   - Cursor -> `.cursor/`
   - OpenCode -> `.opencode/`
   - ZCode (Z.ai) -> `.codex/` (commands/skills, shared with Codex; agents go to `.zcode/`)
 
-Commands and skills install to every provider you select. Subagents install to Claude Code, Cursor, OpenCode, Codex and ZCode (Antigravity is not yet supported for agents).
+Commands and skills install to every provider you select. Subagents install to all six providers: Claude Code, Cursor, OpenCode, Codex, ZCode and Antigravity.
+
+Prompting Antigravity in pt-BR may be limited, according to Google's help (https://support.google.com/googleone/answer/16286513?hl=pt-BR); this note is kept or adjusted after the interactive smoke test.
 
 ## Repository structure
 

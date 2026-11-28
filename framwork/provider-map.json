@@ -28,13 +28,16 @@
       ]
     },
     "antigrav": {
-      "dir": "framwork/.agent",
+      "dir": "framwork/.agents",
       "featureInjection": false,
+      "agentsDir": "framwork/.antigravity",
       "commands": "skills/{name}/SKILL.md",
       "skills": "skills/{name}/SKILL.md",
-      "capabilities": { "hooks": false, "agentDispatch": true, "mcp": true, "nativeFormat": "md", "slashCommands": true, "structuredQuestions": false },
+      "agents": "agents/{name}.md",
+      "capabilities": { "hooks": true, "agentDispatch": true, "mcp": true, "nativeFormat": "md", "slashCommands": true, "structuredQuestions": false },
       "links": [
-        "https://antigravity.google/docs/rules-workflows",
+        "https://antigravity.google/docs/customization-discovery/",
+        "https://antigravity.google/docs/subagents/",
         "https://antigravity.google/docs/mcp",
         "https://antigravity.google/docs/skills"
       ]

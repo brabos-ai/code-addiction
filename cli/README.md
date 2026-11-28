@@ -104,9 +104,11 @@ no flag. See `codeadd --help` for every flag.
 - Provider integration (optional, selected interactively):
   - Claude Code -> `.claude/`
   - Codex (OpenAI) -> `.agents/`
-  - Google Antigravity -> `.agent/`
+  - Google Antigravity -> `.agents/` (skills, commands as skills, agents in `.agents/agents/`, MCP in `.agents/mcp_config.json`)
   - Cursor -> `.cursor/`
   - OpenCode -> `.opencode/`
+
+An Antigravity install made by an earlier release lives under the legacy `.agent` directory. `codeadd update` moves it to `.agents/` and removes only the files the installer wrote there; `codeadd migrate` finishes the move after an update. Re-running `codeadd install` over such a project does not run migrations.
 
 ## Runtime
 

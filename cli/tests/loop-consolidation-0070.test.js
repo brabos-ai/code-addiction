@@ -189,8 +189,9 @@ describe('0070 L1 — build-side unit', () => {
     expect(withAgents).toContain('codex');
   });
 
-  it('L1.3 antigrav is deliberately deferred — no agents pattern', () => {
-    expect(MAP.providers.antigrav.agents).toBeUndefined();
+  it('L1.3 antigrav registers an agents pattern and its own agentsDir', () => {
+    expect(MAP.providers.antigrav.agents).toBe('agents/{name}.md');
+    expect(MAP.providers.antigrav.agentsDir).toBe('framwork/.antigravity');
   });
 
   it('L1.3 every registered agent is emitted for every agent-capable provider (fail loud, never silent)', () => {

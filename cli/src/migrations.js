@@ -5,6 +5,9 @@ import { readManifest, saveManifest } from './injection-core.js';
 import { resolveSelected } from './providers.js';
 import { parse as parseYaml } from 'yaml';
 import { docsRootOf } from './docs-root.js';
+import { shouldPreserve } from './release-copy.js';
+import { loadCatalog, LEGACY_PLUGIN_SKILLS } from './plugins.js';
+import { unregisterLegacy, LEGACY_MCP_CONFIG } from './mcp-registration.js';
 
 /**
  * Files that releases up to v0.7.1 shipped and v0.7.2+ does not.
@@ -597,6 +600,140 @@ export function removeRetiredQaKeys(ctx) {
 }
 // retired-qa-key:end
 
+// ---------------------------------------------------------------------------
+// 0009 — Antigravity moves from the legacy .agent/ root to the native .agents/
+// ---------------------------------------------------------------------------
+
+const LEGACY_ANTIGRAV_ROOT = '.agent';
+
+/** Whether `dir` holds at least one `.md` file, directly. */
+function holdsMarkdown(dir) {
+  try {
+    return fs.readdirSync(dir, { withFileTypes: true }).some((e) => e.isFile() && e.name.endsWith('.md'));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether `full` is a real path inside the legacy root — resolved, with every
+ * symlink on the way followed. A manifest entry such as `.agent/../x`, or a
+ * `.agent/skills` link into a shared directory, passes a prefix test and still
+ * lands outside `.agent/`; only the resolved path says where a delete would hit.
+ */
+function insideLegacyRoot(legacy, full) {
+  try {
+    const root = fs.realpathSync(legacy);
+    const parent = fs.realpathSync(path.dirname(full));
+    return parent === root || parent.startsWith(root + path.sep);
+  } catch {
+    return false;
+  }
+}
+
+/** Remove empty directories under `dir`, deepest first. Real directories only — a link is never followed. */
+function pruneEmptyUnder(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) pruneEmptyUnder(path.join(dir, entry.name));
+  }
+  if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);
+}
+
+/**
+ * Finish moving an Antigravity install from `.agent/` to `.agents/`.
+ *
+ * `update` already removed the manifest files the new release no longer writes, and
+ * `pruneObsolete` walks up emptied directories. What the manifest diff cannot reach is
+ * handled here: the legacy MCP entry, plugin skills (copied outside the manifest) and the
+ * emptied `.agent/` tree. Everything deleted is either manifest-listed, a catalog plugin
+ * skill, or the one `codeadd-docs` key — never a path outside `.agent/`, never a user file.
+ *
+ * Runs only for a project that selected antigrav; otherwise a no-op the runner records.
+ * Throws while the native tree is missing so `migrate` on an un-updated project cannot
+ * delete `.agent/` with nothing in its place — the runner reports it and retries.
+ *
+ * @param {{cwd: string, providers: {key: string}[]}} ctx
+ * @returns {{changes: string[]}}
+ */
+export function moveAntigravToNativeRoot(ctx) {
+  const changes = [];
+  if (!ctx.providers.some((p) => p.key === 'antigrav')) return { changes };
+
+  if (!holdsMarkdown(path.join(ctx.cwd, '.agents', 'agents'))) {
+    throw new Error('Antigravity native tree not installed (.agents/agents/ holds no .md) — run `codeadd update` first');
+  }
+
+  const legacy = path.join(ctx.cwd, LEGACY_ANTIGRAV_ROOT);
+
+  // 2. manifest-owned files still on disk. On the update path the OLD manifest is still on
+  // disk here (runMigrations runs before writeManifest).
+  const manifest = readManifest(ctx.cwd);
+  let removedFiles = 0;
+  const listed = Array.isArray(manifest?.files) ? manifest.files : [];
+  for (const rel of listed) {
+    if (typeof rel !== 'string' || !rel.startsWith(`${LEGACY_ANTIGRAV_ROOT}/`) || shouldPreserve(rel)) continue;
+    const full = path.join(ctx.cwd, rel);
+    // Files only: an entry naming a directory is not ours to remove.
+    let stat;
+    try {
+      stat = fs.lstatSync(full);
+    } catch {
+      continue;
+    }
+    if (stat.isDirectory() || !insideLegacyRoot(legacy, full)) continue;
+    fs.rmSync(full, { force: true });
+    removedFiles++;
+  }
+  if (removedFiles > 0) changes.push(`removed ${removedFiles} installer-written file(s) under ${LEGACY_ANTIGRAV_ROOT}/`);
+
+  // 3. plugin skills — the same union removePluginSkillsFor reads, never a literal name.
+  const skillNames = new Set([
+    ...Object.values(loadCatalog()).flatMap((entry) => entry?.skills ?? []),
+    ...Object.values(LEGACY_PLUGIN_SKILLS).flat(),
+  ]);
+  for (const name of skillNames) {
+    if (!name || name.includes('/') || name.includes('\\') || name.startsWith('.')) continue;
+    const dir = path.join(legacy, 'skills', name);
+    if (!fs.existsSync(dir) || !insideLegacyRoot(legacy, dir)) continue;
+    fs.rmSync(dir, { recursive: true, force: true });
+    changes.push(`removed plugin skill ${LEGACY_ANTIGRAV_ROOT}/skills/${name}`);
+  }
+
+  // 4. the legacy MCP entry; delete the file only when the installer's own empty shell is all that is left.
+  const mcpRel = LEGACY_MCP_CONFIG.antigrav.file;
+  const unregistered = unregisterLegacy(ctx.cwd, 'antigrav');
+  if (unregistered.status === 'removed') changes.push(`removed the codeadd-docs server from ${mcpRel}`);
+  const mcpFile = path.join(ctx.cwd, mcpRel);
+  if (fs.existsSync(mcpFile)) {
+    let parsed = null;
+    try {
+      parsed = JSON.parse(fs.readFileSync(mcpFile, 'utf8'));
+    } catch {
+      // A file this cannot read is the user's — left alone.
+    }
+    const servers = parsed && typeof parsed === 'object' ? parsed.mcpServers : null;
+    const onlyEmptyServers =
+      servers && typeof servers === 'object' && Object.keys(parsed).length === 1 && Object.keys(servers).length === 0;
+    if (onlyEmptyServers) {
+      fs.rmSync(mcpFile, { force: true });
+      changes.push(`deleted the emptied ${mcpRel}`);
+    }
+  }
+
+  // 5. empty directories under .agent/, then .agent/ itself only if that left it empty.
+  if (fs.existsSync(legacy) && fs.lstatSync(legacy).isDirectory()) {
+    for (const entry of fs.readdirSync(legacy, { withFileTypes: true })) {
+      if (entry.isDirectory()) pruneEmptyUnder(path.join(legacy, entry.name));
+    }
+    if (fs.readdirSync(legacy).length === 0) {
+      fs.rmdirSync(legacy);
+      changes.push(`removed the empty ${LEGACY_ANTIGRAV_ROOT}/`);
+    }
+  }
+
+  return { changes };
+}
+
 export const MIGRATIONS = [
   {
     id: '0001-prune-legacy-orphans',
@@ -627,6 +764,11 @@ export const MIGRATIONS = [
     id: '0008-remove-qa-auth-seed',
     description: 'Remove a retired QA key from both settings files and tell the user to rerun /add-qa-setup (BREAKING for QA users)',
     run: removeRetiredQaKeys,
+  },
+  {
+    id: '0009-antigrav-native-root',
+    description: 'Move Antigravity from .agent/ to the native .agents/ — removes only what the installer wrote under .agent/, the legacy docs MCP entry and plugin skills; keeps user files',
+    run: moveAntigravToNativeRoot,
   },
 ];
 

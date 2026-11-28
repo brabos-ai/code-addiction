@@ -469,7 +469,7 @@ export const ptBr: Strings = {
       provider: "Provider",
       directory: "Pasta",
       format: "Formato",
-      caveat: 'Comandos e skills são gerados para os seis providers. As definições de agent vão para Claude Code, Cursor, OpenCode, Codex e ZCode — o Antigravity fica para depois porque o caminho nativo dele, <code class="font-mono">.agents/agents/</code>, colide com a raiz de skills do Codex. O ZCode lê comandos e skills da mesma árvore <code class="font-mono">.agents/</code> do Codex e guarda os agents em <code class="font-mono">.zcode/</code>, então os dois nunca duplicam um arquivo no disco.',
+      caveat: 'Comandos e skills são gerados para os seis providers. As definições de agent vão para os seis. Antigravity, ZCode e Codex leem comandos e skills da mesma árvore <code class="font-mono">.agents/</code>, então nenhum deles duplica um arquivo no disco. O Antigravity guarda os agents em <code class="font-mono">.agents/agents/</code>, o ZCode em <code class="font-mono">.zcode/</code> e o Codex em <code class="font-mono">.codex/</code>.',
     },
     docsBranch: {
       heading: "Branch de docs",
