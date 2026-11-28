@@ -331,7 +331,7 @@ describe('0006-retire-board (0075B)', () => {
     if (boardJson) fs.writeFileSync(path.join(tmpDir, '.codeadd', 'board.json'), BOARD_JSON, 'utf8');
   }
 
-  it('the registry reads exactly 0001, 0002, 0003, 0006, 0007, 0008 — 0004 is gone and 0005 moved to docs migrate', () => {
+  it('the registry reads exactly 0001, 0002, 0003, 0006, 0007, 0008, 0009 — 0004 is gone and 0005 moved to docs migrate', () => {
     expect(MIGRATIONS.map((m) => m.id)).toEqual([
       '0001-prune-legacy-orphans',
       '0002-harvest-relations',
@@ -339,6 +339,7 @@ describe('0006-retire-board (0075B)', () => {
       '0006-retire-board',
       '0007-move-qa-auth-seed',
       '0008-remove-qa-auth-seed',
+      '0009-antigrav-native-root',
     ]);
     expect(allMigrationIds()).toEqual([...allMigrationIds()].sort());
     expect(MIGRATIONS.find((m) => m.id === '0006-retire-board').description).toMatch(/board/i);
@@ -466,8 +467,8 @@ describe('0007-move-qa-auth-seed is superseded and 0008-remove-qa-auth-seed remo
     expect(description).toMatch(/0008/);
   });
 
-  it('0008 is the last id of allMigrationIds()', () => {
-    expect(allMigrationIds().at(-1)).toBe(ID8);
+  it('0008 sorts before every later id of allMigrationIds()', () => {
+    expect(allMigrationIds().indexOf(ID8)).toBe(allMigrationIds().length - 2);
   });
 
   it('0008 removes the key from the tracked and the local file, keeps every other key, warns BREAKING and prints no value', () => {
@@ -566,5 +567,108 @@ describe('0007-move-qa-auth-seed is superseded and 0008-remove-qa-auth-seed remo
     expect(warned).toMatch(/BREAKING:/);
     const all = Object.values(mocked).flatMap((fn) => fn.mock.calls.flat()).join('\n');
     expect(all).not.toContain(SEED);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 0009 — Antigravity moves from the legacy .agent/ root to the native .agents/
+// ---------------------------------------------------------------------------
+describe('0009-antigrav-native-root (L2.6–L2.8)', () => {
+  const ID = '0009-antigrav-native-root';
+  const only = MIGRATIONS.filter((m) => m.id === ID);
+  const ledgerWithout = () => allMigrationIds().filter((id) => id !== ID);
+  const put = (rel, text = 'x') => {
+    const full = path.join(tmpDir, rel);
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, text);
+  };
+  const has = (rel) => fs.existsSync(path.join(tmpDir, rel));
+  const run = (keys) =>
+    runMigrations({ cwd: tmpDir, providers: keys.map((key) => ({ key, dest: '.agents' })) }, ledgerWithout(), { registry: only });
+  const MCP = (extra = {}) => JSON.stringify({ mcpServers: { 'codeadd-docs': { command: 'npx', args: [] }, ...extra } });
+  const nativeTree = () => put('.agents/agents/a.md');
+
+  function seedLegacy({ userFile, mcp }) {
+    writeManifestFile(tmpDir, {
+      version: '1.0.0',
+      providers: ['antigrav'],
+      files: ['.agent/skills/add-plan/SKILL.md', '.agents/skills/add-plan/SKILL.md', '.agents/agents/a.md'],
+    });
+    put('.agent/skills/add-plan/SKILL.md');
+    put('.agent/skills/add--gitnexus/SKILL.md');
+    put('.agent/mcp_config.json', mcp);
+    if (userFile) put('.agent/rules/mine.md', 'mine');
+  }
+
+  it('L2.6 removes managed files, plugin skills and the one MCP key; keeps the user file and .agent/', () => {
+    seedLegacy({ userFile: true, mcp: MCP({ other: { command: 'x' } }) });
+    nativeTree();
+    put('.agents/skills/add-plan/SKILL.md');
+
+    const result = run(['antigrav']);
+
+    expect(result.failed).toEqual([]);
+    expect(result.applied).toEqual([ID]);
+    expect(has('.agent/skills/add-plan/SKILL.md')).toBe(false);
+    expect(has('.agent/skills/add--gitnexus')).toBe(false);
+    expect(JSON.parse(fs.readFileSync(path.join(tmpDir, '.agent/mcp_config.json'), 'utf8'))).toEqual({
+      mcpServers: { other: { command: 'x' } },
+    });
+    expect(has('.agent/rules/mine.md')).toBe(true);
+    expect(has('.agent')).toBe(true);
+    // Never outside .agent/
+    expect(has('.agents/skills/add-plan/SKILL.md')).toBe(true);
+    expect(has('.agents/agents/a.md')).toBe(true);
+    for (const line of result.changes) expect(line).toMatch(/^(removed|deleted|updated)\b/);
+  });
+
+  it('L2.6 with no user file and an MCP file holding only the docs server, .agent/ is gone', () => {
+    seedLegacy({ userFile: false, mcp: MCP() });
+    nativeTree();
+
+    const result = run(['antigrav']);
+
+    expect(result.failed).toEqual([]);
+    expect(has('.agent')).toBe(false);
+    expect(has('.agents/agents/a.md')).toBe(true);
+  });
+
+  it('L2.6 preserves a manifest-listed path that shouldPreserve protects', () => {
+    seedLegacy({ userFile: false, mcp: MCP() });
+    nativeTree();
+    put('.agent/skills/add-plan/history/session.json', 'keep');
+    writeManifestFile(tmpDir, {
+      version: '1.0.0',
+      providers: ['antigrav'],
+      files: ['.agent/skills/add-plan/SKILL.md', '.agent/skills/add-plan/history/session.json'],
+    });
+
+    run(['antigrav']);
+
+    expect(has('.agent/skills/add-plan/history/session.json')).toBe(true);
+  });
+
+  it('L2.7 throws while the native tree is missing, deletes nothing and is reported failed, not applied', () => {
+    seedLegacy({ userFile: false, mcp: MCP() });
+
+    const result = run(['antigrav']);
+
+    expect(result.applied).toEqual([]);
+    expect(result.failed.map((f) => f.id)).toEqual([ID]);
+    expect(has('.agent/skills/add-plan/SKILL.md')).toBe(true);
+    expect(has('.agent/skills/add--gitnexus/SKILL.md')).toBe(true);
+    expect(has('.agent/mcp_config.json')).toBe(true);
+  });
+
+  it('L2.8 without antigrav it touches nothing and is recorded as applied', () => {
+    seedLegacy({ userFile: false, mcp: MCP() });
+
+    const result = run(['claude', 'codex']);
+
+    expect(result.failed).toEqual([]);
+    expect(result.applied).toEqual([ID]);
+    expect(result.changes).toEqual([]);
+    expect(has('.agent/skills/add-plan/SKILL.md')).toBe(true);
+    expect(has('.agent/mcp_config.json')).toBe(true);
   });
 });
