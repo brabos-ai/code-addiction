@@ -615,6 +615,22 @@ function holdsMarkdown(dir) {
   }
 }
 
+/**
+ * Whether `full` is a real path inside the legacy root — resolved, with every
+ * symlink on the way followed. A manifest entry such as `.agent/../x`, or a
+ * `.agent/skills` link into a shared directory, passes a prefix test and still
+ * lands outside `.agent/`; only the resolved path says where a delete would hit.
+ */
+function insideLegacyRoot(legacy, full) {
+  try {
+    const root = fs.realpathSync(legacy);
+    const parent = fs.realpathSync(path.dirname(full));
+    return parent === root || parent.startsWith(root + path.sep);
+  } catch {
+    return false;
+  }
+}
+
 /** Remove empty directories under `dir`, deepest first. Real directories only — a link is never followed. */
 function pruneEmptyUnder(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -653,10 +669,18 @@ export function moveAntigravToNativeRoot(ctx) {
   // disk here (runMigrations runs before writeManifest).
   const manifest = readManifest(ctx.cwd);
   let removedFiles = 0;
-  for (const rel of manifest?.files ?? []) {
-    if (!rel.startsWith(`${LEGACY_ANTIGRAV_ROOT}/`) || shouldPreserve(rel)) continue;
+  const listed = Array.isArray(manifest?.files) ? manifest.files : [];
+  for (const rel of listed) {
+    if (typeof rel !== 'string' || !rel.startsWith(`${LEGACY_ANTIGRAV_ROOT}/`) || shouldPreserve(rel)) continue;
     const full = path.join(ctx.cwd, rel);
-    if (!fs.existsSync(full)) continue;
+    // Files only: an entry naming a directory is not ours to remove.
+    let stat;
+    try {
+      stat = fs.lstatSync(full);
+    } catch {
+      continue;
+    }
+    if (stat.isDirectory() || !insideLegacyRoot(legacy, full)) continue;
     fs.rmSync(full, { force: true });
     removedFiles++;
   }
@@ -670,7 +694,7 @@ export function moveAntigravToNativeRoot(ctx) {
   for (const name of skillNames) {
     if (!name || name.includes('/') || name.includes('\\') || name.startsWith('.')) continue;
     const dir = path.join(legacy, 'skills', name);
-    if (!fs.existsSync(dir)) continue;
+    if (!fs.existsSync(dir) || !insideLegacyRoot(legacy, dir)) continue;
     fs.rmSync(dir, { recursive: true, force: true });
     changes.push(`removed plugin skill ${LEGACY_ANTIGRAV_ROOT}/skills/${name}`);
   }

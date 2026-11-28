@@ -671,4 +671,51 @@ describe('0009-antigrav-native-root (L2.6–L2.8)', () => {
     expect(has('.agent/skills/add-plan/SKILL.md')).toBe(true);
     expect(has('.agent/mcp_config.json')).toBe(true);
   });
+
+  it('review: a hostile or malformed manifest cannot make it delete outside .agent/ or fail forever', () => {
+    nativeTree();
+    put('.agents/skills/keep/SKILL.md', 'keep');
+    put('.agent/skills/add-plan/SKILL.md');
+    put('.agent/some-dir/inner.md', 'inner');
+    writeManifestFile(tmpDir, {
+      version: '1.0.0',
+      providers: ['antigrav'],
+      files: [
+        42,
+        null,
+        '.agent/../.agents/skills/keep/SKILL.md',
+        '.agent/some-dir',
+        '.agent/skills/add-plan/SKILL.md',
+      ],
+    });
+
+    const result = run(['antigrav']);
+
+    expect(result.failed).toEqual([]);
+    expect(has('.agents/skills/keep/SKILL.md')).toBe(true);
+    expect(has('.agent/some-dir/inner.md')).toBe(true);
+    expect(has('.agent/skills/add-plan/SKILL.md')).toBe(false);
+  });
+
+  it('review: a manifest whose files is not an array is ignored, not a failure', () => {
+    nativeTree();
+    writeManifestFile(tmpDir, { version: '1.0.0', providers: ['antigrav'], files: 'nope' });
+    expect(run(['antigrav']).failed).toEqual([]);
+  });
+
+  it('review: a symlinked .agent/skills is never followed — nothing outside .agent/ is deleted', () => {
+    nativeTree();
+    put('shared/add--gitnexus/SKILL.md', 'shared');
+    put('shared/add-plan/SKILL.md', 'shared');
+    fs.mkdirSync(path.join(tmpDir, '.agent'), { recursive: true });
+    fs.symlinkSync(path.join(tmpDir, 'shared'), path.join(tmpDir, '.agent/skills'));
+    writeManifestFile(tmpDir, { version: '1.0.0', providers: ['antigrav'], files: ['.agent/skills/add-plan/SKILL.md'] });
+
+    const result = run(['antigrav']);
+
+    expect(result.failed).toEqual([]);
+    expect(has('shared/add--gitnexus/SKILL.md')).toBe(true);
+    expect(has('shared/add-plan/SKILL.md')).toBe(true);
+  });
 });
+
