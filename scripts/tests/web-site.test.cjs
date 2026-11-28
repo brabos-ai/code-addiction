@@ -179,10 +179,14 @@ test('F8: providers.ts holds exactly the six registry providers, with unique nam
   assert.equal(entries.length, 6);
   assert.deepEqual(entries.map(e => e.key).sort(), Object.keys(reg).sort());
   assert.equal(new Set(entries.map(e => e.name)).size, 6, 'display names must be unique');
+  // antigrav's registry agentsDir (framwork/.antigravity) is build output only: its agents
+  // install INTO dir (.agents/agents/), so the site lists no separate agents directory for it.
+  const INSTALLS_AGENTS_INTO_DIR = new Set(['antigrav']);
   for (const e of entries) {
     const strip = d => d.replace(/^framwork\//, '') + '/';
     assert.equal(e.dir, strip(reg[e.key].dir), `${e.key} dir`);
-    assert.equal(e.agentsDir, reg[e.key].agentsDir ? strip(reg[e.key].agentsDir) : undefined, `${e.key} agentsDir`);
+    const expected = reg[e.key].agentsDir && !INSTALLS_AGENTS_INTO_DIR.has(e.key) ? strip(reg[e.key].agentsDir) : undefined;
+    assert.equal(e.agentsDir, expected, `${e.key} agentsDir`);
   }
 });
 
@@ -194,10 +198,10 @@ test('F8: both pages render from providers.ts and keep no hand-written provider 
   assert.doesNotMatch(DOCS(), /<tr><td class="py-3 pr-4 text-muted-light">/);
 });
 
-test('F8: the Antigravity and ZCode caveat survives under the docs table', () => {
+test('F8: the shared-.agents caveat survives under the docs table', () => {
   const docs = DOCS() + read('src/i18n/en.ts');
-  assert.match(docs, /Antigravity is deferred because/);
-  assert.match(docs, /ZCode reads commands and skills from the same/);
+  assert.match(docs, /Antigravity, ZCode and Codex read commands and skills from the same/);
+  assert.doesNotMatch(docs, /Antigravity is deferred/);
 });
 
 // ------------------------------------------------------ F9 menus and lightbox
