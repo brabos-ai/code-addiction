@@ -6,6 +6,11 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-11-28
+
+### Added
+- **antigravity-compat:** the Antigravity provider now installs skills and commands-as-skills to `.agents/`, the 22 subagents to `.agents/agents/`, and the docs MCP in `.agents/mcp_config.json`. `codeadd update` moves an older `.agent/` install to `.agents/` (migration `0009-antigrav-native-root`), removing only files the installer owned. Other providers' built output is unchanged.
+
 ## [1.10.1] - 2026-11-17
 
 ### Fixed
