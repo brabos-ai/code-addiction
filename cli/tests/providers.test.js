@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PROVIDERS, PROVIDER_PRIORITY, resolveSelected, globalCapable, agentDest, ownedRoots, exclusiveFiles } from '../src/providers.js';
+import { PROVIDERS, PROVIDER_PRIORITY, resolveSelected, globalCapable, agentDest, ownedRoots, exclusiveFiles, supportsCommandInjection, commandRelPath } from '../src/providers.js';
 
 describe('PROVIDERS', () => {
   it('contains exactly the 6 MCP-capable provider keys', () => {
@@ -160,8 +160,24 @@ describe('antigrav on the native .agents root (L2.1)', () => {
     expect(a.agentsSrc).toBe('framwork/.antigravity');
     expect(a.agentsDest).toBe('.agents');
     expect(a.commandsSubdir).toBeNull();
+    expect(a.commandsPattern).toBe('skills/{name}/SKILL.md');
     expect(a.globalDest).toBeNull();
     expect(a.agentInjection).toBeUndefined();
+  });
+
+  it('supportsCommandInjection and commandRelPath cover all 6 providers (0140F — L2.1)', () => {
+    for (const k of ['claude', 'cursor', 'antigrav', 'opencode']) {
+      expect(supportsCommandInjection(PROVIDERS[k]), `${k} should support command injection`).toBe(true);
+    }
+    for (const k of ['codex', 'zcode']) {
+      expect(supportsCommandInjection(PROVIDERS[k]), `${k} should not support command injection`).toBe(false);
+    }
+    expect(commandRelPath(PROVIDERS.claude, 'add-plan')).toBe('commands/add-plan.md');
+    expect(commandRelPath(PROVIDERS.cursor, 'add-plan')).toBe('commands/add-plan.md');
+    expect(commandRelPath(PROVIDERS.opencode, 'add-plan')).toBe('commands/add-plan.md');
+    expect(commandRelPath(PROVIDERS.antigrav, 'add-plan')).toBe('skills/add-plan/SKILL.md');
+    expect(commandRelPath(PROVIDERS.codex, 'add-plan')).toBeNull();
+    expect(commandRelPath(PROVIDERS.zcode, 'add-plan')).toBeNull();
   });
 
   // Snapshot of `main` — a change here is a change to another provider's install.
