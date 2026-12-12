@@ -187,7 +187,7 @@ export function removeBlockAfterAnchor(content, anchor, blockText) {
  * it receives still says `.opencode/skills/...`, and the injected block must
  * say the same thing the rest of the file does.
  * @param {string} text
- * @param {{src: string, commandsSubdir: string|null, skillsSubdir: string|null}} provider
+ * @param {{src: string, commandsSubdir?: string|null, commandsPattern?: string|null, skillsSubdir: string|null}} provider
  * @returns {string}
  */
 export function resolvePlaceholders(text, provider) {
@@ -205,8 +205,9 @@ export function resolvePlaceholders(text, provider) {
 /**
  * Resolve a logical resource (one sidecar entry serves all providers) to its
  * installed file path in every selected provider that hosts that resource kind.
- * Commands → providers with a commandsSubdir; agents → providers with an
- * agentsSubdir (currently Claude only). Only existing files are returned.
+ * Commands → providers where `supportsCommandInjection(provider)` holds (via
+ * `commandsSubdir` or `commandsPattern`); agents → providers with `agentInjection`
+ * and an `agentsSubdir` (currently Claude only). Only existing files are returned.
  * @param {string} cwd
  * @param {{name:string, kind:'command'|'agent'}} resource
  * @returns {string[]} absolute paths

@@ -108,7 +108,7 @@ workbench/  (source of truth for the framework's OWN pipeline)
   ↓
 node scripts/build-workbench.js  (reads workbench/provider-map.json; imports scripts/build.js as a module)
   ↓  the SAME buildResources, resolveResourcePaths and AGENT_DIALECTS — imported, never copied
-.claude/, .opencode/, .agents/, .codex/  at the repository root  (gitignored; 3 providers)
+.claude/, .opencode/, .agents/, .codex/  at the repository root  (gitignored)
   ↓
 nothing. It ships to no user, and `release.yml` does not run it.
 ```
