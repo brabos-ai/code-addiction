@@ -562,8 +562,8 @@ describe('features() CLI interactive mode', () => {
   });
 });
 
-// 0039B -- a feature enabled where it does nothing says so (Codex, Antigravity and ZCode
-// install commands as skills, so injection never reaches them).
+// 0039B / 0140F -- a feature enabled where it does nothing says so (Codex and ZCode
+// install baked commands as skills, so injection never reaches them; Antigravity receives injection).
 describe('warnUninjectedProviders (0039B)', () => {
   const NOTE = /no feature injection/;
   const notes = () => log.warn.mock.calls.map((c) => String(c[0])).filter((m) => NOTE.test(m));
@@ -580,16 +580,16 @@ describe('warnUninjectedProviders (0039B)', () => {
     expect(notes()[0]).toContain('agent-mode');
   });
 
-  it('names Antigravity and ZCode together in the one warning', async () => {
+  it('stays silent for Antigravity and warns only ZCode when both are installed with Claude', async () => {
     writeManifest(tmpDir, { version: '1.0.0', features: {}, providers: ['claude', 'antigrav', 'zcode'] });
     await features(tmpDir, ['enable', 'agent-mode']);
     expect(notes()).toHaveLength(1);
-    expect(notes()[0]).toContain('Antigravity (Google)');
+    expect(notes()[0]).not.toContain('Antigravity (Google)');
     expect(notes()[0]).toContain('ZCode (Z.ai)');
   });
 
   it('stays silent when only providers with injection are installed', async () => {
-    writeManifest(tmpDir, { version: '1.0.0', features: {}, providers: ['claude', 'cursor', 'opencode'] });
+    writeManifest(tmpDir, { version: '1.0.0', features: {}, providers: ['claude', 'cursor', 'antigrav', 'opencode'] });
     await features(tmpDir, ['enable', 'agent-mode']);
     expect(notes()).toHaveLength(0);
   });

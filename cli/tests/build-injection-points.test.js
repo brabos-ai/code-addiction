@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { PROVIDERS } from '../src/providers.js';
+import { PROVIDERS, supportsCommandInjection } from '../src/providers.js';
 import { TOTAL_POINTS, agentModePoints } from './helpers/agent-mode-points.js';
 
 const require = createRequire(import.meta.url);
@@ -190,7 +190,7 @@ describe('slot membership map v2', () => {
   });
 
   it('provider targets match the installer flags, not every provider key', () => {
-    const command = Object.entries(PROVIDERS).filter(([, p]) => p.commandsSubdir).map(([k]) => k);
+    const command = Object.entries(PROVIDERS).filter(([, p]) => supportsCommandInjection(p)).map(([k]) => k);
     const agentInjection = Object.entries(PROVIDERS).filter(([, p]) => p.agentInjection && p.agentsSubdir).map(([k]) => k);
     expect(MAP.providers.command).toEqual(command);
     expect(MAP.providers.agentInjection).toEqual(agentInjection);

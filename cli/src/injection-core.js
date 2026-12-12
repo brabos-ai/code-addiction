@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { resolveSelected, agentDest } from './providers.js';
+import { resolveSelected, agentDest, supportsCommandInjection, commandRelPath } from './providers.js';
 
 /**
  * injection-core — shared helpers + manifest IO for the two additive injection
@@ -193,8 +193,10 @@ export function removeBlockAfterAnchor(content, anchor, blockText) {
 export function resolvePlaceholders(text, provider) {
   const base = provider.src.replace(/^framwork\//, '');
   return text
-    .replace(/\{\{cmd:([^}]+)\}\}/g, (m, name) =>
-      provider.commandsSubdir ? `${base}/${provider.commandsSubdir}/${name}.md` : m)
+    .replace(/\{\{cmd:([^}]+)\}\}/g, (m, name) => {
+      const rel = commandRelPath(provider, name);
+      return rel ? `${base}/${rel}` : m;
+    })
     .replace(/\{\{skill:([^/}]+)\/([^}]+)\}\}/g, (m, name, file) =>
       provider.skillsSubdir ? `${base}/${provider.skillsSubdir}/${name}/${file}` : m)
     .replace(/\{\{addpath:([^}]+)\}\}/g, (_, sub) => `.codeadd/${sub}`);
@@ -235,8 +237,8 @@ export function resolveResourceTargets(cwd, resource) {
       .filter((t) => fs.existsSync(t.file));
   }
   return providers
-    .filter((p) => p.commandsSubdir)
-    .map((p) => ({ file: path.join(cwd, p.dest, p.commandsSubdir, `${resource.name}.md`), provider: p }))
+    .filter((p) => supportsCommandInjection(p))
+    .map((p) => ({ file: path.join(cwd, p.dest, commandRelPath(p, resource.name)), provider: p }))
     .filter((t) => fs.existsSync(t.file));
 }
 
@@ -343,7 +345,15 @@ function regionByNext(lines, anchor) {
   return { start, end };
 }
 
-export function renderSlotRegion(content, anchor, text) {
+function frontmatterEndIndex(lines) {
+  if (lines[0]?.trim() !== '---') return 0;
+  for (let i = 1; i < lines.length; i++) {
+    if (lines[i].trim() === '---') return i + 1;
+  }
+  return 0;
+}
+
+export function renderSlotRegion(content, anchor, text, { skipLeadingFrontmatter = false } = {}) {
   const lines = content.split('\n');
   let start;
   let end;
@@ -352,8 +362,10 @@ export function renderSlotRegion(content, anchor, text) {
     start = byNext.start;
     end = byNext.end;
   } else {
-    const idx = findAnchorLine(lines, anchor);
-    if (idx === -1) return null;
+    const offset = skipLeadingFrontmatter ? frontmatterEndIndex(lines) : 0;
+    const relIdx = findAnchorLine(offset > 0 ? lines.slice(offset) : lines, anchor);
+    if (relIdx === -1) return null;
+    const idx = offset + relIdx;
     start = anchor.position === 'before' ? idx : idx + 1;
     end = start;
     if (anchor.next != null) {
@@ -410,7 +422,9 @@ export function renderSlots(baseline, slots) {
   const missed = [];
   for (let i = slots.length - 1; i >= 0; i--) {
     const slot = slots[i];
-    const next = renderSlotRegion(content, slot.anchor, slot.text || '');
+    const next = renderSlotRegion(content, slot.anchor, slot.text || '', {
+      skipLeadingFrontmatter: slot.resource?.kind === 'command',
+    });
     if (next === null) {
       missed.push(slot.id);
       continue;

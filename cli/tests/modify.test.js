@@ -82,6 +82,7 @@ function releaseZip() {
   add('framwork/.codex/agents/a.toml', 'a');
   add('framwork/.zcode/agents/a.md', 'a');
   add('framwork/.antigravity/agents/a.md', 'a');
+  add('framwork/.antigravity/skills/add-new/SKILL.md', PRISTINE_CMD);
   add('framwork/.codeadd/injection-points.json', JSON.stringify(SIDECAR));
   add('framwork/.codeadd/fragments/tdd-pipeline/add-new.md', frag('tdd', 'TDD-CONTENT'));
   add('framwork/.codeadd/fragments/qa-pipeline/add-new.md', frag('qa', 'QA-CONTENT'));
@@ -521,11 +522,11 @@ describe('applyDesiredState — feature warning on providers without injection (
     expect(notes()[0]).toContain('Codex (OpenAI)');
   });
 
-  it('sees the providers added in the same call, so antigrav and zcode are both named', async () => {
+  it('sees the providers added in the same call, warning ZCode and staying silent for antigrav', async () => {
     seed(['claude']);
     await applyDesiredState(dir, { providers: ['claude', 'antigrav', 'zcode'], features: { 'agent-mode': true } });
     expect(notes()).toHaveLength(1);
-    expect(notes()[0]).toContain('Antigravity (Google)');
+    expect(notes()[0]).not.toContain('Antigravity (Google)');
     expect(notes()[0]).toContain('ZCode (Z.ai)');
   });
 
@@ -812,5 +813,18 @@ describe('codeadd modify (L2.5, L2.7)', () => {
 
     expect(count(read('.claude/commands/add-new.md'), 'QA-CONTENT')).toBe(1);
     expect(manifest().features['qa-pipeline']).toBe(true);
+  });
+
+  it('injects features into antigrav command-skills when antigrav is added via modify (0140F — L2.6)', async () => {
+    seed(['codex']);
+    await applyDesiredState(dir, {
+      providers: ['codex', 'antigrav'],
+      features: { 'tdd-pipeline': true, 'qa-pipeline': true },
+      plugins: {},
+    });
+
+    expect(count(read('.agents/skills/add-new/SKILL.md'), 'TDD-CONTENT')).toBe(1);
+    expect(count(read('.agents/skills/add-new/SKILL.md'), 'QA-CONTENT')).toBe(1);
+    expect(manifest().providers).toEqual(['codex', 'antigrav']);
   });
 });

@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-import { PROVIDERS } from '../src/providers.js';
+import { PROVIDERS, supportsCommandInjection, commandRelPath } from '../src/providers.js';
 import { FEATURES, enableFeature, disableFeature } from '../src/features.js';
 import { treeFixture } from './helpers/tree-fixture.js';
 import { agentModePoints as agentModePointsForTest } from './helpers/agent-mode-points.js';
@@ -21,7 +21,7 @@ const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const require = createRequire(import.meta.url);
 const { resolveResourcePaths } = require(path.join(ROOT, 'scripts', 'build.js'));
 const PROVIDER_MAP = JSON.parse(fs.readFileSync(path.join(ROOT, 'framwork', 'provider-map.json'), 'utf8')).providers;
-const CMD_PROVIDERS = Object.entries(PROVIDERS).filter(([, p]) => p.commandsSubdir).map(([k]) => k);
+const CMD_PROVIDERS = Object.entries(PROVIDERS).filter(([, p]) => supportsCommandInjection(p)).map(([k]) => k);
 
 describe('L1.1 (F1) -- a fallback resolves its placeholders per provider', () => {
   const TEXT = 'load {{skill:add--human-interaction/SKILL.md}}, then {{cmd:add-plan}} ({{addpath:scripts/x.cjs}})';
@@ -288,6 +288,7 @@ describe('L1.6 / L1.7 -- the installed render, feature on and off', () => {
     prefix: 'agent-mode-',
     copy: [
       ...Object.values(PROVIDERS).map((meta) => ({ src: meta.src, dest: meta.dest, optional: true })),
+      ...Object.values(PROVIDERS).filter((meta) => meta.agentsSrc).map((meta) => ({ src: meta.agentsSrc, dest: meta.agentsDest ?? meta.dest, optional: true })),
       { src: 'framwork/.codeadd', dest: '.codeadd' },
     ],
     manifest: {
@@ -302,7 +303,7 @@ describe('L1.6 / L1.7 -- the installed render, feature on and off', () => {
   afterAll(() => fixtureAM.dispose());
 
   const installed = (key, command) => {
-    const file = path.join(tmp, PROVIDERS[key].dest, PROVIDERS[key].commandsSubdir, `${command}.md`);
+    const file = path.join(tmp, PROVIDERS[key].dest, commandRelPath(PROVIDERS[key], command));
     return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
   };
   const cases = Object.keys(AGENT_SLOTS).flatMap((command) => CMD_PROVIDERS.map((key) => [command, key]));
@@ -311,6 +312,9 @@ describe('L1.6 / L1.7 -- the installed render, feature on and off', () => {
     const text = installed(key, command);
     if (text === null) return;
     expect(agentSlotsOf(command)).toHaveLength(AGENT_SLOTS[command].length);
+    if (key === 'antigrav') {
+      expect(text, `YAML frontmatter on ${command} OFF`).toMatch(new RegExp(`^---\\nname: ${command}\\ndescription: .+\\n---\\n`));
+    }
     for (const s of agentSlotsOf(command)) {
       const section = s.id.slice('agent-mode.'.length);
       expect(text, `${s.id} fallback`).toContain(resolvePlaceholders(s.fallback, PROVIDERS[key]).trim());
@@ -323,6 +327,9 @@ describe('L1.6 / L1.7 -- the installed render, feature on and off', () => {
     const text = installed(key, command);
     if (text === null) return;
     expect(agentSlotsOf(command)).toHaveLength(AGENT_SLOTS[command].length);
+    if (key === 'antigrav') {
+      expect(text, `YAML frontmatter on ${command} ON`).toMatch(new RegExp(`^---\\nname: ${command}\\ndescription: .+\\n---\\n`));
+    }
     for (const s of agentSlotsOf(command)) {
       const section = s.id.slice('agent-mode.'.length);
       expect(text, `${s.id} member`).toContain(resolvePlaceholders(memberBody(command, section), PROVIDERS[key]).trim());
@@ -600,6 +607,7 @@ describe('L3 -- agent-mode combined with the other features', () => {
     prefix: 'agent-mode-matrix-',
     copy: [
       ...Object.values(PROVIDERS).map((meta) => ({ src: meta.src, dest: meta.dest, optional: true })),
+      ...Object.values(PROVIDERS).filter((meta) => meta.agentsSrc).map((meta) => ({ src: meta.agentsSrc, dest: meta.agentsDest ?? meta.dest, optional: true })),
       { src: 'framwork/.codeadd', dest: '.codeadd' },
     ],
     manifest: {
@@ -613,17 +621,26 @@ describe('L3 -- agent-mode combined with the other features', () => {
   afterEach(() => matrixFixture.cleanup());
   afterAll(() => matrixFixture.dispose());
 
-  const commandDirs = () => CMD_PROVIDERS.map((k) => path.join(tmp, PROVIDERS[k].dest, PROVIDERS[k].commandsSubdir)).filter((d) => fs.existsSync(d));
-  const snapshot = () => Object.fromEntries(commandDirs().flatMap((d) => fs.readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => [path.join(d, f), fs.readFileSync(path.join(d, f), 'utf8')])));
+  const commandFileList = () => CMD_PROVIDERS.flatMap((k) => {
+    const p = PROVIDERS[k];
+    if (p.commandsSubdir) {
+      const d = path.join(tmp, p.dest, p.commandsSubdir);
+      return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => path.join(d, f)) : [];
+    }
+    return Object.keys(AGENT_SLOTS)
+      .map((cmd) => path.join(tmp, p.dest, commandRelPath(p, cmd)))
+      .filter((f) => fs.existsSync(f));
+  });
+  const snapshot = () => Object.fromEntries(commandFileList().map((f) => [f, fs.readFileSync(f, 'utf8')]));
   const OTHERS = ['tdd-pipeline', 'qa-pipeline', 'docs-pruning'];
 
   it('L3.1 with every feature on, each agent-mode member lands exactly once per command and no fallback survives', () => {
     for (const f of Object.keys(FEATURES)) enableFeature(tmp, f);
     for (const key of CMD_PROVIDERS) {
-      const dir = path.join(tmp, PROVIDERS[key].dest, PROVIDERS[key].commandsSubdir);
-      if (!fs.existsSync(dir)) continue;
       for (const command of Object.keys(AGENT_SLOTS)) {
-        const text = fs.readFileSync(path.join(dir, `${command}.md`), 'utf8');
+        const file = path.join(tmp, PROVIDERS[key].dest, commandRelPath(PROVIDERS[key], command));
+        if (!fs.existsSync(file)) continue;
+        const text = fs.readFileSync(file, 'utf8');
         for (const s of agentSlotsOf(command)) {
           const member = resolvePlaceholders(memberBody(command, s.id.slice('agent-mode.'.length)), PROVIDERS[key]).trim();
           expect(text.split(member).length - 1, `${command} ${s.id} member count on ${key}`).toBe(1);
@@ -661,8 +678,8 @@ describe('L3 -- agent-mode combined with the other features', () => {
 // ---------------------------------------------------------------------------
 // Providers that never receive feature injection keep today's text
 // ---------------------------------------------------------------------------
-describe('providers without feature injection (codex, antigravity, zcode) render the fallbacks in the build', () => {
-  const NO_INJECTION = Object.entries(PROVIDERS).filter(([, p]) => p.commandsSubdir == null).map(([k]) => k);
+describe('providers without feature injection (codex, zcode) render the fallbacks in the build', () => {
+  const NO_INJECTION = Object.entries(PROVIDERS).filter(([, p]) => !supportsCommandInjection(p)).map(([k]) => k);
 
   it('provider-map.json marks exactly the providers the CLI cannot inject into', () => {
     const flagged = Object.entries(PROVIDER_MAP).filter(([, p]) => p.featureInjection === false).map(([k]) => k).sort();
@@ -673,7 +690,7 @@ describe('providers without feature injection (codex, antigravity, zcode) render
   const builtCommand = (key, command) => {
     const p = PROVIDER_MAP[key];
     const pattern = p.commands.replace('{name}', command);
-    const file = path.join(ROOT, p.dir, pattern);
+    const file = path.join(ROOT, p.commandsDir || p.dir, pattern);
     return fs.existsSync(file) ? readNorm(file) : null;
   };
   const resolved = (key, text) => resolveResourcePaths(text, PROVIDER_MAP[key]).trim();
