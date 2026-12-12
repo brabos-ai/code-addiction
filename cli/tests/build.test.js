@@ -1129,5 +1129,45 @@ describe('assertNoLintableSources', () => {
       expect(map.providers.codex.featureInjection).toBe(false);
       expect(map.providers.zcode.featureInjection).toBe(false);
     });
+
+    it('emits 15 unbaked command-skills to framwork/.antigravity/skills while keeping framwork/.agents baked', () => {
+      const root = path.resolve(import.meta.dirname, '..', '..');
+      const map = readMap();
+      const cmdNames = Object.keys(map.commands);
+      expect(cmdNames).toHaveLength(15);
+
+      const agSkillsDir = path.join(root, 'framwork', '.antigravity', 'skills');
+      expect(fs.existsSync(agSkillsDir), 'framwork/.antigravity/skills/ must exist').toBe(true);
+
+      for (const cmd of cmdNames) {
+        const agFile = path.join(agSkillsDir, cmd, 'SKILL.md');
+        expect(fs.existsSync(agFile), `missing ${agFile}`).toBe(true);
+        const agContent = fs.readFileSync(agFile, 'utf8');
+        expect(agContent).toMatch(new RegExp(`^---\\nname: ${cmd}\\ndescription: .+\\n---\\n`));
+        expect(agContent).not.toContain('.antigravity/skills/');
+        expect(agContent).not.toContain('<!-- slot:');
+
+        const agentsFile = path.join(root, 'framwork', '.agents', 'skills', cmd, 'SKILL.md');
+        expect(fs.existsSync(agentsFile), `missing ${agentsFile}`).toBe(true);
+      }
+
+      // Spot-check agent-mode command: unbaked in .antigravity, baked in .agents
+      const agPlan = fs.readFileSync(path.join(agSkillsDir, 'add-plan', 'SKILL.md'), 'utf8');
+      const agentsPlan = fs.readFileSync(path.join(root, 'framwork', '.agents', 'skills', 'add-plan', 'SKILL.md'), 'utf8');
+      expect(agPlan).toContain('.agents/skills/');
+      expect(agPlan.length).toBeLessThan(agentsPlan.length);
+
+      // Antigravity agents keep name + description only (model omitted -> inherit)
+      const agAgentsDir = path.join(root, 'framwork', '.antigravity', 'agents');
+      const agentFiles = fs.readdirSync(agAgentsDir).filter((f) => f.endsWith('.md'));
+      expect(agentFiles).toHaveLength(22);
+      for (const f of agentFiles) {
+        const content = fs.readFileSync(path.join(agAgentsDir, f), 'utf8');
+        const { fields } = splitFrontmatter(content);
+        expect(fields.name).toBeTruthy();
+        expect(fields.description).toBeTruthy();
+        expect(fields.model, `${f} must omit model`).toBeUndefined();
+      }
+    });
   });
 });
