@@ -218,6 +218,7 @@ describe('product agent mode', () => {
     expect(guide).toContain('.codeadd/agent-mode/harnesses/antigravity.md');
     expect(guide).toMatch(/Claude Code, Cursor, OpenCode, and Antigravity/);
     expect(guide).toMatch(/Codex and ZCode/);
+    expect(guide).toMatch(/co-installed with Antigravity[\s\S]{0,160}bot wording/i);
     expect(guide).not.toMatch(/agy -p[\s\S]{0,80}out of\s+scope/i);
   });
 });

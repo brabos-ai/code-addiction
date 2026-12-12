@@ -149,8 +149,9 @@ With it on, in the twelve commands it covers:
 The feature changes how the commands talk, not the result: the schema is the same.
 
 It takes effect on Claude Code, Cursor, OpenCode, and Antigravity. Codex and ZCode install baked
-commands as skills and cannot receive feature injection, so the flag changes nothing there: their
-commands keep the human wording.
+commands as skills and cannot receive feature injection on their own: their commands keep the human
+wording unless co-installed with Antigravity, in which case they share the injected `.agents/skills/`
+command-skills and receive the bot wording too.
 
 ## 8. Answer a stop
 
