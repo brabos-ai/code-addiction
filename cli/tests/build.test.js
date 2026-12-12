@@ -1108,4 +1108,26 @@ describe('assertNoLintableSources', () => {
       expect(() => assertNoLintableSources(readMap(), codeadd)).not.toThrow();
     });
   });
+
+  // -------------------------------------------------------------------------
+  // Antigravity commandsDir and featureInjection (0140F — L1.1)
+  // -------------------------------------------------------------------------
+
+  describe('provider-map antigrav command-skill split', () => {
+    it('enables feature injection for antigrav via commandsDir while keeping codex and zcode uninjected', () => {
+      const map = readMap();
+      const antigrav = map.providers.antigrav;
+      expect(antigrav.featureInjection).toBeUndefined();
+      expect(antigrav.commandsDir).toBe('framwork/.antigravity');
+      expect(antigrav.dir).toBe('framwork/.agents');
+      expect(antigrav.agentsDir).toBe('framwork/.antigravity');
+      expect(antigrav.commands).toBe('skills/{name}/SKILL.md');
+      expect(antigrav.skills).toBe('skills/{name}/SKILL.md');
+      expect(antigrav.agents).toBe('agents/{name}.md');
+      expect(antigrav.links).toContain('https://antigravity.google/docs/cli/headless/');
+      expect(antigrav.links).toContain('https://antigravity.google/docs/cli/reference/');
+      expect(map.providers.codex.featureInjection).toBe(false);
+      expect(map.providers.zcode.featureInjection).toBe(false);
+    });
+  });
 });
