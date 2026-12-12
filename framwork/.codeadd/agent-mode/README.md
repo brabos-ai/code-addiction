@@ -1,93 +1,43 @@
 # Agent mode — running codeadd commands without a person watching
 
 A bot (CI, a script or another agent) can run any installed codeadd command headless and get a JSON result
-it can read. The calls below use `claude -p` with `--json-schema` as the **example**: the contract is the
-result schema, not the tool. Codex, OpenCode and other providers can run the same flow by consulting their
-own documentation for headless runs and structured output.
+it can read. The contract is `.codeadd/agent-mode/result.schema.json`, not the tool. Pick the guide for
+your harness:
+
+| Harness | Guide |
+| --- | --- |
+| Claude Code (`claude -p`) | `.codeadd/agent-mode/harnesses/claude-code.md` |
+| Antigravity (`agy -p`) | `.codeadd/agent-mode/harnesses/antigravity.md` |
+
+Codex, OpenCode and other providers can run the same flow by consulting their own documentation for
+headless runs and structured output.
 
 The contract is `.codeadd/agent-mode/result.schema.json`. It holds the twelve fields, their types and
-what each status means. This guide does not repeat it. In the example, Claude Code itself checks the output
-against the schema you pass, so there is nothing to install and no script to run.
+what each status means. This hub does not repeat it.
 
 ## 1. Call a command
 
-The example is Claude Code. Another provider passes the same schema through its own flags: look them up in
-its documentation.
+Pass `.codeadd/agent-mode/result.schema.json` using your harness's flags — exact commands, exit-code
+wrappers, permission setup, and login steps live in each harness guide:
 
-Pass the schema as **text**, not as a path. `--json-schema` with a path fails with
-`--json-schema is not valid JSON`.
-
-bash:
-
-```bash
-claude -p "/add-plan add a dark mode toggle" --output-format json \
-  --json-schema "$(cat .codeadd/agent-mode/result.schema.json)"
-```
-
-PowerShell:
-
-```powershell
-$schema = (Get-Content .codeadd/agent-mode/result.schema.json -Raw) -replace '"','\"'
-claude -p "/add-plan add a dark mode toggle" --output-format json --json-schema $schema
-```
-
-On Windows PowerShell 5.1 the double quotes inside the text must be escaped, as above, or the native
-`claude` exe receives a broken argument.
+- **Claude Code:** `.codeadd/agent-mode/harnesses/claude-code.md` (passes schema as JSON text).
+- **Antigravity:** `.codeadd/agent-mode/harnesses/antigravity.md` (passes schema file path; verifies
+  `stderr` and expected artefacts because denied headless actions can exit 0).
 
 Stdout is one JSON envelope. The result is its `.structured_output` field. Read `status` from it:
 `done`, `stopped`, `needs-approval` or `failed`. `needs_approval` repeats the same fact as a boolean.
 
-A run that ends at a STOP, a gate or a refusal is `stopped`, and a run that ends on a question is `needs-approval`: the schema says neither is ever `done`. To fail a step on anything but `done`, save the envelope to a file (you still need its `session_id`) and check it. `claude -p` itself exits 0 whenever the model finishes, so the exit code is the caller's to set.
-
-bash:
-
-```bash
-claude -p "<command>" --output-format json --json-schema "$(cat .codeadd/agent-mode/result.schema.json)" > out.json
-jq -e '.structured_output.status == "done"' out.json > /dev/null
-```
-
-PowerShell:
-
-```powershell
-$out = Get-Content out.json -Raw | ConvertFrom-Json
-if ($out.structured_output.status -ne 'done') { exit 1 }
-```
-
-### Permissions a headless run needs
-
-A headless run has no one to approve a prompt, so a step that needs a permission it was not given stops
-there. Two things need one:
-
-- **Write access to the provider skills folder** (`.claude/skills/` in Claude Code). `/add-qa-setup` writes
-  the generated `qa-project` skill there.
-- **`Bash(node:*)`**: the commands and the migrate prompt run the `node` scripts under `.codeadd/scripts/`.
-
-In Claude Code, grant them with `--allowedTools`, and name a permission mode that lets file edits through
-as the alternative:
-
-```bash
-claude -p "/add-qa-setup" --output-format json \
-  --allowedTools "Edit" "Write" "Bash(node:*)" "Bash(git:*)" \
-  --json-schema "$(cat .codeadd/agent-mode/result.schema.json)"
-# or, instead of listing tools: --permission-mode acceptEdits
-```
-
-Grant only what the command needs. `bypassPermissions` is not the recommended default, and a guide
-that sets it by default hands a bot every permission there is. Another provider has its own way to
-grant the same two permissions: look it up in its documentation.
+A run that ends at a STOP, a gate or a refusal is `stopped`, and a run that ends on a question is
+`needs-approval`: the schema says neither is ever `done`. The runner owns the non-zero exit code: fail
+the step when `.structured_output.status != "done"`.
 
 ## 2. Resume a stopped run
 
-The resume flags below are Claude Code's. Another provider has its own way to continue a session; the rest of
-this section (the fields, and passing the schema on every call) holds for any of them.
+A run that ends with `status: needs-approval` is waiting for an answer. Take the session or
+conversation ID from the envelope and answer in the same session using your harness guide's resume flag:
 
-A run that ends with `status: needs-approval` is waiting for an answer. Take `.session_id` from the
-envelope and answer in the same session:
-
-```bash
-claude -p "<your answer>" --resume <session_id> --output-format json \
-  --json-schema "$(cat .codeadd/agent-mode/result.schema.json)"
-```
+- **Claude Code:** `--resume <session_id>` (see `harnesses/claude-code.md`).
+- **Antigravity:** `--conversation <conversation_id>` (see `harnesses/antigravity.md`).
 
 - `reason` says what the run asks. `next_step` carries the question or the next command.
 - Pass `--json-schema` again on every call. The flag belongs to one call, not to the session, so a
@@ -95,12 +45,13 @@ claude -p "<your answer>" --resume <session_id> --output-format json \
 
 Rules for a bot, every time:
 
-- Always resume with `--resume <session_id>`, where `session_id` is the `.session_id` of the envelope the
-  run returned.
+- Always resume by the explicit session or conversation ID returned in the envelope.
 - Never use `-c` or `--continue`. They pick the most recent session in the directory, which can be
   another bot's.
-- Never pick a session by the newest `.jsonl` file. It has the same flaw.
-- Always run each agent in its own git worktree. `build-setup.cjs --worktree` carries the installed framework into the new worktree; a worktree made by hand needs `.codeadd/` and the provider folders copied, or `npx codeadd install` run in it.
+- Never pick a session by the newest `.jsonl` file or latest conversation on disk. It has the same flaw.
+- Always run each agent in its own git worktree. `build-setup.cjs --worktree` carries the installed
+  framework into the new worktree; a worktree made by hand needs `.codeadd/` and the provider folders
+  copied, or `npx codeadd install` run in it.
 - Never switch branches in a checkout that other agents share.
 
 ## 3. The stop rule
@@ -130,10 +81,12 @@ command that ended it, and `next_step` says what to call next.
 
 ## 5. Provider support
 
-The examples in sections 1 and 2 are Claude Code's, and nothing in the contract ties it to Claude Code. Codex,
-OpenCode and the other providers can run the same flow: read their own documentation for how to run a command
-headless and how to ask for structured output, and pass `.codeadd/agent-mode/result.schema.json` the way they
-take a schema. Section 6 is the `codeadd` CLI, which works for every provider.
+Two harnesses ship dedicated guides: **Claude Code** (`.codeadd/agent-mode/harnesses/claude-code.md`)
+and **Antigravity** (`.codeadd/agent-mode/harnesses/antigravity.md`). Nothing in the contract ties it
+to either one. Codex, OpenCode and the other providers can run the same flow: read their own
+documentation for how to run a command headless and how to ask for structured output, and pass
+`.codeadd/agent-mode/result.schema.json` the way they take a schema. Section 6 is the `codeadd` CLI,
+which works for every provider.
 
 ## 6. Install and change the installation from a bot
 
@@ -179,6 +132,7 @@ nothing for a person.
 ```bash
 # on a new install
 npx codeadd install --providers claude --enable-feature agent-mode
+npx codeadd install --providers antigrav --enable-feature agent-mode
 
 # on a project that already has codeadd
 npx codeadd modify --providers claude --force --enable-feature agent-mode
@@ -194,13 +148,9 @@ With it on, in the twelve commands it covers:
 
 The feature changes how the commands talk, not the result: the schema is the same.
 
-It takes effect on Claude Code, Cursor and OpenCode. Codex, Antigravity and ZCode install the commands
-as skills and cannot receive feature injection, so the flag changes nothing there: their commands keep
-the human wording.
-
-Antigravity does receive the commands as skills and the subagents, so `/add-plan`, `/add-build` and
-`/add-review` run there in its interactive session. The headless path for bots (`agy -p`) is out of
-scope under Google's terms for consumer plans, and this guide documents no headless invocation for it.
+It takes effect on Claude Code, Cursor, OpenCode, and Antigravity. Codex and ZCode install baked
+commands as skills and cannot receive feature injection, so the flag changes nothing there: their
+commands keep the human wording.
 
 ## 8. Answer a stop
 

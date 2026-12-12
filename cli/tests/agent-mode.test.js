@@ -20,6 +20,9 @@ const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const SOURCE = path.join(ROOT, 'framwork', '.codeadd');
 const PRODUCT_SCHEMA = path.join(SOURCE, 'agent-mode', 'result.schema.json');
 const GUIDE = path.join(SOURCE, 'agent-mode', 'README.md');
+const CLAUDE_GUIDE = path.join(SOURCE, 'agent-mode', 'harnesses', 'claude-code.md');
+const ANTIGRAV_GUIDE = path.join(SOURCE, 'agent-mode', 'harnesses', 'antigravity.md');
+const HARNESSES = ['claude-code', 'antigravity'];
 const WORKBENCH_SCHEMA = path.join(ROOT, 'workbench', 'skills', 'add-final-report', 'references', 'result-block.schema.json');
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -95,10 +98,13 @@ describe('product agent mode', () => {
 
   it('L1.4 every /add-* command named in the guide is a command in provider-map.json', () => {
     const commands = Object.keys(readJson(path.join(ROOT, 'framwork', 'provider-map.json')).commands);
-    const named = [...new Set(fs.readFileSync(GUIDE, 'utf8').match(/\/add-[a-z][a-z-]*/g) ?? [])];
-    expect(named.length, 'the guide names no /add-* command').toBeGreaterThan(0);
-    for (const name of named) {
-      expect(commands, `the guide names ${name}, which is not a product command`).toContain(name.slice(1));
+    const docs = [GUIDE, CLAUDE_GUIDE, ANTIGRAV_GUIDE];
+    for (const doc of docs) {
+      const named = [...new Set(fs.readFileSync(doc, 'utf8').match(/\/add-[a-z][a-z-]*/g) ?? [])];
+      expect(named.length, `${path.basename(doc)} names no /add-* command`).toBeGreaterThan(0);
+      for (const name of named) {
+        expect(commands, `${path.basename(doc)} names ${name}, which is not a product command`).toContain(name.slice(1));
+      }
     }
   });
 
@@ -138,7 +144,7 @@ describe('product agent mode', () => {
   });
 
   it('L1.8 the guide states the resume and worktree rules and no claude -c', () => {
-    const guide = fs.readFileSync(GUIDE, 'utf8');
+    const guide = fs.readFileSync(CLAUDE_GUIDE, 'utf8');
     expect(guide).not.toContain('claude -c');
     for (const anchor of ['--resume <session_id>', '.jsonl', 'worktree']) expect(guide).toContain(anchor);
   });
@@ -150,7 +156,7 @@ describe('product agent mode', () => {
   });
 
   it('L1.11 guide section 1 names the permissions a headless run needs and never recommends bypassPermissions as the default', () => {
-    const guide = fs.readFileSync(GUIDE, 'utf8');
+    const guide = fs.readFileSync(CLAUDE_GUIDE, 'utf8');
     const section = guide.slice(guide.indexOf('## 1.'), guide.indexOf('## 2.'));
     expect(section).toMatch(/permission/i);
     expect(section).toContain('--allowedTools');
@@ -164,9 +170,55 @@ describe('product agent mode', () => {
   });
 
   it('L1.10 guide section 1 carries the exit-code check for bash and PowerShell and says claude -p exits 0', () => {
-    const guide = fs.readFileSync(GUIDE, 'utf8');
+    const guide = fs.readFileSync(CLAUDE_GUIDE, 'utf8');
     const section = guide.slice(guide.indexOf('## 1.'), guide.indexOf('## 2.'));
     for (const anchor of ["jq -e '.structured_output.status == \"done\"'", 'ConvertFrom-Json', "-ne 'done'", 'exit 1', 'claude -p` itself exits 0']) expect(section).toContain(anchor);
+  });
+
+  it('L4.1 harnesses/claude-code.md carries the proposed Claude Code model map', () => {
+    const guide = fs.readFileSync(CLAUDE_GUIDE, 'utf8');
+    expect(guide).toMatch(/proposal/i);
+    for (const anchor of ['Fable 5.2', 'Opus 5.5', 'Sonnet 5.5', 'Haiku 5.5']) expect(guide).toContain(anchor);
+  });
+
+  it('L4.2 harnesses/antigravity.md carries terms compliance, Gemini-only lock, silent-deny guard, and model map', () => {
+    const guide = fs.readFileSync(ANTIGRAV_GUIDE, 'utf8');
+    for (const anchor of [
+      'agy -p',
+      '--output-format json',
+      '--json-schema .codeadd/agent-mode/result.schema.json',
+      '--conversation <conversation_id>',
+      '~/.gemini/antigravity-cli/settings.json',
+      'build-setup.cjs --worktree',
+      'GEMINI_API_KEY',
+      '2026-12-01',
+      'unmodified',
+      'OAuth token',
+      'One person per account',
+      'Gemini 4 Neon',
+      'Gemini 4 Carbon',
+      'Gemini 4 Hydrogen',
+      'Orchestrator',
+      'inherit',
+      'stderr',
+      'ACP',
+      '/swarm',
+      'Remote Agents',
+    ]) expect(guide, `antigravity.md missing ${anchor}`).toContain(anchor);
+    const skipSentences = guide.split(/(?<=[.!?])\s+|\n+/).filter((t) => /--dangerously-skip-permissions/.test(t));
+    expect(skipSentences.length).toBeGreaterThan(0);
+    for (const s of skipSentences) expect(s, s).toMatch(/\bnot\b|never/i);
+    expect(guide).toMatch(/proposal/i);
+    expect(guide).toMatch(/never[\s\S]{0,80}Claude models/i);
+  });
+
+  it('L4.3 README.md hub links both harness guides and enables Antigravity agent-mode', () => {
+    const guide = fs.readFileSync(GUIDE, 'utf8');
+    expect(guide).toContain('.codeadd/agent-mode/harnesses/claude-code.md');
+    expect(guide).toContain('.codeadd/agent-mode/harnesses/antigravity.md');
+    expect(guide).toMatch(/Claude Code, Cursor, OpenCode, and Antigravity/);
+    expect(guide).toMatch(/Codex and ZCode/);
+    expect(guide).not.toMatch(/agy -p[\s\S]{0,80}out of\s+scope/i);
   });
 });
 
@@ -250,6 +302,11 @@ describe('agent team roles', () => {
         const installed = path.join(dir, '.codeadd', 'agent-mode', 'roles', `${name}.md`);
         expect(fs.existsSync(installed), `${name}.md was not installed`).toBe(true);
         expect(fs.readFileSync(installed)).toEqual(fs.readFileSync(path.join(AGENT_MODE, 'roles', `${name}.md`)));
+      }
+      for (const name of HARNESSES) {
+        const installed = path.join(dir, '.codeadd', 'agent-mode', 'harnesses', `${name}.md`);
+        expect(fs.existsSync(installed), `harnesses/${name}.md was not installed`).toBe(true);
+        expect(fs.readFileSync(installed)).toEqual(fs.readFileSync(path.join(AGENT_MODE, 'harnesses', `${name}.md`)));
       }
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });

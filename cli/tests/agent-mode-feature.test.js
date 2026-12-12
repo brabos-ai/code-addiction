@@ -747,9 +747,10 @@ describe('review fixes -- pins the plan listed as gaps', () => {
     expect(memberBody('add-review', 'staging-consent')).toMatch(/overrides the Rules line/);
   });
 
-  it('the guide says the flag changes nothing on codex, antigravity and zcode, and which result event counts', () => {
+  it('the guide says the flag changes nothing on codex and zcode, and which result event counts', () => {
     const text = readNorm(path.join(CODEADD, 'agent-mode', 'README.md'));
-    expect(text).toMatch(/Codex, Antigravity and ZCode[\s\S]{0,160}cannot receive feature injection/);
-    expect(text).toMatch(/The last one is the run's result/);
+    const claudeGuide = readNorm(path.join(CODEADD, 'agent-mode', 'harnesses', 'claude-code.md'));
+    expect(text).toMatch(/Codex and ZCode[\s\S]{0,160}cannot receive feature injection/);
+    expect(claudeGuide).toMatch(/The last one is the run's result/);
   });
 });
