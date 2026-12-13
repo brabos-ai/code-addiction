@@ -110,6 +110,8 @@ no flag. See `codeadd --help` for every flag.
 
 An Antigravity install made by an earlier release lives under the legacy `.agent` directory. `codeadd update` moves it to `.agents/` and removes only the files the installer wrote there; `codeadd migrate` finishes the move after an update. Re-running `codeadd install` over such a project does not run migrations.
 
+Feature injection (including `agent-mode`) applies to Claude Code, Cursor, OpenCode, and Antigravity. Codex and ZCode keep baked human fallbacks under `.agents/skills/`.
+
 ## Runtime
 
 Installed framework scripts run on Node — `node .codeadd/scripts/<entry>.cjs` — so no

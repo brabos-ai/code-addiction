@@ -1,1 +1,16 @@
-{"target":"README.md","edits":[],"manual_items":[]}
+{
+  "target": "README.md",
+  "edits": [
+    {
+      "action": "REPLACE",
+      "old": "  - Codex (OpenAI) -> `.codex/`\n  - Google Antigravity -> `.agents/` (skills, commands as skills, agents in `.agents/agents/`, MCP in `.agents/mcp_config.json`)\n  - Cursor -> `.cursor/`\n  - OpenCode -> `.opencode/`\n  - ZCode (Z.ai) -> `.codex/` (commands/skills, shared with Codex; agents go to `.zcode/`)",
+      "new": "  - Codex (OpenAI) -> `.agents/` (commands/skills, shared with Antigravity and ZCode; agents go to `.codex/`)\n  - Google Antigravity -> `.agents/` (skills, commands as skills, agents in `.agents/agents/`, MCP in `.agents/mcp_config.json`)\n  - Cursor -> `.cursor/`\n  - OpenCode -> `.opencode/`\n  - ZCode (Z.ai) -> `.agents/` (commands/skills, shared with Codex and Antigravity; agents go to `.zcode/`)"
+    },
+    {
+      "action": "REPLACE",
+      "old": "Commands and skills install to every provider you select. Subagents install to all six providers: Claude Code, Cursor, OpenCode, Codex, ZCode and Antigravity.",
+      "new": "Commands and skills install to every provider you select. Subagents install to all six providers: Claude Code, Cursor, OpenCode, Codex, ZCode and Antigravity.\n\nFeature injection (including `agent-mode`, `tdd-pipeline`, `qa-pipeline`, and `docs-pruning`) applies to Claude Code, Cursor, OpenCode, and Antigravity. Codex and ZCode keep baked human fallbacks under `.agents/skills/` unless co-installed with Antigravity. Dedicated headless `agent-mode` harness guides ship under `.codeadd/agent-mode/harnesses/` for Claude Code (`claude -p`) and Antigravity (`agy -p`)."
+    }
+  ],
+  "manual_items": []
+}

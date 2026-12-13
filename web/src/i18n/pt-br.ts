@@ -383,12 +383,12 @@ export const ptBr: Strings = {
         { name: "add--doc-schemas", desc: "Schemas e convenções de documentação para projetos ADD" },
         { name: "add--plan-review", desc: "Review de executabilidade antes da entrega para about.md e plan.md recém-gerados - veredito (ok / fix-then-ok / blocked) mais as correções necessárias, não perguntas. Carregue antes de acionar o plan-reviewer-agent, ou ao aplicar a régua dele inline como alternativa." },
         { name: "add--human-interaction", desc: "Como um comando fala com uma pessoa (slot de interação padrão)" },
-        { name: "add--agent-interaction", desc: "Como um comando fala com um bot via claude -p, injetada pela feature agent-mode" },
+        { name: "add--agent-interaction", desc: "Como um comando fala com um bot em execuções headless (ex.: claude -p, agy -p), injetada pela feature agent-mode" },
       ],
     },
     features: {
       heading: "Features opcionais",
-      intro: 'Features são comportamentos que você liga e desliga, injetados nos comandos por arquivos de fragmento. Ative ou desative com <code class="text-accent font-mono text-xs">npx codeadd features enable|disable &lt;name&gt;</code>.',
+      intro: 'Features são comportamentos que você liga e desliga, injetados nos comandos por arquivos de fragmento (suportadas no Claude Code, Cursor, OpenCode e Antigravity; Codex e ZCode recebem padrões fixos, a menos que instalados junto com o Antigravity em <code class="font-mono text-xs">.agents/</code>). Ative ou desative com <code class="text-accent font-mono text-xs">npx codeadd features enable|disable &lt;name&gt;</code>.',
       enabledByDefault: "ativada por padrão",
       disabledByDefault: "desativada por padrão",
       injectedInto: "Injetada em:",
@@ -420,7 +420,7 @@ export const ptBr: Strings = {
       ],
       tellTitle: "O que você diz ao bot",
       quote: "Pegue o card do dark-mode-toggle, implemente e abra o PR para mim.",
-      footer: 'Funciona no Claude Code, no Cursor e no OpenCode. Está montando o seu próprio bot? O guia técnico (chamadas headless, sessões e o schema do resultado) é instalado em <a href="https://github.com/brabos-ai/code-addiction/blob/main/framwork/.codeadd/agent-mode/README.md" class="font-mono text-accent hover:underline">.codeadd/agent-mode/README.md</a>.',
+      footer: 'Funciona no Claude Code, no Cursor, no OpenCode e no Antigravity (Codex e ZCode mantêm o texto para humanos, a menos que instalados junto com o Antigravity em <code class="font-mono">.agents/</code>). Está montando o seu próprio bot? O guia técnico (chamadas headless, guias por harness para <code class="font-mono">claude -p</code> e <code class="font-mono">agy -p</code>, sessões e o schema do resultado) é instalado em <a href="https://github.com/brabos-ai/code-addiction/blob/main/framwork/.codeadd/agent-mode/README.md" class="font-mono text-accent hover:underline">.codeadd/agent-mode/README.md</a>.',
     },
     plugins: {
       heading: "Plugins",

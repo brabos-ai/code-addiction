@@ -77,17 +77,21 @@ export function copyRelease(zip, targetDir, providers, { skipPreserved = false }
 
   written.push(...copyFromZip(zip, 'framwork/.codeadd', path.join(targetDir, '.codeadd'), targetDir, skipPreserved));
 
+  // Pass 1: main provider trees (e.g. framwork/.agents -> .agents/).
   for (const p of providers) {
     written.push(...copyFromZip(zip, p.src, path.join(targetDir, p.dest), targetDir, skipPreserved));
+  }
 
-    // A provider whose agents live outside its main root (Codex: skills under
-    // .agents/, agents under .codex/agents/) needs a second copy pass.
+  // Pass 2: provider-specific overlays (e.g. framwork/.antigravity -> .agents/,
+  // framwork/.codex -> .codex/). Running overlays after every p.src guarantees
+  // antigrav's unbaked command-skills win regardless of --providers order.
+  for (const p of providers) {
     if (p.agentsSrc) {
       written.push(...copyFromZip(zip, p.agentsSrc, path.join(targetDir, agentDest(p)), targetDir, skipPreserved));
     }
   }
 
-  return written;
+  return [...new Set(written)];
 }
 
 /**

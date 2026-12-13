@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
 import { intro, outro, log } from '@clack/prompts';
-import { PROVIDERS, resolveSelected, exclusiveFiles, ownedRoots, globalCapable } from './providers.js';
+import { PROVIDERS, resolveSelected, exclusiveFiles, ownedRoots, globalCapable, supportsCommandInjection } from './providers.js';
 import { copyRelease, pruneObsolete, shouldPreserve } from './release-copy.js';
 import { downloadReleaseAsset } from './github.js';
 import { fixLineEndings, writeManifest, reportMcpRegistration, reportNotDetectedPlugins } from './installer.js';
@@ -198,9 +198,31 @@ function syncGitignore(targetDir, manifest, scope, providerKeys) {
 }
 
 /**
- * A provider was added (with or without removals in the same change): recopy
- * `.codeadd/` and EVERY desired provider from the release the installation is
- * already on, then rebuild everything that depends on pristine files.
+ * True when a removed injectable provider shared its install folder (`dest`)
+ * with a remaining provider that receives no injection (e.g. removing antigrav
+ * while codex or zcode stays). Those remaining providers expect baked files
+ * rather than the overlay/injected command-skills the removed provider wrote,
+ * so the change must recopy from the installed release.
+ */
+function needsRecopyOnRemove(removedEntries, remainingEntries) {
+  const removedInjectedDests = new Set(
+    removedEntries.filter((p) => supportsCommandInjection(p)).map((p) => p.dest),
+  );
+  if (removedInjectedDests.size === 0) return false;
+  const remainingInjectedDests = new Set(
+    remainingEntries.filter((p) => supportsCommandInjection(p)).map((p) => p.dest),
+  );
+  return remainingEntries.some(
+    (p) => !supportsCommandInjection(p) && removedInjectedDests.has(p.dest) && !remainingInjectedDests.has(p.dest),
+  );
+}
+
+/**
+ * Recopy `.codeadd/` and EVERY desired provider from the release the
+ * installation is already on, then rebuild everything that depends on
+ * pristine files. Used when a provider is added, or when removing an
+ * injected provider leaves a shared root to an uninjected provider that
+ * needs its baked command-skills restored.
  */
 async function applyAdd(targetDir, manifest, scope, wanted, diff) {
   const tag = manifest.releaseTag ?? `v${manifest.version}`;
@@ -209,9 +231,16 @@ async function applyAdd(targetDir, manifest, scope, wanted, diff) {
   const addedEntries = resolveSelected(diff.providers.add, scope);
 
   // Refuse BEFORE the download: on a v1 sidecar the re-apply below is a no-op and the
-  // recopy would strip every feature and plugin injection from the providers.
-  if (loadInjectionSidecar(targetDir)?.version !== 2) {
-    throw new Error('Adding a provider needs v2 injection data. Run `codeadd update` first.');
+  // recopy would strip every feature and plugin injection from injectable providers.
+  const needsV2 =
+    addedEntries.length > 0 ||
+    wantedEntries.some((p) => supportsCommandInjection(p) || (p.agentInjection && p.agentsSubdir));
+  if (needsV2 && loadInjectionSidecar(targetDir)?.version !== 2) {
+    throw new Error(
+      addedEntries.length > 0
+        ? 'Adding a provider needs v2 injection data. Run `codeadd update` first.'
+        : 'Restoring baked files needs v2 injection data. Run `codeadd update` first.',
+    );
   }
 
   // Download FIRST. A tag that no longer downloads must leave every file as it was.
@@ -263,8 +292,9 @@ async function applyAdd(targetDir, manifest, scope, wanted, diff) {
 }
 
 /**
- * Providers were only removed: no download, and NO `captureBaselines`. The
- * remaining providers' files are already composed, so snapshotting them now
+ * Providers were only removed (and no remaining uninjected provider shared a
+ * root with a removed injected provider): no download, and NO `captureBaselines`.
+ * The remaining providers' files are already composed, so snapshotting them now
  * would record composed text as pristine and the next composition would inject
  * twice. The manifest is edited in place rather than rewritten, because
  * `writeManifest` would drop `baselineHashes` and reset `installedAt`.
@@ -355,7 +385,9 @@ export async function applyDesiredState(targetDir, desired, { force = false } = 
     }
   }
 
-  if (diff.providers.add.length > 0) {
+  const removedEntries = resolveSelected(diff.providers.remove, scope);
+  const remainingEntries = resolveSelected(wanted.providers, scope);
+  if (diff.providers.add.length > 0 || needsRecopyOnRemove(removedEntries, remainingEntries)) {
     await applyAdd(targetDir, manifest, scope, wanted, diff);
   } else if (diff.providers.remove.length > 0) {
     applyRemove(targetDir, manifest, scope, wanted, diff);

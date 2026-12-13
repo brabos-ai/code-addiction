@@ -103,3 +103,35 @@ describe('copyRelease — antigrav writes the native root only (L2.1b)', () => {
     expect(written).toEqual(expect.arrayContaining(['.agents/skills/x/SKILL.md', '.agents/agents/y.md']));
   });
 });
+
+describe('copyRelease — two-pass ordering and deduplication (0140F — L2.2)', () => {
+  function makeZip() {
+    const zip = new AdmZip();
+    zip.addFile('framwork/.agents/skills/add-plan/SKILL.md', Buffer.from('baked'));
+    zip.addFile('framwork/.agents/skills/add--x/SKILL.md', Buffer.from('shared-skill'));
+    zip.addFile('framwork/.antigravity/skills/add-plan/SKILL.md', Buffer.from('unbaked'));
+    zip.addFile('framwork/.antigravity/agents/y.md', Buffer.from('ag-agent'));
+    zip.addFile('framwork/.codex/agents/y.toml', Buffer.from('cx-agent'));
+    zip.addFile('framwork/.zcode/agents/y.md', Buffer.from('zc-agent'));
+    return zip;
+  }
+
+  for (const order of [['antigrav', 'codex'], ['codex', 'antigrav']]) {
+    it(`overlays unbaked antigrav command-skills regardless of order: ${order.join(',')}`, () => {
+      const sub = fs.mkdtempSync(path.join(root, 'ord-'));
+      const written = copyRelease(makeZip(), sub, resolveSelected(order));
+      expect(fs.readFileSync(path.join(sub, '.agents/skills/add-plan/SKILL.md'), 'utf8')).toBe('unbaked');
+      expect(fs.readFileSync(path.join(sub, '.agents/skills/add--x/SKILL.md'), 'utf8')).toBe('shared-skill');
+      expect(new Set(written).size).toBe(written.length);
+    });
+  }
+
+  for (const order of [['codex'], ['zcode'], ['codex', 'zcode']]) {
+    it(`keeps baked command-skills untouched for ${order.join(',')}`, () => {
+      const sub = fs.mkdtempSync(path.join(root, 'baked-'));
+      const written = copyRelease(makeZip(), sub, resolveSelected(order));
+      expect(fs.readFileSync(path.join(sub, '.agents/skills/add-plan/SKILL.md'), 'utf8')).toBe('baked');
+      expect(new Set(written).size).toBe(written.length);
+    });
+  }
+});

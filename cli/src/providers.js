@@ -60,11 +60,13 @@ export const PROVIDERS = {
     hint: '.agents/skills/',
     // Antigravity's native workspace root is .agents/. Like ZCode it reuses
     // codex's skills tree, so one copy sits on disk. Unlike ZCode its agents
-    // install INSIDE that shared root (.agents/agents/), which is why
-    // `exclusiveFiles` decides ownership by the most specific root.
+    // and unbaked command-skills live in framwork/.antigravity and overlay
+    // into .agents/ in pass 2 of copyRelease; `exclusiveFiles` decides
+    // ownership by the most specific root.
     src: 'framwork/.agents',
     dest: '.agents',
     commandsSubdir: null,
+    commandsPattern: 'skills/{name}/SKILL.md',
     skillsSubdir: 'skills',
     agentsSubdir: 'agents',
     agentsSrc: 'framwork/.antigravity',
@@ -192,6 +194,29 @@ export function exclusiveFiles(files, removedProviders, remainingProviders) {
     }
     return owner !== null && removedRoots.has(owner) && !keptRoots.has(owner);
   });
+}
+
+/**
+ * Whether a provider supports command-level feature/plugin injection (either
+ * via a flat commandsSubdir or a skill-layout commandsPattern).
+ * @param {{commandsSubdir?: string|null, commandsPattern?: string|null}} provider
+ * @returns {boolean}
+ */
+export function supportsCommandInjection(provider) {
+  return Boolean(provider?.commandsSubdir || provider?.commandsPattern);
+}
+
+/**
+ * Relative path (inside provider.dest) for a command file, or null if the
+ * provider does not support command injection.
+ * @param {{commandsSubdir?: string|null, commandsPattern?: string|null}} provider
+ * @param {string} name
+ * @returns {string|null}
+ */
+export function commandRelPath(provider, name) {
+  if (provider?.commandsPattern) return provider.commandsPattern.replace('{name}', name);
+  if (provider?.commandsSubdir) return `${provider.commandsSubdir}/${name}.md`;
+  return null;
 }
 
 /**

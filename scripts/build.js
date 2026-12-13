@@ -442,7 +442,7 @@ function readProductFallback(rel) {
   return readFallbackFile(full);
 }
 
-// A provider the CLI cannot inject into (codex, antigravity, zcode: no commandsSubdir in
+// A provider the CLI cannot inject into (codex, zcode: no commandsSubdir or commandsPattern in
 // cli/src/providers.js, flagged `featureInjection: false` in provider-map.json) never runs a slot's
 // renderer, so a slot left empty in its build output would silently drop what the command used to
 // say inline. For those providers the build writes an agent-mode slot's FALLBACK in place, which is
@@ -2128,6 +2128,7 @@ const commandStrategy = {
   sourcePath: (name) => path.join(ROOT, 'framwork', '.codeadd', 'commands', `${name}.md`),
   providerPattern: (provider) => provider.commands || null,
   resolveProviders: (entry, map) => entry.providers ?? Object.keys(map.providers),
+  outRoot: (provider) => provider.commandsDir || provider.dir,
   injectionKind: 'command',
   meta: (name, entry, resolvedPattern) => ({
     name,
@@ -2417,7 +2418,9 @@ function pruneStaleOutputs(map) {
       const pattern = provider[kind];
       if (!pattern) continue;
 
-      const root = kind === 'agents' ? provider.agentsDir || provider.dir : provider.dir;
+      const root = kind === 'agents'
+        ? provider.agentsDir || provider.dir
+        : provider.commandsDir || provider.dir;
 
       // Flat layout: "<dir>/{name}.<ext>" → prune stale files.
       const flat = /^([^/]+)\/\{name\}(\.[A-Za-z0-9]+)$/.exec(pattern);

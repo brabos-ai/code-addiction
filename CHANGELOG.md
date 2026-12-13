@@ -6,6 +6,20 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-13
+
+### Added
+- **Antigravity agent-mode & v2 injection:** `antigrav` now receives full v2 feature and plugin injection — including `agent-mode` across all 12 commands — installed as command-skills under `.agents/skills/<cmd>/SKILL.md`. Unbaked Antigravity command-skills build to `framwork/.antigravity/skills/` and overlay `.agents/skills/` via a deduplicated two-pass copy, leaving baked output for `codex`, `zcode`, and the other providers byte-identical.
+- **Per-harness agent-mode guides & README hub:** `.codeadd/agent-mode/README.md` is now a shared hub (preserving sections 1–10) backed by dedicated harness guides at `.codeadd/agent-mode/harnesses/claude-code.md` and `.codeadd/agent-mode/harnesses/antigravity.md` (covering `agy -p` under Google's 2026-12-01 terms, AI Pro/Ultra login, `--conversation`, `--json-schema` file path, `stderr` and artefact checks, Gemini-only model enforcement, and model maps).
+- **Workbench Antigravity agents:** internal workbench builds (`npm run setup`) now generate Antigravity subagents into `.agents/agents/` without a `model:` field.
+
+### Fixed
+- **Frontmatter-safe slot injection:** `renderSlotRegion` skips leading YAML frontmatter on commands, preventing `---` anchors on `add-wiki` and `add-qa-setup` from injecting inside `SKILL.md` frontmatter.
+- **Shared `.agents/` modify & warnings:** removing `antigrav` with `codeadd modify` restores baked command-skills when `codex` or `zcode` remains installed, and `warnUninjectedProviders` no longer emits uninjected warnings for `antigrav`.
+
+### Changed
+- Synced ecosystem documentation (`AGENTS.md`, `README.md`, `cli/README.md`, and web i18n copy) for Antigravity agent-mode and workbench agents.
+
 ## [1.11.0] - 2026-11-28
 
 ### Added

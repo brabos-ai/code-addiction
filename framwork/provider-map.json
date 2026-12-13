@@ -29,7 +29,7 @@
     },
     "antigrav": {
       "dir": "framwork/.agents",
-      "featureInjection": false,
+      "commandsDir": "framwork/.antigravity",
       "agentsDir": "framwork/.antigravity",
       "commands": "skills/{name}/SKILL.md",
       "skills": "skills/{name}/SKILL.md",
@@ -39,7 +39,9 @@
         "https://antigravity.google/docs/customization-discovery/",
         "https://antigravity.google/docs/subagents/",
         "https://antigravity.google/docs/mcp",
-        "https://antigravity.google/docs/skills"
+        "https://antigravity.google/docs/skills",
+        "https://antigravity.google/docs/cli/headless/",
+        "https://antigravity.google/docs/cli/reference/"
       ]
     },
     "opencode": {

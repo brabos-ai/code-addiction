@@ -1,9 +1,34 @@
-{"last_tag":"v1.9.4","diff_range":"v1.9.4..HEAD",
-"commands":{"added":[],"removed":[],"renamed":[],"description_changed":[]},
-"skills":{"added":[],"removed":[],"description_changed":[]},
-"providers":{"added":[],"removed":[]},
-"flows":{"changed":false},
-"cli":{"changed":true,"note":"plugins.json gitnexus entry updated; mcp/ gained rank.mjs (search ranking), engine/server changes"},
-"scripts":{"added":["search-rank-core.cjs"],"removed":[]},
-"features":["docs-search-precision: ranked search over delivered index and graph (search-rank-core.cjs, mcp/rank.mjs)","pm-refinement-standard: add-brainstorm/add-plan/add-diagnose/add-hotfix/add-review/add-setup and add--doc-schemas changed","gitnexus-integration: gitnexus plugin (third plugin, with design and playwright)"],
-"repo_structure_changed":false}
+{
+  "last_tag": "v1.11.0",
+  "diff_range": "v1.11.0..HEAD",
+  "commands": {
+    "added": [],
+    "removed": [],
+    "renamed": [],
+    "description_changed": []
+  },
+  "skills": {
+    "added": [],
+    "removed": [],
+    "description_changed": []
+  },
+  "providers": {
+    "added": [],
+    "removed": []
+  },
+  "flows": {
+    "changed": false
+  },
+  "cli": {
+    "changed": true,
+    "note": "Antigravity (antigrav) now supports feature injection (including agent-mode, tdd-pipeline, qa-pipeline, docs-pruning) via commandsDir (framwork/.antigravity/skills/ overlaid onto .agents/skills/ in two-pass copyRelease). Codex and ZCode keep baked human fallbacks unless co-installed with Antigravity on .agents/. Added framwork/.codeadd/agent-mode/harnesses/antigravity.md (agy -p) and claude-code.md (claude -p), refactored agent-mode/README.md into a per-harness hub, and added antigrav to workbench/provider-map.json for internal .agents/agents/."
+  },
+  "scripts": {
+    "added": [],
+    "removed": []
+  },
+  "features": [
+    "agent-mode-antigravity (PR #183): Antigravity gains feature injection (including agent-mode) via commandsDir and a dedicated agy -p headless guide; supported injected providers are now Claude Code, Cursor, OpenCode, and Antigravity (Codex and ZCode remain baked fallbacks unless co-installed with Antigravity)."
+  ],
+  "repo_structure_changed": false
+}
