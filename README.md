@@ -159,13 +159,15 @@ ANALYSIS  (understand existing codebase)
 - Core: `.codeadd/`
 - Optional providers:
   - Claude Code -> `.claude/`
-  - Codex (OpenAI) -> `.codex/`
+  - Codex (OpenAI) -> `.agents/` (commands/skills, shared with Antigravity and ZCode; agents go to `.codex/`)
   - Google Antigravity -> `.agents/` (skills, commands as skills, agents in `.agents/agents/`, MCP in `.agents/mcp_config.json`)
   - Cursor -> `.cursor/`
   - OpenCode -> `.opencode/`
-  - ZCode (Z.ai) -> `.codex/` (commands/skills, shared with Codex; agents go to `.zcode/`)
+  - ZCode (Z.ai) -> `.agents/` (commands/skills, shared with Codex and Antigravity; agents go to `.zcode/`)
 
 Commands and skills install to every provider you select. Subagents install to all six providers: Claude Code, Cursor, OpenCode, Codex, ZCode and Antigravity.
+
+Feature injection (including `agent-mode`, `tdd-pipeline`, `qa-pipeline`, and `docs-pruning`) applies to Claude Code, Cursor, OpenCode, and Antigravity. Codex and ZCode keep baked human fallbacks under `.agents/skills/` unless co-installed with Antigravity. Dedicated headless `agent-mode` harness guides ship under `.codeadd/agent-mode/harnesses/` for Claude Code (`claude -p`) and Antigravity (`agy -p`).
 
 Prompting Antigravity in pt-BR may be limited, according to Google's help (https://support.google.com/googleone/answer/16286513?hl=pt-BR); this note is kept or adjusted after the interactive smoke test.
 

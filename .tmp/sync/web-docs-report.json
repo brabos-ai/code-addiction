@@ -1,1 +1,44 @@
-[]
+[
+  {
+    "target": "web/src/i18n/en.ts",
+    "edits": [
+      {
+        "action": "REPLACE",
+        "old": "{ name: \"add--agent-interaction\", desc: \"How a command talks to a bot via claude -p, injected by the agent-mode feature\" },",
+        "new": "{ name: \"add--agent-interaction\", desc: \"How a command talks to a bot in headless runs (e.g. claude -p, agy -p), injected by the agent-mode feature\" },"
+      },
+      {
+        "action": "REPLACE",
+        "old": "intro: 'Features are toggleable behaviors injected into commands via fragment files. Enable or disable them with <code class=\"text-accent font-mono text-xs\">npx codeadd features enable|disable &lt;name&gt;</code>.',",
+        "new": "intro: 'Features are toggleable behaviors injected into commands via fragment files (supported on Claude Code, Cursor, OpenCode and Antigravity; Codex and ZCode receive baked defaults unless co-installed with Antigravity on <code class=\"font-mono text-xs\">.agents/</code>). Enable or disable them with <code class=\"text-accent font-mono text-xs\">npx codeadd features enable|disable &lt;name&gt;</code>.',"
+      },
+      {
+        "action": "REPLACE",
+        "old": "footer: 'Works on Claude Code, Cursor and OpenCode. Building your own bot? The technical guide (headless calls, sessions and the result schema) is installed at <a href=\"https://github.com/brabos-ai/code-addiction/blob/main/framwork/.codeadd/agent-mode/README.md\" class=\"font-mono text-accent hover:underline\">.codeadd/agent-mode/README.md</a>.',",
+        "new": "footer: 'Works on Claude Code, Cursor, OpenCode and Antigravity (Codex and ZCode keep human wording unless co-installed with Antigravity on <code class=\"font-mono\">.agents/</code>). Building your own bot? The technical guide (headless calls, per-harness guides for <code class=\"font-mono\">claude -p</code> and <code class=\"font-mono\">agy -p</code>, sessions and the result schema) is installed at <a href=\"https://github.com/brabos-ai/code-addiction/blob/main/framwork/.codeadd/agent-mode/README.md\" class=\"font-mono text-accent hover:underline\">.codeadd/agent-mode/README.md</a>.',"
+      }
+    ],
+    "manual_items": []
+  },
+  {
+    "target": "web/src/i18n/pt-br.ts",
+    "edits": [
+      {
+        "action": "REPLACE",
+        "old": "{ name: \"add--agent-interaction\", desc: \"Como um comando fala com um bot via claude -p, injetada pela feature agent-mode\" },",
+        "new": "{ name: \"add--agent-interaction\", desc: \"Como um comando fala com um bot em execuções headless (ex.: claude -p, agy -p), injetada pela feature agent-mode\" },"
+      },
+      {
+        "action": "REPLACE",
+        "old": "intro: 'Features são comportamentos que você liga e desliga, injetados nos comandos por arquivos de fragmento. Ative ou desative com <code class=\"text-accent font-mono text-xs\">npx codeadd features enable|disable &lt;name&gt;</code>.',",
+        "new": "intro: 'Features são comportamentos que você liga e desliga, injetados nos comandos por arquivos de fragmento (suportadas no Claude Code, Cursor, OpenCode e Antigravity; Codex e ZCode recebem padrões fixos, a menos que instalados junto com o Antigravity em <code class=\"font-mono text-xs\">.agents/</code>). Ative ou desative com <code class=\"text-accent font-mono text-xs\">npx codeadd features enable|disable &lt;name&gt;</code>.',"
+      },
+      {
+        "action": "REPLACE",
+        "old": "footer: 'Funciona no Claude Code, no Cursor e no OpenCode. Está montando o seu próprio bot? O guia técnico (chamadas headless, sessões e o schema do resultado) é instalado em <a href=\"https://github.com/brabos-ai/code-addiction/blob/main/framwork/.codeadd/agent-mode/README.md\" class=\"font-mono text-accent hover:underline\">.codeadd/agent-mode/README.md</a>.',",
+        "new": "footer: 'Funciona no Claude Code, no Cursor, no OpenCode e no Antigravity (Codex e ZCode mantêm o texto para humanos, a menos que instalados junto com o Antigravity em <code class=\"font-mono\">.agents/</code>). Está montando o seu próprio bot? O guia técnico (chamadas headless, guias por harness para <code class=\"font-mono\">claude -p</code> e <code class=\"font-mono\">agy -p</code>, sessões e o schema do resultado) é instalado em <a href=\"https://github.com/brabos-ai/code-addiction/blob/main/framwork/.codeadd/agent-mode/README.md\" class=\"font-mono text-accent hover:underline\">.codeadd/agent-mode/README.md</a>.',"
+      }
+    ],
+    "manual_items": []
+  }
+]

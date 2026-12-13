@@ -382,12 +382,12 @@ export const en = {
         { name: "add--doc-schemas", desc: "Documentation schemas and conventions for ADD projects" },
         { name: "add--plan-review", desc: "Pre-delivery executability review for freshly generated about.md and plan.md - verdict (ok / fix-then-ok / blocked) plus required fixes, not questions. Load before dispatching plan-reviewer-agent, or when applying its rubric inline as a fallback." },
         { name: "add--human-interaction", desc: "How a command talks to a person (default interaction slot)" },
-        { name: "add--agent-interaction", desc: "How a command talks to a bot via claude -p, injected by the agent-mode feature" },
+        { name: "add--agent-interaction", desc: "How a command talks to a bot in headless runs (e.g. claude -p, agy -p), injected by the agent-mode feature" },
       ],
     },
     features: {
       heading: "Optional Features",
-      intro: 'Features are toggleable behaviors injected into commands via fragment files. Enable or disable them with <code class="text-accent font-mono text-xs">npx codeadd features enable|disable &lt;name&gt;</code>.',
+      intro: 'Features are toggleable behaviors injected into commands via fragment files (supported on Claude Code, Cursor, OpenCode and Antigravity; Codex and ZCode receive baked defaults unless co-installed with Antigravity on <code class="font-mono text-xs">.agents/</code>). Enable or disable them with <code class="text-accent font-mono text-xs">npx codeadd features enable|disable &lt;name&gt;</code>.',
       enabledByDefault: "enabled by default",
       disabledByDefault: "disabled by default",
       injectedInto: "Injected into:",
@@ -419,7 +419,7 @@ export const en = {
       ],
       tellTitle: "What you tell the bot",
       quote: "Take the dark-mode-toggle card, build it and open the PR for me.",
-      footer: 'Works on Claude Code, Cursor and OpenCode. Building your own bot? The technical guide (headless calls, sessions and the result schema) is installed at <a href="https://github.com/brabos-ai/code-addiction/blob/main/framwork/.codeadd/agent-mode/README.md" class="font-mono text-accent hover:underline">.codeadd/agent-mode/README.md</a>.',
+      footer: 'Works on Claude Code, Cursor, OpenCode and Antigravity (Codex and ZCode keep human wording unless co-installed with Antigravity on <code class="font-mono">.agents/</code>). Building your own bot? The technical guide (headless calls, per-harness guides for <code class="font-mono">claude -p</code> and <code class="font-mono">agy -p</code>, sessions and the result schema) is installed at <a href="https://github.com/brabos-ai/code-addiction/blob/main/framwork/.codeadd/agent-mode/README.md" class="font-mono text-accent hover:underline">.codeadd/agent-mode/README.md</a>.',
     },
     plugins: {
       heading: "Plugins",
