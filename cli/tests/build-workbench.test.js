@@ -117,7 +117,22 @@ describe('L1 — the registry and the tree agree', () => {
         expect(p.agentsDir, key).not.toMatch(/framwork/);
       }
     }
-    expect(PROVIDERS.sort()).toEqual(['claude', 'codex', 'opencode']);
+    expect(PROVIDERS.sort()).toEqual(['antigrav', 'claude', 'codex', 'opencode']);
+  });
+
+  it('L1.2b antigrav emits workbench agents into .agents/agents/ with name and description only', () => {
+    const ag = MAP.providers.antigrav;
+    expect(ag.dir).toBe('.agents');
+    expect(ag.agents).toBe('agents/{name}.md');
+    for (const n of AGENTS) {
+      const file = `.agents/agents/${n}.md`;
+      expect(builtExists(file), `missing ${file}`).toBe(true);
+      const body = built(file);
+      const fm = body.split('---')[1] ?? '';
+      expect(fm, file).toMatch(new RegExp(`^name:\\s*${n}\\s*$`, 'm'));
+      expect(fm, file).toMatch(/^description:/m);
+      expect(fm, file).not.toMatch(/^model:/m);
+    }
   });
 
   it('L1.3 commands and agents carry a description; skills do not need one', () => {

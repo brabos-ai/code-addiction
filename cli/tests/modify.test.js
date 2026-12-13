@@ -52,8 +52,14 @@ import { getInstalledDirs, writeGitignoreBlock } from '../src/gitignore.js';
 // feature slot per feature and one plugin slot, and the fragments they inject.
 // ---------------------------------------------------------------------------
 
-const ANCHORS = { tdd: '<<add-new:tdd>>', qa: '<<add-new:qa>>', gx: '<<add-new:gx>>' };
-const PRISTINE_CMD = `# add-new\n\n${ANCHORS.tdd}\n\n${ANCHORS.qa}\n\n${ANCHORS.gx}\n\n## End\n`;
+const ANCHORS = {
+  tdd: '<<add-new:tdd>>',
+  qa: '<<add-new:qa>>',
+  gx: '<<add-new:gx>>',
+  interaction: '<<add-new:interaction>>',
+};
+const PRISTINE_CMD = `# add-new\n\n${ANCHORS.tdd}\n\n${ANCHORS.qa}\n\n${ANCHORS.gx}\n\n${ANCHORS.interaction}\n\n## End\n`;
+const BAKED_CMD = '# add-new\n\nBAKED-HUMAN-INTERACTION\n\n## End\n';
 const frag = (section, body) => `<!-- section:${section} -->\n${body}\n<!-- /section:${section} -->\n`;
 
 const slot = (id, namespace, name, section) => ({
@@ -70,6 +76,7 @@ const SIDECAR = {
     slot('tdd-pipeline.tdd', 'feature', 'tdd-pipeline', 'tdd'),
     slot('qa-pipeline.qa', 'feature', 'qa-pipeline', 'qa'),
     slot('gx.gx', 'plugin', 'gx', 'gx'),
+    slot('agent-mode.interaction', 'feature', 'agent-mode', 'interaction'),
   ],
 };
 
@@ -79,12 +86,15 @@ function releaseZip() {
   for (const d of ['.claude', '.cursor', '.opencode']) add(`framwork/${d}/commands/add-new.md`, PRISTINE_CMD);
   add('framwork/.cursor/skills/base/SKILL.md', 'base');
   add('framwork/.agents/skills/base/SKILL.md', 'base');
+  add('framwork/.agents/skills/add-new/SKILL.md', BAKED_CMD);
   add('framwork/.codex/agents/a.toml', 'a');
   add('framwork/.zcode/agents/a.md', 'a');
   add('framwork/.antigravity/agents/a.md', 'a');
+  add('framwork/.antigravity/skills/add-new/SKILL.md', PRISTINE_CMD);
   add('framwork/.codeadd/injection-points.json', JSON.stringify(SIDECAR));
   add('framwork/.codeadd/fragments/tdd-pipeline/add-new.md', frag('tdd', 'TDD-CONTENT'));
   add('framwork/.codeadd/fragments/qa-pipeline/add-new.md', frag('qa', 'QA-CONTENT'));
+  add('framwork/.codeadd/fragments/agent-mode/add-new.md', frag('interaction', 'BOT-INTERACTION'));
   add('framwork/.codeadd/plugins/gx/fragments/add-new.md', frag('gx', 'GX-CONTENT'));
   add('framwork/.codeadd/plugins/gx/skills/gx-skill/SKILL.md', 'skill');
   add('framwork/.codeadd/scripts/x.sh', 'echo ok\n');
@@ -478,6 +488,58 @@ describe('applyDesiredState — removing antigrav from a shared .agents root (L2
     expect(manifest().files).not.toContain('.agents/agents/a.md');
     expect(manifest().files).toContain('.agents/skills/base/SKILL.md');
   });
+
+  it('restores baked .agents/skills command skills when removing antigrav from codex+antigrav with agent-mode on', async () => {
+    seed(['codex', 'antigrav'], { features: { 'agent-mode': true } });
+    expect(read('.agents/skills/add-new/SKILL.md')).toContain('BOT-INTERACTION');
+
+    await applyDesiredState(dir, { providers: ['codex'] }, { force: true });
+
+    expect(mocks.downloadReleaseAsset).toHaveBeenCalledWith('v1.0.0');
+    expect(read('.agents/skills/add-new/SKILL.md')).toBe(BAKED_CMD);
+    expect(read('.agents/skills/add-new/SKILL.md')).not.toContain('BOT-INTERACTION');
+    expect(fs.existsSync(abs('.agents/agents/a.md'))).toBe(false);
+    expect(fs.existsSync(abs('.codeadd/baselines/antigrav'))).toBe(false);
+    expect(manifest().providers).toEqual(['codex']);
+    expect(manifest().files).toContain('.agents/skills/add-new/SKILL.md');
+    expect(manifest().files).not.toContain('.agents/agents/a.md');
+  });
+
+  it('restores baked .agents/skills command skills when removing antigrav from zcode+antigrav with agent-mode on', async () => {
+    seed(['zcode', 'antigrav'], { features: { 'agent-mode': true } });
+    expect(read('.agents/skills/add-new/SKILL.md')).toContain('BOT-INTERACTION');
+
+    await applyDesiredState(dir, { providers: ['zcode'] }, { force: true });
+
+    expect(mocks.downloadReleaseAsset).toHaveBeenCalledWith('v1.0.0');
+    expect(read('.agents/skills/add-new/SKILL.md')).toBe(BAKED_CMD);
+    expect(read('.agents/skills/add-new/SKILL.md')).not.toContain('BOT-INTERACTION');
+    expect(fs.existsSync(abs('.agents/agents/a.md'))).toBe(false);
+    expect(fs.existsSync(abs('.zcode/agents/a.md'))).toBe(true);
+    expect(manifest().providers).toEqual(['zcode']);
+  });
+
+  it('restores baked .agents/skills for codex while keeping claude injected when removing antigrav from claude+codex+antigrav', async () => {
+    seed(['claude', 'codex', 'antigrav'], { features: { 'agent-mode': true } });
+
+    await applyDesiredState(dir, { providers: ['claude', 'codex'] }, { force: true });
+
+    expect(read('.agents/skills/add-new/SKILL.md')).toBe(BAKED_CMD);
+    expect(read('.claude/commands/add-new.md')).toContain('BOT-INTERACTION');
+    expect(read('.claude/commands/add-new.md')).toContain('TDD-CONTENT');
+    expect(fs.existsSync(abs('.codeadd/baselines/claude/commands/add-new.md'))).toBe(true);
+    expect(fs.existsSync(abs('.codeadd/baselines/antigrav'))).toBe(false);
+  });
+
+  it('leaves .agents/skills injected and does not download when removing codex from codex+antigrav', async () => {
+    seed(['codex', 'antigrav'], { features: { 'agent-mode': true } });
+
+    await applyDesiredState(dir, { providers: ['antigrav'] }, { force: true });
+
+    expect(mocks.downloadReleaseAsset).not.toHaveBeenCalled();
+    expect(read('.agents/skills/add-new/SKILL.md')).toContain('BOT-INTERACTION');
+    expect(fs.existsSync(abs('.codex'))).toBe(false);
+  });
 });
 
 describe('applyDesiredState — features and plugins only (L2.4)', () => {
@@ -521,11 +583,16 @@ describe('applyDesiredState — feature warning on providers without injection (
     expect(notes()[0]).toContain('Codex (OpenAI)');
   });
 
-  it('sees the providers added in the same call, so antigrav and zcode are both named', async () => {
+  it('sees the providers added in the same call, staying silent when zcode shares .agents with antigrav', async () => {
     seed(['claude']);
     await applyDesiredState(dir, { providers: ['claude', 'antigrav', 'zcode'], features: { 'agent-mode': true } });
+    expect(notes()).toHaveLength(0);
+  });
+
+  it('sees the providers added in the same call, warning ZCode when added without antigrav', async () => {
+    seed(['claude']);
+    await applyDesiredState(dir, { providers: ['claude', 'zcode'], features: { 'agent-mode': true } });
     expect(notes()).toHaveLength(1);
-    expect(notes()[0]).toContain('Antigravity (Google)');
     expect(notes()[0]).toContain('ZCode (Z.ai)');
   });
 
@@ -812,5 +879,18 @@ describe('codeadd modify (L2.5, L2.7)', () => {
 
     expect(count(read('.claude/commands/add-new.md'), 'QA-CONTENT')).toBe(1);
     expect(manifest().features['qa-pipeline']).toBe(true);
+  });
+
+  it('injects features into antigrav command-skills when antigrav is added via modify (0140F — L2.6)', async () => {
+    seed(['codex']);
+    await applyDesiredState(dir, {
+      providers: ['codex', 'antigrav'],
+      features: { 'tdd-pipeline': true, 'qa-pipeline': true },
+      plugins: {},
+    });
+
+    expect(count(read('.agents/skills/add-new/SKILL.md'), 'TDD-CONTENT')).toBe(1);
+    expect(count(read('.agents/skills/add-new/SKILL.md'), 'QA-CONTENT')).toBe(1);
+    expect(manifest().providers).toEqual(['codex', 'antigrav']);
   });
 });

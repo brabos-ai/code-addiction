@@ -9,7 +9,7 @@ import {
   reconcileSlots,
 } from './injection-core.js';
 import { isPluginDetected } from './plugins.js';
-import { resolveSelected } from './providers.js';
+import { resolveSelected, supportsCommandInjection } from './providers.js';
 
 /**
  * Emit an actionable, loud warning when an anchor cannot be located (the user
@@ -192,17 +192,20 @@ function getFragments(cwd, featureName) {
 
 /**
  * Warn, once, that a feature does nothing on the installed providers that carry no
- * `commandsSubdir` (Codex, Antigravity, ZCode install commands as skills, and
- * injection only targets commands). Reads the manifest at call time, so a caller
- * that changed providers first sees the final set. Silent when none is installed.
- * Never changes the manifest, an exit code or what enabling does.
+ * command injection target (Codex and ZCode install baked commands as skills, and
+ * receive no feature injection unless co-installed with an injected provider sharing
+ * the same install folder, such as Antigravity on `.agents`). Reads the manifest
+ * at call time, so a caller that changed providers first sees the final set.
+ * Silent when none is installed. Never changes the manifest, an exit code or what enabling does.
  * @param {string} cwd
  * @param {string} featureKey  canonical registry key, never a retired alias
  */
 export function warnUninjectedProviders(cwd, featureKey) {
   const manifest = readManifest(cwd);
-  const labels = resolveSelected(manifest?.providers ?? [], manifest?.scope ?? 'project')
-    .filter((p) => !p.commandsSubdir)
+  const selected = resolveSelected(manifest?.providers ?? [], manifest?.scope ?? 'project');
+  const injectedDests = new Set(selected.filter((p) => supportsCommandInjection(p)).map((p) => p.dest));
+  const labels = selected
+    .filter((p) => !supportsCommandInjection(p) && !injectedDests.has(p.dest))
     .map((p) => p.label);
   if (labels.length === 0) return;
   log.warn(`Feature "${featureKey}" has no effect on ${labels.join(', ')}: they install commands as skills and receive no feature injection.`);

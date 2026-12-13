@@ -18,7 +18,9 @@ import {
   captureBaselines,
   renderInstalledResource,
   reconcileSlots,
+  resolvePlaceholders,
 } from '../src/injection-core.js';
+import { PROVIDERS } from '../src/providers.js';
 
 // ---------------------------------------------------------------------------
 // parseFragmentSections
@@ -413,5 +415,44 @@ describe('slot render', () => {
     }));
     expect(reconcileSlots(dir)).toBeNull();
     fs.rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe('antigrav command-skill injection & frontmatter offset (0140F — L2.3)', () => {
+  it('resolvePlaceholders resolves {{cmd:}} and {{skill:}} for antigrav', () => {
+    expect(resolvePlaceholders('run {{cmd:add-plan}} and {{skill:add--agent-interaction/SKILL.md}}', PROVIDERS.antigrav))
+      .toBe('run .agents/skills/add-plan/SKILL.md and .agents/skills/add--agent-interaction/SKILL.md');
+  });
+
+  it('resolveResourceFiles resolves antigrav command-skills at .agents/skills/<name>/SKILL.md', () => {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'inj-ag-'));
+    fs.mkdirSync(path.join(cwd, '.codeadd'), { recursive: true });
+    fs.writeFileSync(path.join(cwd, '.codeadd', 'manifest.json'), JSON.stringify({ version: '1', providers: ['antigrav'] }));
+    const file = path.join(cwd, '.agents', 'skills', 'add-plan', 'SKILL.md');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'x');
+    expect(resolveResourceFiles(cwd, { name: 'add-plan', kind: 'command' })).toEqual([file]);
+    fs.rmSync(cwd, { recursive: true, force: true });
+  });
+
+  it('renderSlotRegion skips leading YAML frontmatter when skipLeadingFrontmatter is true', () => {
+    const content = '---\nname: add-wiki\ndescription: x\n---\n\nBody\n---\nAfter\n';
+    const anchor = { text: '---', ordinal: 1, position: 'after', next: null };
+    const out = renderSlotRegion(content, anchor, 'INJECTED\n', { skipLeadingFrontmatter: true });
+    expect(out).toBe('---\nname: add-wiki\ndescription: x\n---\n\nBody\n---\nINJECTED\nAfter\n');
+  });
+
+  it('renderSlots passes skipLeadingFrontmatter: true for command slots and keeps agent slots unchanged', () => {
+    const content = '---\nname: add-wiki\ndescription: x\n---\n\nBody\n---\nAfter\n';
+    const cmdSlot = {
+      id: 'agent-mode.interaction',
+      resource: { name: 'add-wiki', kind: 'command' },
+      anchor: { text: '---', ordinal: 1, position: 'after', next: null },
+      text: 'INJECTED\n',
+    };
+    const { content: out, missed } = renderSlots(content, [cmdSlot]);
+    expect(missed).toEqual([]);
+    expect(out).toMatch(/^---\nname: add-wiki\ndescription: x\n---\n/);
+    expect(out).toBe('---\nname: add-wiki\ndescription: x\n---\n\nBody\n---\nINJECTED\nAfter\n');
   });
 });

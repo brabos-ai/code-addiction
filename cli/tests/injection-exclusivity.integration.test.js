@@ -12,7 +12,7 @@ vi.mock('@clack/prompts', async (importOriginal) => {
 import { FEATURES, enableFeature, disableFeature } from '../src/features.js';
 import { enablePlugin, disablePlugin } from '../src/plugins.js';
 import { parseFragmentSections, resolvePlaceholders } from '../src/injection-core.js';
-import { PROVIDERS } from '../src/providers.js';
+import { PROVIDERS, supportsCommandInjection, commandRelPath } from '../src/providers.js';
 import { treeFixture } from './helpers/tree-fixture.js';
 import { TOTAL_POINTS } from './helpers/agent-mode-points.js';
 
@@ -33,7 +33,7 @@ const STALE = {
   capability: '**Capability:** read-write',
 };
 
-const CMD_PROVIDERS = Object.entries(PROVIDERS).filter(([, p]) => p.commandsSubdir).map(([k]) => k);
+const CMD_PROVIDERS = Object.entries(PROVIDERS).filter(([, p]) => supportsCommandInjection(p)).map(([k]) => k);
 const SKILL_PROVIDERS = Object.entries(PROVIDERS).filter(([, p]) => p.skillsSubdir).map(([k]) => k);
 // Agent INJECTION is gated on agentInjection, not on agentsSubdir: four
 // providers now receive agent files, but only Claude receives plugin agent
@@ -88,7 +88,7 @@ function destOf(providerKey) {
 
 function commandPath(cwd, providerKey, name) {
   const p = PROVIDERS[providerKey];
-  return path.join(cwd, p.dest, p.commandsSubdir, `${name}.md`);
+  return path.join(cwd, p.dest, commandRelPath(p, name));
 }
 
 function agentPath(cwd, providerKey, name) {
@@ -102,7 +102,9 @@ function skillPath(cwd, providerKey, skill) {
 }
 
 function builtCommand(providerKey, name) {
-  return path.join(ROOT, 'framwork', destOf(providerKey), PROVIDERS[providerKey].commandsSubdir, `${name}.md`);
+  const p = PROVIDERS[providerKey];
+  const root = p.commandsPattern && p.agentsSrc ? p.agentsSrc : p.src;
+  return path.join(ROOT, root, commandRelPath(p, name));
 }
 
 function builtAgent(providerKey, name) {
@@ -287,6 +289,7 @@ const fixture = treeFixture({
     // consumers let a missing source throw, which is what their headers
     // promise.
     ...Object.values(PROVIDERS).map((meta) => ({ src: meta.src, dest: meta.dest, optional: true })),
+    ...Object.values(PROVIDERS).filter((meta) => meta.agentsSrc).map((meta) => ({ src: meta.agentsSrc, dest: meta.agentsDest ?? meta.dest, optional: true })),
     { src: 'framwork/.codeadd', dest: '.codeadd' },
   ],
   manifest: {
