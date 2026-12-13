@@ -6,6 +6,11 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-13
+
+### Fixed
+- **npm publish via trusted publishing:** the release workflow now publishes `codeadd` to npm with OIDC trusted publishing instead of a stored npm token. 1.12.1 carries the same content as 1.12.0 (Antigravity agent-mode), whose npm publish failed; 1.12.0 stays unpublished on npm.
+
 ## [1.12.0] - 2026-12-13
 
 ### Added
