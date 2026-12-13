@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
     defaults:
       run:
         working-directory: cli
@@ -164,8 +165,16 @@ jobs:
               "${{ env.ASSET_NAME }}"
           fi
 
+      # Trusted publishing (OIDC) requires npm >= 11.5.1 (Node 22.19.0 bundles
+      # npm 10.x). Pin the npm 11 line so install/test/package steps keep running
+      # on the bundled npm and we stay off npm 12.
+      - name: Upgrade npm for trusted publishing
+        if: steps.cli_changes.outputs.changed == 'true'
+        run: npm install -g npm@11
+
+      # Publish via npm OIDC trusted publishing using the job's id-token: write
+      # permission (no NPM_TOKEN secret); provenance is generated automatically
+      # for public packages published from public repositories.
       - name: Publish to npm
         if: steps.cli_changes.outputs.changed == 'true'
         run: npm publish --tag ${{ steps.release_type.outputs.npm_tag }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
