@@ -6,6 +6,8 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-18
+
 ### Added
 - **Standalone root `agent-mode/` orchestration layer (0141F):** extracted the orchestration hub (`agent-mode/README.md`), per-harness guides (`agent-mode/harnesses/claude-code.md`, `agent-mode/harnesses/antigravity.md`), and portable Agent Skills (`agent-mode/skills/codeadd-pm/SKILL.md`, `agent-mode/skills/codeadd-tech-lead/SKILL.md`) to the repository root with strict 3-layer separation (read-only PM & Tech Lead, Layer 3 coding sessions in dedicated worktrees), PM merge approval gate, configurable autonomy levels (`Supervisionado`, `Balanceado` default, `Autônomo`), universal irreversible-action guardrails, and enforceable Claude Code `--disallowedTools` / `--allowedTools` guidance.
 
