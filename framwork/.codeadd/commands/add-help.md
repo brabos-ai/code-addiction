@@ -202,11 +202,11 @@ Include: what it is, on or off, the exact command, and what it changes (the `Inj
 
 ### Type H: Bot / Agent Mode
 
-Read `.codeadd/agent-mode/README.md` NOW, at answer time, in the project root first and then the user's home folder. Answer from what it says.
+Read `.codeadd/agent-mode/result.schema.json` NOW, at answer time, in the project root first and then the user's home folder (when missing, say so and tell the user to run `codeadd update`), along with `add--ecosystem` (`Features` table → `agent-mode`) and `.codeadd/manifest.json` for installed runtime config.
 
-DO NOT summarise it from memory or copy it into your answer. The guide changes with the framework, and a copy goes stale. When the file is missing, say so and tell the user to run `codeadd update`.
+Orchestration guides and Agent Skills (`codeadd-pm`, `codeadd-tech-lead`, and `harnesses/` for `claude -p` and `agy -p`) are intentionally NOT installed by `codeadd install` or `codeadd update` and are loaded directly from the repository: point the user to `https://github.com/brabos-ai/code-addiction/tree/main/agent-mode` (`agent-mode/README.md`, `agent-mode/harnesses/`, `agent-mode/skills/codeadd-pm/SKILL.md`, `agent-mode/skills/codeadd-tech-lead/SKILL.md`). Read local `agent-mode/` directly only when present at the repository root itself.
 
-When the question is about a team of agents or a role, read the files in `.codeadd/agent-mode/roles/` NOW as well, the same way, and answer from them.
+DO NOT summarise the contract or orchestration guides from memory or copy them into your answer.
 
 ---
 
@@ -266,7 +266,7 @@ Only go down the hierarchy if the previous level does not answer the question.
 ALWAYS:
 - Load ecosystem-map in STEP add-help.ecosystem
 - Use ecosystem-map to answer about commands/skills/features/plugins
-- Read the manifest for whether a feature or plugin is on, `.codeadd/agent-mode/README.md` for bot mode and `codeadd --help` for the CLI
+- Read the manifest for whether a feature or plugin is on, `.codeadd/agent-mode/result.schema.json` + `add--ecosystem` (`Features`) + the repository `agent-mode/` URL for bot mode and `codeadd --help` for the CLI
 - Execute status.cjs when question involves context
 - Read changelog before going to code
 - Include smart suggestion at end, except when the question was only about a specific command, a feature, a plugin, bot mode or the CLI

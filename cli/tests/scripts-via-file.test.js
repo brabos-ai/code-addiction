@@ -126,7 +126,9 @@ describe('L1 — scripts-via-file guard', () => {
     expect(block).not.toBeNull();
     const text = block.join('\n');
     expect(text).toContain(RULE_TOKEN);
-    expect(text).toContain('.codeadd/agent-mode/README.md');
+    expect(text).toContain('.codeadd/agent-mode/result.schema.json');
+    expect(text).toContain('https://github.com/brabos-ai/code-addiction/tree/main/agent-mode');
+    expect(text).not.toContain('.codeadd/agent-mode/README.md');
   });
 
   it('L1.6 DRIFT GUARD (green before and after): add--agents-md-style states the block line count', () => {

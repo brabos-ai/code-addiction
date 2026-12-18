@@ -1,6 +1,6 @@
 ---
 name: add--agent-notion
-description: Use when an agent-mode agent (the product PM, or the engineer when the team has no PM) works on a project that tracks its work in Notion — build the board with the user once, keep each card current at every pipeline milestone, always name work `<id>-<slug>`, and move an old local board into Notion in a fixed order. Instructions only.
+description: Use when an agent-mode agent (Technical PM `codeadd-pm`, or Tech Lead `codeadd-tech-lead` when the team has no PM) works on a project that tracks its work in Notion — build the board with the user once, keep each card current at every pipeline milestone, always name work `<id>-<slug>`, and move an old local board into Notion in a fixed order. Instructions only.
 ---
 
 # Agent-Mode Notion Board
@@ -11,8 +11,8 @@ A board in Notion that the agents of an agent-mode team keep current. This skill
 
 ## When to Use
 
-- The agent's role file says the project tracks work in Notion, and the agent is about to create, find or move a card.
-- The user asks the PM agent (or the engineer, when there is no PM) to build the Notion board.
+- The agent's role skill (`codeadd-pm` or `codeadd-tech-lead`) says the project tracks work in Notion, and the agent is about to create, find or move a card.
+- The user asks the Technical PM (`codeadd-pm`) — or the Tech Lead (`codeadd-tech-lead`), when there is no PM — to build the Notion board.
 - The project had the old local board and the user asks to move it.
 
 ## When NOT to Use
@@ -48,7 +48,7 @@ Ask everything in ONE numbered message, each question with a RECOMMENDED answer 
 2. **Status columns.** Recommend a default set the user can rename: Idea, Refining, To do, Planned, In progress, In review, Done, Dropped.
 3. **Labels.** There is no default set. The user supplies them, and an empty set is allowed.
 4. **Other properties.** At least: a title in the form `<id>-<slug>`, Type (Feature, Hotfix, Chore, Bug), Priority (the user's scale) and a link to the pull request.
-5. **How a card is filled, and who moves which column.** Recommend: the PM creates and refines cards and sets the priority; the engineer moves them through plan, build and done.
+5. **How a card is filled, and who moves which column.** Recommend: the Technical PM (`codeadd-pm`) creates and refines cards and sets the priority; the Tech Lead (`codeadd-tech-lead`) moves them through plan, build and done.
 
 Create the database with the Notion tools you already have. When you cannot create it or a property, print the exact property list (name, type, values) for the user to create by hand, and wait for them to say it is done.
 
@@ -64,8 +64,8 @@ That page is the source of truth. It wins over everything in this skill.
 ## Use the board, each day
 
 1. **Read "How it works" before any write.** Find it by title through the Notion tools. When it does not exist, say the board is not built, offer to build it with the user, and continue the work with no card.
-2. **Find the card by its `<id>-<slug>` title.** Always show the id with the slug, as in `0075F-remove-board`. No card found: the PM creates one. When the team has no PM, the engineer creates it. An engineer on a team with a PM who finds none tells the PM and continues; the one exception is a hotfix, where the engineer starting it creates the card.
-3. **The card body is the intent.** Fill the body of a new card in the shape of `roles/product-pm.md`, section Refined card: Problem, Objective, What we expect, Decided, Open and Acceptance criteria. Create no intent subpage. A card that already has an intent subpage keeps it; subpages are left alone.
+2. **Find the card by its `<id>-<slug>` title.** Always show the id with the slug, as in `0075F-remove-board`. No card found: `codeadd-pm` creates one. When the team has no PM, `codeadd-tech-lead` creates it. A Tech Lead on a team with a PM who finds none tells `codeadd-pm` and continues; the one exception is a hotfix, where the Tech Lead starting it creates the card.
+3. **The card body is the intent.** Fill the body of a new card in the shape of `https://github.com/brabos-ai/code-addiction/blob/main/agent-mode/skills/codeadd-pm/SKILL.md`, section Refined card: Problem, Objective, What we expect, Decided, Open and Acceptance criteria. Create no intent subpage. A card that already has an intent subpage keeps it; subpages are left alone.
 4. **Update the card at each milestone.** Apply the page's rule. Only where the page has no rule, use this fallback:
 
 | Milestone | Card |

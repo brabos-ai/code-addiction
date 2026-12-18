@@ -2,7 +2,8 @@
 
 This guide covers running installed codeadd commands headless with `agy -p`. Shared rules — the
 `result.schema.json` contract, the stop rule, main flows, the `codeadd` CLI, the `agent-mode` feature,
-answering stops, team roles, and optional Notion tracking — live in `.codeadd/agent-mode/README.md`.
+answering stops, 3-layer team orchestration, autonomy levels, and optional Notion tracking — live in
+`agent-mode/README.md` (`../README.md`).
 
 ## 1. Google terms compliance (effective 2026-12-01)
 

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
 import { copyRelease } from '../src/release-copy.js';
+import { PROVIDERS } from '../src/providers.js';
 
 const { validateResultBlock } = createRequire(import.meta.url)('../../scripts/tests/result-block-schema.cjs');
 
@@ -18,11 +19,12 @@ const { validateResultBlock } = createRequire(import.meta.url)('../../scripts/te
  */
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const SOURCE = path.join(ROOT, 'framwork', '.codeadd');
-const PRODUCT_SCHEMA = path.join(SOURCE, 'agent-mode', 'result.schema.json');
-const GUIDE = path.join(SOURCE, 'agent-mode', 'README.md');
-const CLAUDE_GUIDE = path.join(SOURCE, 'agent-mode', 'harnesses', 'claude-code.md');
-const ANTIGRAV_GUIDE = path.join(SOURCE, 'agent-mode', 'harnesses', 'antigravity.md');
-const HARNESSES = ['claude-code', 'antigravity'];
+const PRODUCT_AGENT_MODE = path.join(SOURCE, 'agent-mode');
+const PRODUCT_SCHEMA = path.join(PRODUCT_AGENT_MODE, 'result.schema.json');
+const AGENT_MODE_ROOT = path.join(ROOT, 'agent-mode');
+const GUIDE = path.join(AGENT_MODE_ROOT, 'README.md');
+const CLAUDE_GUIDE = path.join(AGENT_MODE_ROOT, 'harnesses', 'claude-code.md');
+const ANTIGRAV_GUIDE = path.join(AGENT_MODE_ROOT, 'harnesses', 'antigravity.md');
 const WORKBENCH_SCHEMA = path.join(ROOT, 'workbench', 'skills', 'add-final-report', 'references', 'result-block.schema.json');
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -140,7 +142,8 @@ describe('product agent mode', () => {
     const wiki = fs.readFileSync(path.join(SOURCE, 'commands', 'add-wiki.md'), 'utf8');
     const block = wiki.match(/\[\/\/\]: # \(codeadd-shell:start\)([\s\S]*?)\[\/\/\]: # \(codeadd-shell:end\)/);
     expect(block, 'codeadd-shell block not found in add-wiki.md').not.toBeNull();
-    expect(block[1]).toContain('.codeadd/agent-mode/README.md');
+    expect(block[1]).toContain('.codeadd/agent-mode/result.schema.json');
+    expect(block[1]).toContain('https://github.com/brabos-ai/code-addiction/tree/main/agent-mode');
   });
 
   it('L1.8 the guide states the resume and worktree rules and no claude -c', () => {
@@ -160,6 +163,7 @@ describe('product agent mode', () => {
     const section = guide.slice(guide.indexOf('## 1.'), guide.indexOf('## 2.'));
     expect(section).toMatch(/permission/i);
     expect(section).toContain('--allowedTools');
+    expect(section).toContain('--disallowedTools "Edit" "Write" "NotebookEdit"');
     expect(section).toContain('.claude/skills/');
     expect(section).toContain('Bash(node:*)');
     expect(section).toMatch(/permission mode/i);
@@ -199,6 +203,10 @@ describe('product agent mode', () => {
       'Gemini 4 Carbon',
       'Gemini 4 Hydrogen',
       'Orchestrator',
+      'gemini-pro-orchestrator-neon',
+      'gemini-4-neon-high',
+      'gemini-4-hydrogen-high',
+      'Como usar cada modelo e esforço (pt-BR)',
       'inherit',
       'stderr',
       'ACP',
@@ -214,12 +222,28 @@ describe('product agent mode', () => {
 
   it('L4.3 README.md hub links both harness guides and enables Antigravity agent-mode', () => {
     const guide = fs.readFileSync(GUIDE, 'utf8');
-    expect(guide).toContain('.codeadd/agent-mode/harnesses/claude-code.md');
-    expect(guide).toContain('.codeadd/agent-mode/harnesses/antigravity.md');
+    expect(guide).toContain('agent-mode/harnesses/claude-code.md');
+    expect(guide).toContain('agent-mode/harnesses/antigravity.md');
     expect(guide).toMatch(/Claude Code, Cursor, OpenCode, and Antigravity/);
     expect(guide).toMatch(/Codex and ZCode/);
     expect(guide).toMatch(/co-installed with Antigravity[\s\S]{0,160}bot wording/i);
     expect(guide).not.toMatch(/agy -p[\s\S]{0,80}out of\s+scope/i);
+  });
+
+  it('L2.1 framwork/.codeadd/agent-mode/ contains only result.schema.json and agent-mode/protocol/ does not exist', () => {
+    const files = filesUnder(PRODUCT_AGENT_MODE).map((f) => path.relative(ROOT, f).split(path.sep).join('/'));
+    expect(files).toEqual(['framwork/.codeadd/agent-mode/result.schema.json']);
+    expect(fs.existsSync(path.join(AGENT_MODE_ROOT, 'protocol'))).toBe(false);
+  });
+
+  it('L1.12 root agent-mode/README.md distinguishes orchestration layer from agent-mode feature and links result.schema.json', () => {
+    const guide = fs.readFileSync(GUIDE, 'utf8');
+    expect(guide).toContain('../framwork/.codeadd/agent-mode/result.schema.json');
+    expect(guide).toMatch(/never[^\n]*installed/i);
+    expect(guide).toContain('agent-mode/skills/codeadd-pm/SKILL.md');
+    expect(guide).toContain('agent-mode/skills/codeadd-tech-lead/SKILL.md');
+    expect(guide).toMatch(/in the bot's instructions or memory/i);
+    expect(guide).toMatch(/overridable per card/i);
   });
 });
 
@@ -229,16 +253,20 @@ describe('product agent mode', () => {
  * Test names carry a `T` prefix: `L1.1`–`L1.10` above are taken, and a reused name would collide.
  * Every check reads files; T2.1 also installs into a temp dir it deletes at the end.
  */
-const AGENT_MODE = path.join(SOURCE, 'agent-mode');
-const ROLES = ['product-pm', 'chief-engineer'];
-const roleText = (name) => fs.readFileSync(path.join(AGENT_MODE, 'roles', `${name}.md`), 'utf8');
+const ROLES = ['codeadd-pm', 'codeadd-tech-lead'];
+const roleText = (name) => fs.readFileSync(path.join(AGENT_MODE_ROOT, 'skills', name, 'SKILL.md'), 'utf8');
 const ROLE_HEADINGS = ['## Commands', '## Boundaries', '## When to stop and ask', '## Summary format'];
 
 describe('agent team roles', () => {
-  it.each(ROLES)('T1.1 roles/%s.md exists and carries the four role headings exactly once', (name) => {
+  it.each(ROLES)('T1.1 skills/%s/SKILL.md exists with portable frontmatter and carries the four role headings exactly once', (name) => {
     const text = roleText(name);
+    const fmMatch = text.match(/^---\n([\s\S]*?)\n---\n/);
+    expect(fmMatch, `${name}/SKILL.md missing YAML frontmatter`).not.toBeNull();
+    const keys = fmMatch[1].split('\n').filter(Boolean).map((l) => l.split(':')[0].trim());
+    expect(keys.sort()).toEqual(['description', 'name']);
+    expect(fmMatch[1]).toContain(`name: ${name}`);
     for (const heading of ROLE_HEADINGS) {
-      expect(text.split('\n').filter((line) => line.trim() === heading), `${name}.md heading ${heading}`).toHaveLength(1);
+      expect(text.split('\n').filter((line) => line.trim() === heading), `${name}/SKILL.md heading ${heading}`).toHaveLength(1);
     }
   });
 
@@ -251,27 +279,33 @@ describe('agent team roles', () => {
     }
   });
 
-  it('T1.3 chief-engineer.md names its commands and the review rules, and makes /add-review optional', () => {
-    const text = roleText('chief-engineer');
-    for (const anchor of ['/add-plan', '/add-build', '/add-review', '/add-done', '/add-hotfix', 'Final review:', 'blocked N', 'Ruling:']) {
-      expect(text, `chief-engineer.md names ${anchor}`).toContain(anchor);
+  it('T1.3 codeadd-tech-lead/SKILL.md names its commands and the review rules, and makes /add-review optional', () => {
+    const text = roleText('codeadd-tech-lead');
+    for (const anchor of [
+      '/add-plan', '/add-build', '/add-review', '/add-done', '/add-hotfix',
+      'Final review:', 'blocked N', 'Ruling:', 'agent-mode/harnesses/',
+      'codeadd-pm', 'code-addiction',
+    ]) {
+      expect(text, `codeadd-tech-lead/SKILL.md names ${anchor}`).toContain(anchor);
     }
     expect(text).toContain("`/add-review` is optional");
     expect(text).not.toContain("/add-pull-request");
+    expect(text).toMatch(/never[\s\S]{0,60}directly edit/i);
+    expect(text).toMatch(/return the PR[\s\S]{0,80}codeadd-pm/i);
   });
 
-  it('T1.4 product-pm.md names its commands, the intent file handoff, and that it never implements', () => {
-    const text = roleText('product-pm');
-    for (const anchor of ['/add-brainstorm', '/add-new', '-intent.md', 'about.md']) {
-      expect(text, `product-pm.md names ${anchor}`).toContain(anchor);
+  it('T1.4 codeadd-pm/SKILL.md names its commands, the intent file handoff, and that it never implements', () => {
+    const text = roleText('codeadd-pm');
+    for (const anchor of ['/add-brainstorm', '/add-new', '-intent.md', 'about.md', 'Delivery Validation & Merge Approval']) {
+      expect(text, `codeadd-pm/SKILL.md names ${anchor}`).toContain(anchor);
     }
     expect(text).toMatch(/never implements?/i);
   });
 
-  it.each(ROLES)('T1.5 roles/%s.md carries the intent file and feature folder handoff, with no board branch', (name) => {
+  it.each(ROLES)('T1.5 skills/%s/SKILL.md carries the intent file and feature folder handoff, with no board branch', (name) => {
     const text = roleText(name);
-    for (const anchor of ['-intent.md', 'about.md', '.codeadd/docs/features/<id>-<slug>/']) expect(text, `${name}.md names ${anchor}`).toContain(anchor);
-    expect(text).not.toMatch(/board|backlog-(cli|commit)|shaped|ticket/i);
+    for (const anchor of ['-intent.md', 'about.md', '.codeadd/docs/features/<id>-<slug>/']) expect(text, `${name}/SKILL.md names ${anchor}`).toContain(anchor);
+    expect(text).not.toMatch(/\bboard\b|backlog-(cli|commit)|shaped|\bticket/i);
   });
 
   it('T1.6 the guide has section 9, with the team rules, and sections 1 to 8 are still there', () => {
@@ -281,7 +315,10 @@ describe('agent team roles', () => {
     // Section 9 ends where section 10 starts; without that bound its not-contain rules would read section 10.
     const end = guide.indexOf('## 10.', start);
     const section = guide.slice(start, end === -1 ? undefined : end);
-    for (const anchor of ['section 2', '-intent.md', '/add-review', 'roles/product-pm.md', 'roles/chief-engineer.md']) {
+    for (const anchor of [
+      'section 2', '-intent.md', '/add-review',
+      'agent-mode/skills/codeadd-pm/SKILL.md', 'agent-mode/skills/codeadd-tech-lead/SKILL.md',
+    ]) {
       expect(section, `section 9 names ${anchor}`).toContain(anchor);
     }
     expect(section).not.toMatch(/backlog-commit|ERROR=board-locked|RECOVERY_REF|rebase-conflict|push-refused|fetch-failed/);
@@ -291,26 +328,52 @@ describe('agent team roles', () => {
     for (let n = 1; n <= 9; n++) expect(guide, `section ${n}`).toMatch(new RegExp(`^## ${n}\\. `, 'm'));
   });
 
-  it('T2.1 an install copies agent-mode/roles/ byte for byte', () => {
+  it('T2.1 an install copies only result.schema.json under .codeadd/agent-mode/ and zero orchestration skills', () => {
     const zip = new AdmZip();
-    for (const file of filesUnder(AGENT_MODE)) {
+    for (const file of filesUnder(PRODUCT_AGENT_MODE)) {
       zip.addFile(`framwork/.codeadd/${path.relative(path.join(SOURCE), file).split(path.sep).join('/')}`, fs.readFileSync(file));
     }
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-team-roles-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-mode-install-'));
     try {
-      copyRelease(zip, dir, []);
-      for (const name of ROLES) {
-        const installed = path.join(dir, '.codeadd', 'agent-mode', 'roles', `${name}.md`);
-        expect(fs.existsSync(installed), `${name}.md was not installed`).toBe(true);
-        expect(fs.readFileSync(installed)).toEqual(fs.readFileSync(path.join(AGENT_MODE, 'roles', `${name}.md`)));
-      }
-      for (const name of HARNESSES) {
-        const installed = path.join(dir, '.codeadd', 'agent-mode', 'harnesses', `${name}.md`);
-        expect(fs.existsSync(installed), `harnesses/${name}.md was not installed`).toBe(true);
-        expect(fs.readFileSync(installed)).toEqual(fs.readFileSync(path.join(AGENT_MODE, 'harnesses', `${name}.md`)));
+      copyRelease(zip, dir, [PROVIDERS.claude, PROVIDERS.antigrav]);
+      const installedSchema = path.join(dir, '.codeadd', 'agent-mode', 'result.schema.json');
+      expect(fs.existsSync(installedSchema)).toBe(true);
+      expect(fs.readFileSync(installedSchema)).toEqual(fs.readFileSync(PRODUCT_SCHEMA));
+      const installedUnderAgentMode = filesUnder(path.join(dir, '.codeadd', 'agent-mode')).map((f) => path.relative(dir, f).split(path.sep).join('/'));
+      expect(installedUnderAgentMode).toEqual(['.codeadd/agent-mode/result.schema.json']);
+      for (const rel of [
+        '.codeadd/agent-mode/README.md',
+        '.codeadd/agent-mode/harnesses',
+        '.codeadd/agent-mode/roles',
+        '.codeadd/agent-mode/skills',
+        '.claude/skills/codeadd-pm',
+        '.claude/skills/codeadd-tech-lead',
+        '.agents/skills/codeadd-pm',
+        '.agents/skills/codeadd-tech-lead',
+      ]) {
+        expect(fs.existsSync(path.join(dir, rel)), `${rel} must not be installed`).toBe(false);
       }
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('L1.13 both role skills define 3 autonomy levels, configuration/default, universal guardrails, PM merge gate, and Claude Code tool enforcement', () => {
+    for (const name of ROLES) {
+      const text = roleText(name);
+      for (const anchor of [
+        'Supervisionado', 'Balanceado', 'Autônomo',
+        "in the bot's instructions or memory", 'overridable per card',
+        'Universal Irreversible-Action Guardrails',
+        'Production deploy / release publication',
+        'Destructive deletions',
+        'Major architecture or product direction changes',
+        '--disallowedTools "Edit" "Write" "NotebookEdit"',
+        '--allowedTools',
+        'Bash',
+      ]) {
+        expect(text, `${name}/SKILL.md missing ${anchor}`).toContain(anchor);
+      }
     }
   });
 });
@@ -318,7 +381,7 @@ describe('agent team roles', () => {
 describe('product PM refined-card standard (0081F)', () => {
   const GUIDE_TEXT = () => fs.readFileSync(GUIDE, 'utf8');
   const refined = () => {
-    const text = roleText('product-pm');
+    const text = roleText('codeadd-pm');
     const lines = text.split('\n');
     expect(lines.filter((l) => l.trim() === '## Refined card'), 'exactly one ## Refined card heading').toHaveLength(1);
     const start = text.indexOf('\n## Refined card\n') + 1;
@@ -326,7 +389,7 @@ describe('product PM refined-card standard (0081F)', () => {
     return text.slice(start, next === -1 ? undefined : next);
   };
 
-  it('L1.3 product-pm.md has a Refined card section naming the six parts, the four parts, and the size and view rules', () => {
+  it('L1.3 codeadd-pm/SKILL.md has a Refined card section naming the six parts, the four parts, and the size and view rules', () => {
     const sec = refined();
     for (const anchor of ['Problem', 'Objective', 'What we expect', 'Decided', 'Open', 'Acceptance criteria', 'WHEN', 'THEN',
       'moment of use', 'output example', 'fictitious', 'done when', 'out of scope', 'one line', 'open feature', 'card body']) {
@@ -337,27 +400,27 @@ describe('product PM refined-card standard (0081F)', () => {
     expect(sec).toMatch(/recommendation/i);
   });
 
-  it('L1.4 product-pm.md names the Backlog to /add-new flow and leaves cards with an intent subpage as they are', () => {
+  it('L1.4 codeadd-pm/SKILL.md names the Backlog to /add-new flow and leaves cards with an intent subpage as they are', () => {
     const sec = refined();
     expect(sec).toContain('Backlog');
     expect(sec).toContain('/add-new');
     expect(sec).toMatch(/already (has|have|hold|holds)[^\n]*subpage[^\n]*(stay|as they are)/i);
   });
 
-  it('L1.5 chief-engineer.md reads the card body with Notion, and the intent file without', () => {
-    const text = roleText('chief-engineer');
+  it('L1.5 codeadd-tech-lead/SKILL.md reads the card body with Notion, and the intent file without', () => {
+    const text = roleText('codeadd-tech-lead');
     expect(text).toContain('card body');
     expect(text).toContain('no card is assigned');
     expect(text).toContain('-intent.md');
   });
 
-  it('L1.6 the guide section 10 says the card body is the intent and points at roles/product-pm.md', () => {
+  it('L1.6 the guide section 10 says the card body is the intent and points at skills/codeadd-pm/SKILL.md', () => {
     const guide = GUIDE_TEXT();
     const start = guide.indexOf('## 10. Track work in Notion (optional)');
     expect(start).toBeGreaterThan(-1);
     const section = guide.slice(start);
     expect(section).toContain('card body');
-    expect(section).toContain('roles/product-pm.md');
+    expect(section).toContain('agent-mode/skills/codeadd-pm/SKILL.md');
     expect(section).toContain('Refined card');
   });
 });
