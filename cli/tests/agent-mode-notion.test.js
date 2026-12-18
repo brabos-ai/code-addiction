@@ -17,13 +17,13 @@ const { buildSkills } = require('../../scripts/build.js');
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const SOURCE = path.join(ROOT, 'framwork', '.codeadd');
 const MAP_PATH = path.join(ROOT, 'framwork', 'provider-map.json');
-const AGENT_MODE = path.join(SOURCE, 'agent-mode');
+const AGENT_MODE = path.join(ROOT, 'agent-mode');
 
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const readMap = () => JSON.parse(read(MAP_PATH));
 const skillPath = (name) => path.join(SOURCE, 'skills', name, 'SKILL.md');
-const roleText = (name) => read(path.join(AGENT_MODE, 'roles', `${name}.md`));
-const ROLES = ['product-pm', 'chief-engineer'];
+const roleText = (name) => read(path.join(AGENT_MODE, 'skills', name, 'SKILL.md'));
+const ROLES = ['codeadd-pm', 'codeadd-tech-lead'];
 
 /** The first `## ` heading section named `heading`, up to the next `## ` heading. */
 function sectionOf(src, heading) {
@@ -135,7 +135,7 @@ describe('F5 — the guide and the role files point at add--agent-notion (0077F)
     for (const re of TOKEN_LIKE) expect(section).not.toMatch(re);
   });
 
-  it.each(ROLES)('L1.11 roles/%s.md names add--agent-notion, the page and the no-Notion handoff', (name) => {
+  it.each(ROLES)('L1.11 skills/%s/SKILL.md names add--agent-notion, the page and the no-Notion handoff', (name) => {
     const text = roleText(name);
     expect(text).toContain('add--agent-notion');
     expect(text).toContain('How it works');
@@ -144,7 +144,7 @@ describe('F5 — the guide and the role files point at add--agent-notion (0077F)
     expect(text).not.toContain('Como funciona');
   });
 
-  it.each(ROLES)('L1.6 roles/%s.md carries no token-like literal, no backlog- and no board.json', (name) => {
+  it.each(ROLES)('L1.6 skills/%s/SKILL.md carries no token-like literal, no backlog- and no board.json', (name) => {
     const text = roleText(name);
     for (const re of TOKEN_LIKE) expect(text).not.toMatch(re);
     expect(text).not.toContain('backlog-');
@@ -185,7 +185,8 @@ describe('F4 — add--agent-notion, the one instruction-only skill (0077F)', () 
   it('L1.6 carries no MCP check step, no provider doc link, no setup-answers reader, no backlog script, no tracker line and no token', () => {
     const text = skill();
     expect(text).not.toMatch(/MCP check/i);
-    expect(text).not.toContain('https://');
+    const urls = text.match(/https:\/\/\S+/g) ?? [];
+    expect(urls.filter((u) => !u.startsWith('https://github.com/brabos-ai/code-addiction/'))).toEqual([]);
     expect(text).not.toContain('## Setup answers');
     expect(text).not.toContain('backlog-');
     expect(text).not.toContain('tracker:');
@@ -248,5 +249,27 @@ describe('F4b — add--agent-notion says the card body is the intent (0081F)', (
     expect(section).toContain('Refined card');
     expect(section).toMatch(/no intent subpage/i);
     expect(section).toMatch(/subpage[^\n]*(left alone|stay as they are)/i);
+  });
+
+  it('L1.7b add--agent-notion and add--ecosystem point to root agent-mode repo URLs and zero roles/*.md', () => {
+    const notionSkill = read(skillPath('add--agent-notion'));
+    expect(notionSkill).toContain('https://github.com/brabos-ai/code-addiction/blob/main/agent-mode/skills/codeadd-pm/SKILL.md');
+    expect(notionSkill).toContain('codeadd-pm');
+    expect(notionSkill).toContain('codeadd-tech-lead');
+    expect(notionSkill).not.toContain('roles/product-pm.md');
+
+    const eco = read(ECOSYSTEM);
+    const skillRow = ecosystemRows('## Skills', 'add--agent-notion')[0];
+    const depRow = ecosystemRows('## Dependency Index', 'add--agent-notion')[0];
+    for (const row of [skillRow, depRow]) {
+      const joined = row.join(' | ');
+      expect(joined).toContain('https://github.com/brabos-ai/code-addiction/blob/main/agent-mode/README.md');
+      expect(joined).toContain('https://github.com/brabos-ai/code-addiction/blob/main/agent-mode/skills/codeadd-pm/SKILL.md');
+      expect(joined).toContain('https://github.com/brabos-ai/code-addiction/blob/main/agent-mode/skills/codeadd-tech-lead/SKILL.md');
+      expect(joined).not.toContain('roles/product-pm.md');
+      expect(joined).not.toContain('roles/chief-engineer.md');
+    }
+    expect(eco).not.toContain('roles/product-pm.md');
+    expect(eco).not.toContain('roles/chief-engineer.md');
   });
 });

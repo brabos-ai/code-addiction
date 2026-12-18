@@ -160,8 +160,8 @@
 
   <!-- CONVERGENCE flow -->
   <g transform="translate(100, 364)">
-    <text x="0" y="12" class="flow-label">CONVERGENCE</text>
-    <text x="0" y="28" class="flow-desc">Bounded build + review loop</text>
+    <text x="0" y="12" class="flow-label">QA-VALIDATED</text>
+    <text x="0" y="28" class="flow-desc">UI features with /add-qa-setup</text>
     <circle cx="330" cy="16" r="5" class="flow-dot-off"/>
     <circle cx="400" cy="16" r="5" class="flow-dot"/>
     <circle cx="470" cy="16" r="5" class="flow-dot-off"/>
@@ -170,7 +170,7 @@
     <circle cx="680" cy="16" r="5" class="flow-dot"/>
     <circle cx="750" cy="16" r="5" class="flow-dot"/>
     <line x1="405" y1="16" x2="745" y2="16" stroke="#ffaa00" stroke-width="1" opacity="0.3"/>
-    <text x="610" y="40" text-anchor="middle" class="node-cmd" style="fill:#ffaa00;font-size:9px">/add.plan-to-ready</text>
+    <text x="610" y="40" text-anchor="middle" class="node-cmd" style="fill:#ffaa00;font-size:9px">/add-build ⇄ /add-review</text>
   </g>
 
   <!-- EMERGENCY flow -->

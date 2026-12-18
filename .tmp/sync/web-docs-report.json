@@ -1,21 +1,77 @@
 [
   {
+    "target": "web/src/pages/docs.astro",
+    "edits": [
+      {
+        "action": "REPLACE",
+        "old": "            <p class=\"text-muted text-xs mb-1\" set:html={`${t(\"docs.plugins.injectsAgent\")} ${codeList([\"ux-flow-agent\"])}`} />",
+        "new": "            <p class=\"text-muted text-xs mb-1\" set:html={`${t(\"docs.plugins.injectsAgents\")} ${codeList([\"discovery-agent\", \"architecture-agent\", \"system-design-agent\", \"backend-agent\", \"database-agent\", \"frontend-agent\", \"ux-agent\", \"ux-flow-agent\", \"reviewer-agent\"])}`} />"
+      },
+      {
+        "action": "REPLACE",
+        "old": "          <span class=\"text-accent\">code-addiction/</span><br/>\n          <span class=\"text-foreground\">├── cli/</span><span class=\"text-muted ml-12\">{t(\"docs.structure.cli\")}</span><br/>",
+        "new": "          <span class=\"text-accent\">code-addiction/</span><br/>\n          <span class=\"text-foreground\">├── agent-mode/</span><span class=\"text-muted ml-4\">{t(\"docs.structure.agentMode\")}</span><br/>\n          <span class=\"text-foreground\">├── cli/</span><span class=\"text-muted ml-12\">{t(\"docs.structure.cli\")}</span><br/>"
+      }
+    ],
+    "manual_items": []
+  },
+  {
     "target": "web/src/i18n/en.ts",
     "edits": [
       {
         "action": "REPLACE",
-        "old": "{ name: \"add--agent-interaction\", desc: \"How a command talks to a bot via claude -p, injected by the agent-mode feature\" },",
-        "new": "{ name: \"add--agent-interaction\", desc: \"How a command talks to a bot in headless runs (e.g. claude -p, agy -p), injected by the agent-mode feature\" },"
+        "old": "        { name: \"npx codeadd features\", desc: \"List, enable, or disable optional features (tdd-pipeline, qa-pipeline, docs-pruning)\" },",
+        "new": "        { name: \"npx codeadd features\", desc: \"List, enable, or disable optional features (tdd-pipeline, qa-pipeline, docs-pruning, agent-mode)\" },"
       },
       {
         "action": "REPLACE",
-        "old": "intro: 'Features are toggleable behaviors injected into commands via fragment files. Enable or disable them with <code class=\"text-accent font-mono text-xs\">npx codeadd features enable|disable &lt;name&gt;</code>.',",
-        "new": "intro: 'Features are toggleable behaviors injected into commands via fragment files (supported on Claude Code, Cursor, OpenCode and Antigravity; Codex and ZCode receive baked defaults unless co-installed with Antigravity on <code class=\"font-mono text-xs\">.agents/</code>). Enable or disable them with <code class=\"text-accent font-mono text-xs\">npx codeadd features enable|disable &lt;name&gt;</code>.',"
+        "old": "            { name: \"/add-plan\", desc: 'Technical Planning Orchestrator — dispatches UX Design, Database, Backend and Frontend agents. Sole writer of <code class=\"text-foreground\">design.md</code> (STEP 8.1) for UI-touching features' },",
+        "new": "            { name: \"/add-plan\", desc: 'Technical Planning Orchestrator — dispatches UX Design, Database, Backend and Frontend agents. Sole writer of <code class=\"text-foreground\">design.md</code> (STEP add-plan.ux-design) for UI-touching features' },"
       },
       {
         "action": "REPLACE",
-        "old": "footer: 'Works on Claude Code, Cursor and OpenCode. Building your own bot? The technical guide (headless calls, sessions and the result schema) is installed at <a href=\"https://github.com/brabos-ai/code-addiction/blob/main/framwork/.codeadd/agent-mode/README.md\" class=\"font-mono text-accent hover:underline\">.codeadd/agent-mode/README.md</a>.',",
-        "new": "footer: 'Works on Claude Code, Cursor, OpenCode and Antigravity (Codex and ZCode keep human wording unless co-installed with Antigravity on <code class=\"font-mono\">.agents/</code>). Building your own bot? The technical guide (headless calls, per-harness guides for <code class=\"font-mono\">claude -p</code> and <code class=\"font-mono\">agy -p</code>, sessions and the result schema) is installed at <a href=\"https://github.com/brabos-ai/code-addiction/blob/main/framwork/.codeadd/agent-mode/README.md\" class=\"font-mono text-accent hover:underline\">.codeadd/agent-mode/README.md</a>.',"
+        "old": "      intro2: \"Commands only, one hop. The full graph carries 247 artefacts and 972 relationships; drawn at once it is a hairball that tells you nothing. Skills, agents and scripts are reachable from the query surface below.\",",
+        "new": "      intro2: \"Commands only, one hop. The full graph carries 232 artefacts and 1,127 relationships; drawn at once it is a hairball that tells you nothing. Skills, agents and scripts are reachable from the query surface below.\","
+      },
+      {
+        "action": "REPLACE",
+        "old": "        desc: \"Complex features with UI — full discovery, planning (design is produced inside /add-plan STEP 8.1), implementation, review.\",",
+        "new": "        desc: \"Complex features with UI — full discovery, planning (design is produced inside /add-plan STEP add-plan.ux-design), implementation, review.\","
+      },
+      {
+        "action": "REPLACE",
+        "old": "        { name: \"add--qa\", desc: \"Use when running agent-judged QA validation (read-PNG by default; the playwright plugin adds live driving) - the Level C judge rubric, severity taxonomy, dual-judge (@ux-agent review ∥ @qa-agent) method, report schema/template, and the config.json/screens.json formats. Consumed by /add-review and both judges.\" },",
+        "new": "        { name: \"add--qa\", desc: \"Use when running agent-judged QA validation (read-PNG by default; the playwright plugin adds live driving) - the Level C judge rubric, severity taxonomy, dual-judge (@ux-agent review ∥ @qa-agent) method, report schema/template, and the .codeadd/settings.json qa section and screens.json formats. Consumed by /add-review and both judges.\" },"
+      },
+      {
+        "action": "REPLACE",
+        "old": "        { name: \"add--setup-contract\", desc: \"Use when a state-materializing command starts - compare the receipt setup-shape to the shipped sidecar shape and route FIRST-RUN / CURRENT / STALE. Consumed by /add-qa-setup STEP 1.5 and STEP 12.\" },",
+        "new": "        { name: \"add--setup-contract\", desc: \"Use when a state-materializing command starts - compare the receipt setup-shape to the shipped sidecar shape and route FIRST-RUN / CURRENT / STALE. Consumed by /add-qa-setup STEP add-qa-setup.classify-receipt and STEP add-qa-setup.receipt.\" },"
+      },
+      {
+        "action": "REPLACE",
+        "old": "        { name: \"add--final-report\", desc: \"Use at a command's closing step - the seven blocks every finishing command reports in, the optional fresh-context continuation handoff and its two-response contract, the banned phrasings, and the self-check. Load at the last step, not at the first.\" },",
+        "new": "        { name: \"add--final-report\", desc: \"Use at a command's closing step - the seven blocks every finishing command reports in, the banned phrasings, and the self-check. Load at the last step, not at the first.\" },"
+      },
+      {
+        "action": "REPLACE",
+        "old": "        { name: \"add--review-discipline\", desc: \"Use when a command dispatches a reviewer or a cold reader over a document - how many times each runs, what makes a second dispatch legal, how a divergence is handled at each site, and where a verdict may reach disk.\" },",
+        "new": "        { name: \"add--review-discipline\", desc: \"Use when a command dispatches a reviewer or a cold reader over a document, or when /add-build runs its final review over a delivery unit - how many times each runs, what makes a second dispatch legal, how a divergence is handled at the one site that dispatches a readback, and where a verdict may reach disk.\" },"
+      },
+      {
+        "action": "REPLACE",
+        "old": "        { name: \"add--delivery-mode\", desc: \"Use when a pipeline command reaches a stop or its closing handoff - the two delivery modes and where each is carried, which stops wait in each mode, who is offered the optional fresh-context continuation and why, how one command hands off to the next, and where the automatic path ends.\" },",
+        "new": "        { name: \"add--delivery-mode\", desc: \"Use when a pipeline command reaches a stop or its closing handoff - the two delivery modes and where each is carried, which stops wait in each mode, where the optional fresh-context continuation is decided, how one command hands off to the next, and where the automatic path ends.\" },"
+      },
+      {
+        "action": "REPLACE",
+        "old": "        { name: \"add--agent-interaction\", desc: \"How a command talks to a bot in headless runs (e.g. claude -p, agy -p), injected by the agent-mode feature\" },",
+        "new": "        { name: \"add--agent-interaction\", desc: \"How a command talks to a bot in headless runs (e.g. claude -p, agy -p), injected by the agent-mode feature\" },\n        { name: \"add--agent-notion\", desc: \"Use when an agent-mode agent (Technical PM codeadd-pm, or Tech Lead codeadd-tech-lead when the team has no PM) works on a project that tracks its work in Notion — build the board with the user once, keep each card current at every pipeline milestone, always name work <id>-<slug>, and move an old local board into Notion in a fixed order. Instructions only.\" },"
+      },
+      {
+        "action": "REPLACE",
+        "old": "    structure: {\n      heading: \"Project Structure\",\n      intro: \"The Code Addiction repository is organized as follows:\",\n      cli: \"← installer CLI (npm: codeadd)\",",
+        "new": "    structure: {\n      heading: \"Project Structure\",\n      intro: \"The Code Addiction repository is organized as follows:\",\n      agentMode: \"← standalone agent-mode orchestration (hub, harnesses, role skills)\",\n      cli: \"← installer CLI (npm: codeadd)\","
       }
     ],
     "manual_items": []
@@ -25,18 +81,58 @@
     "edits": [
       {
         "action": "REPLACE",
-        "old": "{ name: \"add--agent-interaction\", desc: \"Como um comando fala com um bot via claude -p, injetada pela feature agent-mode\" },",
-        "new": "{ name: \"add--agent-interaction\", desc: \"Como um comando fala com um bot em execuções headless (ex.: claude -p, agy -p), injetada pela feature agent-mode\" },"
+        "old": "        { name: \"npx codeadd features\", desc: \"Lista, liga ou desliga as features opcionais (tdd-pipeline, qa-pipeline, docs-pruning)\" },",
+        "new": "        { name: \"npx codeadd features\", desc: \"Lista, liga ou desliga as features opcionais (tdd-pipeline, qa-pipeline, docs-pruning, agent-mode)\" },"
       },
       {
         "action": "REPLACE",
-        "old": "intro: 'Features são comportamentos que você liga e desliga, injetados nos comandos por arquivos de fragmento. Ative ou desative com <code class=\"text-accent font-mono text-xs\">npx codeadd features enable|disable &lt;name&gt;</code>.',",
-        "new": "intro: 'Features são comportamentos que você liga e desliga, injetados nos comandos por arquivos de fragmento (suportadas no Claude Code, Cursor, OpenCode e Antigravity; Codex e ZCode recebem padrões fixos, a menos que instalados junto com o Antigravity em <code class=\"font-mono text-xs\">.agents/</code>). Ative ou desative com <code class=\"text-accent font-mono text-xs\">npx codeadd features enable|disable &lt;name&gt;</code>.',"
+        "old": "            { name: \"/add-plan\", desc: 'Orquestrador de planejamento técnico — aciona os agents de UX Design, Database, Backend e Frontend. Único que escreve o <code class=\"text-foreground\">design.md</code> (STEP 8.1) em features com interface' },",
+        "new": "            { name: \"/add-plan\", desc: 'Orquestrador de planejamento técnico — aciona os agents de UX Design, Database, Backend e Frontend. Único que escreve o <code class=\"text-foreground\">design.md</code> (STEP add-plan.ux-design) em features com interface' },"
       },
       {
         "action": "REPLACE",
-        "old": "footer: 'Funciona no Claude Code, no Cursor e no OpenCode. Está montando o seu próprio bot? O guia técnico (chamadas headless, sessões e o schema do resultado) é instalado em <a href=\"https://github.com/brabos-ai/code-addiction/blob/main/framwork/.codeadd/agent-mode/README.md\" class=\"font-mono text-accent hover:underline\">.codeadd/agent-mode/README.md</a>.',",
-        "new": "footer: 'Funciona no Claude Code, no Cursor, no OpenCode e no Antigravity (Codex e ZCode mantêm o texto para humanos, a menos que instalados junto com o Antigravity em <code class=\"font-mono\">.agents/</code>). Está montando o seu próprio bot? O guia técnico (chamadas headless, guias por harness para <code class=\"font-mono\">claude -p</code> e <code class=\"font-mono\">agy -p</code>, sessões e o schema do resultado) é instalado em <a href=\"https://github.com/brabos-ai/code-addiction/blob/main/framwork/.codeadd/agent-mode/README.md\" class=\"font-mono text-accent hover:underline\">.codeadd/agent-mode/README.md</a>.',"
+        "old": "      intro2: \"Só comandos, um salto de cada vez. O grafo completo tem 247 artefatos e 972 relações; desenhado de uma vez vira um emaranhado que não diz nada. Skills, agents e scripts ficam acessíveis pela consulta logo abaixo.\",",
+        "new": "      intro2: \"Só comandos, um salto de cada vez. O grafo completo tem 232 artefatos e 1.127 relações; desenhado de uma vez vira um emaranhado que não diz nada. Skills, agents e scripts ficam acessíveis pela consulta logo abaixo.\","
+      },
+      {
+        "action": "REPLACE",
+        "old": "        desc: \"Features complexas com interface — descoberta completa, planejamento (o design sai dentro do /add-plan STEP 8.1), implementação, review.\",",
+        "new": "        desc: \"Features complexas com interface — descoberta completa, planejamento (o design sai dentro do /add-plan STEP add-plan.ux-design), implementação, review.\","
+      },
+      {
+        "action": "REPLACE",
+        "old": "        { name: \"add--qa\", desc: \"Use ao rodar a validação de QA julgada por agent (read-PNG por padrão; o plugin playwright adiciona a navegação ao vivo) - a régua do juiz de Nível C, a taxonomia de severidade, o método de juiz duplo (@ux-agent review ∥ @qa-agent), o schema/template do relatório e os formatos de config.json/screens.json. Consumida pelo /add-review e pelos dois juízes.\" },",
+        "new": "        { name: \"add--qa\", desc: \"Use ao rodar a validação de QA julgada por agent (read-PNG por padrão; o plugin playwright adiciona a navegação ao vivo) - a régua do juiz de Nível C, a taxonomia de severidade, o método de juiz duplo (@ux-agent review ∥ @qa-agent), o schema/template do relatório e os formatos da seção qa do .codeadd/settings.json e de screens.json. Consumida pelo /add-review e pelos dois juízes.\" },"
+      },
+      {
+        "action": "REPLACE",
+        "old": "        { name: \"add--setup-contract\", desc: \"Use quando um comando que materializa estado começa - compara o setup-shape do recibo com o shape do sidecar entregue e roteia FIRST-RUN / CURRENT / STALE. Consumida pelo /add-qa-setup STEP 1.5 e STEP 12.\" },",
+        "new": "        { name: \"add--setup-contract\", desc: \"Use quando um comando que materializa estado começa - compara o setup-shape do recibo com o shape do sidecar entregue e roteia FIRST-RUN / CURRENT / STALE. Consumida pelo /add-qa-setup STEP add-qa-setup.classify-receipt e STEP add-qa-setup.receipt.\" },"
+      },
+      {
+        "action": "REPLACE",
+        "old": "        { name: \"add--final-report\", desc: \"Use no passo final de um comando - os sete blocos em que todo comando que termina reporta, o handoff opcional de continuação em contexto novo e o seu contrato de duas respostas, as frases proibidas e o autoteste. Carregue no último passo, não no primeiro.\" },",
+        "new": "        { name: \"add--final-report\", desc: \"Use no passo final de um comando - os sete blocos em que todo comando que termina reporta, as frases proibidas e o autoteste. Carregue no último passo, não no primeiro.\" },"
+      },
+      {
+        "action": "REPLACE",
+        "old": "        { name: \"add--review-discipline\", desc: \"Use quando um comando aciona um reviewer ou um leitor frio sobre um documento - quantas vezes cada um roda, o que torna legal uma segunda chamada, como uma divergência é tratada em cada ponto e onde um veredito pode chegar ao disco.\" },",
+        "new": "        { name: \"add--review-discipline\", desc: \"Use quando um comando aciona um reviewer ou um leitor frio sobre um documento, ou quando o /add-build roda a sua revisão final sobre uma unidade de entrega - quantas vezes cada um roda, o que torna legal uma segunda chamada, como uma divergência é tratada no único ponto que dispara um readback e onde um veredito pode chegar ao disco.\" },"
+      },
+      {
+        "action": "REPLACE",
+        "old": "        { name: \"add--delivery-mode\", desc: \"Use quando um comando do pipeline chega a uma parada ou ao handoff final - os dois modos de entrega e onde cada um é carregado, quais paradas esperam em cada modo, a quem se oferece a continuação opcional em contexto novo e por quê, como um comando passa para o próximo e onde o caminho automático termina.\" },",
+        "new": "        { name: \"add--delivery-mode\", desc: \"Use quando um comando do pipeline chega a uma parada ou ao handoff final - os dois modos de entrega e onde cada um é carregado, quais paradas esperam em cada modo, onde se decide a continuação opcional em contexto novo, como um comando passa para o próximo e onde o caminho automático termina.\" },"
+      },
+      {
+        "action": "REPLACE",
+        "old": "        { name: \"add--agent-interaction\", desc: \"Como um comando fala com um bot em execuções headless (ex.: claude -p, agy -p), injetada pela feature agent-mode\" },",
+        "new": "        { name: \"add--agent-interaction\", desc: \"Como um comando fala com um bot em execuções headless (ex.: claude -p, agy -p), injetada pela feature agent-mode\" },\n        { name: \"add--agent-notion\", desc: \"Use quando um agent do modo agent (PM Técnico codeadd-pm, ou Tech Lead codeadd-tech-lead quando o time não tem PM) trabalha em um projeto que acompanha as tarefas no Notion — monta o board com o usuário uma vez, mantém cada card atualizado a cada marco do pipeline, sempre nomeia o trabalho como <id>-<slug> e migra um board local antigo para o Notion em uma ordem fixa. Apenas instruções.\" },"
+      },
+      {
+        "action": "REPLACE",
+        "old": "    structure: {\n      heading: \"Estrutura do projeto\",\n      intro: \"O repositório do Code Addiction é organizado assim:\",\n      cli: \"← CLI do instalador (npm: codeadd)\",",
+        "new": "    structure: {\n      heading: \"Estrutura do projeto\",\n      intro: \"O repositório do Code Addiction é organizado assim:\",\n      agentMode: \"← orquestração standalone do agent-mode (hub, harnesses, skills de papel)\",\n      cli: \"← CLI do instalador (npm: codeadd)\","
       }
     ],
     "manual_items": []

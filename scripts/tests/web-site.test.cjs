@@ -517,3 +517,16 @@ test('0075B F15: neither locale, docs.astro nor the README keeps a board section
   assert.doesNotMatch(readme, /^## Board$/m, 'README.md: Board section');
   assert.doesNotMatch(readme, /board-init|migrate-board|backlog-commit/, 'README.md: board scripts');
 });
+
+test('0141F L4.1: web i18n and README reference root agent-mode/README.md with zero stale framwork/.codeadd/agent-mode links', () => {
+  for (const file of ['src/i18n/en.ts', 'src/i18n/pt-br.ts']) {
+    const text = read(file);
+    assert.match(text, /https:\/\/github\.com\/brabos-ai\/code-addiction\/blob\/main\/agent-mode\/README\.md/, `${file}: missing root agent-mode/README.md URL`);
+    assert.doesNotMatch(text, /framwork\/\.codeadd\/agent-mode\/README\.md/, `${file}: stale framwork/.codeadd/agent-mode/README.md link`);
+    assert.doesNotMatch(text, /\.codeadd\/agent-mode\/harnesses\//, `${file}: stale .codeadd/agent-mode/harnesses/ ref`);
+  }
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  assert.match(readme, /agent-mode\/README\.md/, 'README.md: missing root agent-mode/README.md reference');
+  assert.doesNotMatch(readme, /framwork\/\.codeadd\/agent-mode\/README\.md/, 'README.md: stale framwork/.codeadd/agent-mode/README.md link');
+  assert.doesNotMatch(readme, /\.codeadd\/agent-mode\/harnesses\//, 'README.md: stale .codeadd/agent-mode/harnesses/ ref');
+});

@@ -12,8 +12,8 @@ Two layers with distinct purposes.
 
 Source of truth for distributed artefacts. Users consume these via CLI install. Commands live at
 `commands/*.md`, skills at `skills/<name>/SKILL.md`, agents at `agents/*-agent.md`, scripts at
-`scripts/*.cjs` — the native runtime, entry points and shared cores alike. `.codeadd/agent-mode/` holds the
-headless guide and the result schema for bots that run commands through `claude -p`.
+`scripts/*.cjs` — the native runtime, entry points and shared cores alike. `.codeadd/agent-mode/` holds only
+`result.schema.json` (the headless output contract for bots running `claude -p` or `agy -p`).
 
 The inventory below is **generated** — `node scripts/inventory.js` writes it from disk and
 `/add-framework--done` keeps it current. Do not hand-edit it, and do not add a count anywhere: an
@@ -44,6 +44,14 @@ artefact the build distributes to providers. It takes **no dependency at all**, 
 because `--corpus=artefacts` runs from the repository root where the CLI's `node_modules` is off the
 resolution path. Its files are `.mjs` for the same reason — the root is CommonJS and `cli/` is ESM,
 and one source has to read the same way in both.
+
+### Orchestration Layer — `agent-mode/`
+
+Standalone orchestration layer at the repository root (`README.md`, `harnesses/claude-code.md`,
+`harnesses/antigravity.md`, `skills/codeadd-pm/SKILL.md`, `skills/codeadd-tech-lead/SKILL.md`).
+Consumed directly from the repository by Claude Code, Antigravity, Grok Bot, and other orchestrators:
+`[internal]` in plans, not registered in either `provider-map.json`, never packaged by `release.yml`,
+and never installed into consumer projects by `codeadd`.
 
 ### Internal Layer — `workbench/`
 

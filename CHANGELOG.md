@@ -6,6 +6,15 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-18
+
+### Added
+- **Standalone root `agent-mode/` orchestration layer (0141F):** extracted the orchestration hub (`agent-mode/README.md`), per-harness guides (`agent-mode/harnesses/claude-code.md`, `agent-mode/harnesses/antigravity.md`), and portable Agent Skills (`agent-mode/skills/codeadd-pm/SKILL.md`, `agent-mode/skills/codeadd-tech-lead/SKILL.md`) to the repository root with strict 3-layer separation (read-only PM & Tech Lead, Layer 3 coding sessions in dedicated worktrees), PM merge approval gate, configurable autonomy levels (`Supervisionado`, `Balanceado` default, `Autônomo`), universal irreversible-action guardrails, and enforceable Claude Code `--disallowedTools` / `--allowedTools` guidance.
+
+### Changed
+- **Slimmed `framwork/.codeadd/agent-mode/` to `result.schema.json` only:** consumer installs and updates now ship only `.codeadd/agent-mode/result.schema.json` (byte-identical) and automatically prune the 5 obsolete orchestration files (`README.md`, `harnesses/`, `roles/`) on `codeadd update`.
+- Updated `/add-help`, `/add-wiki`, `add--agent-notion`, `add--ecosystem`, `AGENTS.md`, `README.md`, `cli/README.md`, and web docs i18n copy (`en.ts`, `pt-br.ts`) to point at `agent-mode/` in the repository and `.codeadd/agent-mode/result.schema.json` at runtime.
+
 ## [1.12.1] - 2026-12-13
 
 ### Fixed

@@ -23,8 +23,8 @@
   <text x="56" y="130" class="cmd-desc">AI-guided feature discovery → about.md</text>
 
   <rect x="40" y="144" width="270" height="36" class="cmd-box"/>
-  <text x="56" y="162" class="cmd-name">/add.init</text>
-  <text x="56" y="174" class="cmd-desc">Project onboarding → owner.md</text>
+  <text x="56" y="162" class="cmd-name">/add-setup</text>
+  <text x="56" y="174" class="cmd-desc">Guided onboarding — features, plugins, setup</text>
 
   <!-- ANALYSIS GROUP -->
   <rect x="20" y="220" width="310" height="200" class="group-bg"/>

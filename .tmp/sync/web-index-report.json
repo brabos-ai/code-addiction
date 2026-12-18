@@ -1,1 +1,44 @@
-[]
+[
+  {
+    "target": "web/src/pages/index.astro",
+    "edits": [],
+    "manual_items": []
+  },
+  {
+    "target": "web/src/data/providers.ts",
+    "edits": [],
+    "manual_items": []
+  },
+  {
+    "target": "web/src/i18n/en.ts",
+    "edits": [
+      {
+        "action": "REPLACE",
+        "old": "        { name: \"npx codeadd features\", desc: \"List, enable, or disable optional features (tdd-pipeline, qa-pipeline, docs-pruning)\" },",
+        "new": "        { name: \"npx codeadd features\", desc: \"List, enable, or disable optional features (tdd-pipeline, qa-pipeline, docs-pruning, agent-mode)\" },"
+      },
+      {
+        "action": "REPLACE",
+        "old": "      intro2: \"Commands only, one hop. The full graph carries 247 artefacts and 972 relationships; drawn at once it is a hairball that tells you nothing. Skills, agents and scripts are reachable from the query surface below.\",",
+        "new": "      intro2: \"Commands only, one hop. The full graph carries 232 artefacts and 1127 relationships; drawn at once it is a hairball that tells you nothing. Skills, agents and scripts are reachable from the query surface below.\","
+      }
+    ],
+    "manual_items": []
+  },
+  {
+    "target": "web/src/i18n/pt-br.ts",
+    "edits": [
+      {
+        "action": "REPLACE",
+        "old": "        { name: \"npx codeadd features\", desc: \"Lista, liga ou desliga as features opcionais (tdd-pipeline, qa-pipeline, docs-pruning)\" },",
+        "new": "        { name: \"npx codeadd features\", desc: \"Lista, liga ou desliga as features opcionais (tdd-pipeline, qa-pipeline, docs-pruning, agent-mode)\" },"
+      },
+      {
+        "action": "REPLACE",
+        "old": "      intro2: \"Só comandos, um salto de cada vez. O grafo completo tem 247 artefatos e 972 relações; desenhado de uma vez vira um emaranhado que não diz nada. Skills, agents e scripts ficam acessíveis pela consulta logo abaixo.\",",
+        "new": "      intro2: \"Só comandos, um salto de cada vez. O grafo completo tem 232 artefatos e 1127 relações; desenhado de uma vez vira um emaranhado que não diz nada. Skills, agents e scripts ficam acessíveis pela consulta logo abaixo.\","
+      }
+    ],
+    "manual_items": []
+  }
+]

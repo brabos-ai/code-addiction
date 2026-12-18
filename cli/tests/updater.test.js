@@ -192,6 +192,64 @@ describe('update command', () => {
     expect(fs.existsSync(path.join(tmpDir, '.codeadd', 'scripts', 'health.sh'))).toBe(true);
   });
 
+  it('prunes obsolete .codeadd/agent-mode markdown files and emptied dirs on update while keeping result.schema.json', async () => {
+    const schemaSrc = path.resolve(import.meta.dirname, '../../framwork/.codeadd/agent-mode/result.schema.json');
+    const schemaBytes = fs.readFileSync(schemaSrc);
+    const oldAgentModeFiles = [
+      '.codeadd/agent-mode/README.md',
+      '.codeadd/agent-mode/harnesses/claude-code.md',
+      '.codeadd/agent-mode/harnesses/antigravity.md',
+      '.codeadd/agent-mode/roles/product-pm.md',
+      '.codeadd/agent-mode/roles/chief-engineer.md',
+    ];
+    const listed = ['.codeadd/agent-mode/result.schema.json', ...oldAgentModeFiles];
+    fs.mkdirSync(path.join(tmpDir, '.codeadd', 'agent-mode'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, '.codeadd', 'agent-mode', 'result.schema.json'), schemaBytes);
+    for (const rel of oldAgentModeFiles) {
+      fs.mkdirSync(path.dirname(path.join(tmpDir, rel)), { recursive: true });
+      fs.writeFileSync(path.join(tmpDir, rel), '# old orchestration file');
+    }
+    writeManifestFile(tmpDir, {
+      version: '1.12.1',
+      source: 'release',
+      ref: null,
+      providers: ['claude'],
+      files: listed,
+    });
+
+    // Zip reflects real framwork/.codeadd/agent-mode/ payload on disk
+    const zip = new AdmZip(buildZip());
+    const agentModeDir = path.resolve(import.meta.dirname, '../../framwork/.codeadd/agent-mode');
+    const walkAdd = (dir) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) walkAdd(full);
+        else {
+          const rel = path.relative(path.resolve(import.meta.dirname, '../../framwork'), full).split(path.sep).join('/');
+          zip.addFile(`framwork/${rel}`, fs.readFileSync(full));
+        }
+      }
+    };
+    walkAdd(agentModeDir);
+
+    mocks.getLatestTag.mockResolvedValue('v1.13.0');
+    mocks.downloadReleaseAsset.mockResolvedValue(zip.toBuffer());
+
+    await update(tmpDir);
+
+    for (const rel of oldAgentModeFiles) {
+      expect(fs.existsSync(path.join(tmpDir, rel)), `${rel} should be pruned`).toBe(false);
+    }
+    expect(fs.existsSync(path.join(tmpDir, '.codeadd', 'agent-mode', 'harnesses'))).toBe(false);
+    expect(fs.existsSync(path.join(tmpDir, '.codeadd', 'agent-mode', 'roles'))).toBe(false);
+    expect(fs.readFileSync(path.join(tmpDir, '.codeadd', 'agent-mode', 'result.schema.json'))).toEqual(schemaBytes);
+    expect(fs.existsSync(path.join(tmpDir, '.claude', 'skills', 'codeadd-pm'))).toBe(false);
+    expect(fs.existsSync(path.join(tmpDir, '.claude', 'skills', 'codeadd-tech-lead'))).toBe(false);
+    const manifest = JSON.parse(fs.readFileSync(path.join(tmpDir, '.codeadd', 'manifest.json'), 'utf8'));
+    for (const rel of oldAgentModeFiles) expect(manifest.files).not.toContain(rel);
+    expect(manifest.files).toContain('.codeadd/agent-mode/result.schema.json');
+  });
+
   it('preserves history and .local.json files even if listed in old manifest', async () => {
     const historyFile = path.join(tmpDir, '.codeadd', 'history', 'session.json');
     const localFile = path.join(tmpDir, '.codeadd', 'my.local.json');

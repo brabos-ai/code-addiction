@@ -63,6 +63,29 @@ describe('release packaging', () => {
     }
   });
 
+  it('keeps framwork/.codeadd/agent-mode/ slimmed to result.schema.json only and excludes root agent-mode/ from release.yml', () => {
+    const agentModeDir = path.join(ROOT, 'framwork', '.codeadd', 'agent-mode');
+    const entries = [];
+    const walk = (dir) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) walk(full);
+        else entries.push(path.relative(agentModeDir, full).split(path.sep).join('/'));
+      }
+    };
+    walk(agentModeDir);
+    expect(entries).toEqual(['result.schema.json']);
+
+    const yml = fs.readFileSync(RELEASE_WORKFLOW, 'utf8');
+    const zipLine = yml.match(/zip -r[^\n]+/)?.[0] ?? '';
+    expect(zipLine).toContain('$DIRS');
+    expect(zipLine).not.toContain('agent-mode/');
+    for (const subdir of packagedSubdirs()) {
+      expect(subdir.startsWith('.')).toBe(true);
+    }
+    expect(yml).not.toMatch(/\bzip\b[^\n]*\sagent-mode\b/);
+  });
+
   it('ships .codeadd/plugins whenever the catalog defines plugins', () => {
     const raw = JSON.parse(fs.readFileSync(CATALOG, 'utf8'));
     const { '$schema-doc': _doc, ...plugins } = raw;

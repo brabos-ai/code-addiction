@@ -2,7 +2,8 @@
 
 This guide covers running installed codeadd commands headless with `agy -p`. Shared rules — the
 `result.schema.json` contract, the stop rule, main flows, the `codeadd` CLI, the `agent-mode` feature,
-answering stops, team roles, and optional Notion tracking — live in `.codeadd/agent-mode/README.md`.
+answering stops, 3-layer team orchestration, autonomy levels, and optional Notion tracking — live in
+`agent-mode/README.md` (`../README.md`).
 
 ## 1. Google terms compliance (effective 2026-12-01)
 
@@ -23,7 +24,8 @@ JSON text). Slash/skill expansion is enabled by default in print mode.
 ```bash
 agy -p "/add-plan add a dark mode toggle" --output-format json \
   --json-schema .codeadd/agent-mode/result.schema.json \
-  --model gemini-4-neon-high
+  --model gemini-pro-orchestrator-neon \
+  --settings '{"orchestrator":{"planner":"gemini-4-neon-high","executor":"gemini-4-hydrogen-high"}}'
 ```
 
 Stdout is one JSON envelope. Read `.conversation_id` and `.structured_output` from it. Read `status`
@@ -122,12 +124,71 @@ to `inherit` (the session's pinned Gemini model) until dogfooding defines `flash
 
 | Framework role | Antigravity model (proposal) | Why |
 | --- | --- | --- |
-| Plan and brainstorm | Gemini 4 Neon (High or Extra), or Orchestrator planner | Highest reasoning; default Antigravity planner |
-| Very hard or long task | Gemini 4 Neon Extra, or Gemini 4 Carbon | Maximum depth on every step |
-| Build and dev | Orchestrator with Gemini 4 Hydrogen executor; Hydrogen alone for simple tasks | Executor handles edits, builds, and tests quickly |
-| Review and plan review | Gemini 4 Neon, or Orchestrator planner | Review requires strong reasoning |
-| QA and tests | Gemini 4 Hydrogen | Well-defined tests are fast execution work |
-| Fast, low-cost tasks (discovery, history, PR) | Gemini 4 Hydrogen | Fast tier for bounded lookups and summaries |
+| Plan and brainstorm | Orchestrator (Neon) (`gemini-pro-orchestrator-neon`) with planner Gemini 4 Neon High (`gemini-4-neon-high`) and executor Gemini 4 Hydrogen High (`gemini-4-hydrogen-high`) | Neon High plans; Hydrogen High carries out the plan in the same conversation |
+| Very hard or long task | Gemini 4 Neon Extra (`gemini-4-neon-xhigh`), or Gemini 4 Carbon (`gemini-4-carbon-high`) | Maximum depth on every step |
+| Build and dev | Gemini 4 Hydrogen High (`gemini-4-hydrogen-high`), alone or as the executor of the Orchestrator | Hydrogen High handles edits, builds, and tests quickly |
+| Review and plan review | Gemini 4 Neon (`gemini-4-neon-high`) | Review requires strong reasoning |
+| QA and tests | Gemini 4 Hydrogen (`gemini-4-hydrogen-medium`) | Well-defined tests are fast execution work |
+| Fast, low-cost tasks (discovery, history, PR) | Gemini 4 Hydrogen (`gemini-4-hydrogen-medium`) | Fast tier for bounded lookups and summaries |
+
+### Como usar cada modelo e esforço (pt-BR)
+
+Atualizado em 2026-12-16 a pedido do Maicon: planejar e brainstorm usam o Orchestrator com o planejador Gemini 4 Neon High; desenvolver usa o Gemini 4 Hydrogen High.
+
+- **Só Gemini.** Com a assinatura do Google, nunca use modelos Claude dentro do `agy`. Sempre passe `--model <id gemini-*>`. Liste os ids disponíveis com `agy models`.
+- **Esforço.** Nos modelos simples, o esforço é o sufixo do id: `low`, `medium`, `high` ou `xhigh` (Extra). Exemplo: `gemini-4-hydrogen-high` é o Hydrogen no esforço High. O `agy` também aceita `--effort` (`none|low|medium|high|xhigh|max`), mas o Orchestrator não aceita `--effort` (`agy -p "/effort"` responde "not adjustable"). Para seguir esta tabela, escolha o id com o sufixo certo.
+- **Orchestrator com planner Neon High e executor Hydrogen High.** Use `--model gemini-pro-orchestrator-neon` e fixe os dois papéis com `--settings`, que vale só para aquela chamada e não grava nada:
+
+  ```bash
+  --settings '{"orchestrator":{"planner":"gemini-4-neon-high","executor":"gemini-4-hydrogen-high"}}'
+  ```
+
+  As chaves `orchestrator.planner` e `orchestrator.executor` de `~/.gemini/antigravity-cli/settings.json` fazem o mesmo de forma permanente, mas mudam o padrão de todos os bots da VPS; prefira `--settings` na chamada. Verificado na VPS com o `agy` 1.5.32: numa tarefa com edição de arquivo, o histórico da conversa registrou o planejador "Gemini 4 Neon (High)" e o executor "Gemini 4 Hydrogen (High)". Repita `--model` e `--settings` ao retomar com `--conversation`.
+
+| Papel | Modelo |
+| --- | --- |
+| Planejar e brainstorm (`/add-plan`, `/add-brainstorm`) | Orchestrator `gemini-pro-orchestrator-neon` com planner `gemini-4-neon-high` e executor `gemini-4-hydrogen-high` |
+| Tarefa muito difícil ou longa | `gemini-4-neon-xhigh` ou `gemini-4-carbon-high` |
+| Desenvolver (`/add-build`) | `gemini-4-hydrogen-high` (sozinho ou como executor do Orchestrator) |
+| Revisar (`/add-review`) | `gemini-4-neon-high` |
+| QA e testes | `gemini-4-hydrogen-medium` |
+| Tarefas baratas (discovery, histórico, PR) | `gemini-4-hydrogen-medium` |
+
+Exemplo de chamada headless por papel:
+
+```bash
+# Planejar / brainstorm (Orchestrator: planner Neon High, executor Hydrogen High)
+agy -p "/add-plan <id>" --model gemini-pro-orchestrator-neon \
+  --settings '{"orchestrator":{"planner":"gemini-4-neon-high","executor":"gemini-4-hydrogen-high"}}' \
+  --output-format json --json-schema .codeadd/agent-mode/result.schema.json
+
+# Tarefa muito difícil ou longa
+agy -p "<comando>" --model gemini-4-neon-xhigh --output-format json \
+  --json-schema .codeadd/agent-mode/result.schema.json
+
+# Desenvolver
+agy -p "/add-build <id>" --model gemini-4-hydrogen-high --output-format json \
+  --json-schema .codeadd/agent-mode/result.schema.json
+
+# Revisar
+agy -p "/add-review <id>" --model gemini-4-neon-high --output-format json \
+  --json-schema .codeadd/agent-mode/result.schema.json
+
+# QA, testes e tarefas baratas
+agy -p "<comando>" --model gemini-4-hydrogen-medium --output-format json \
+  --json-schema .codeadd/agent-mode/result.schema.json
+```
+
+Retomar uma conversa parada: pegue o `.conversation_id` do envelope JSON e passe o mesmo modelo (e o mesmo `--settings`, no Orchestrator) do papel:
+
+```bash
+agy -p "<sua resposta>" --conversation <conversation_id> --model gemini-4-hydrogen-high \
+  --output-format json --json-schema .codeadd/agent-mode/result.schema.json
+```
+
+Nunca use `-c` ou `--continue` (seção 3).
+
+**Atenção:** em headless, uma permissão negada não interrompe a execução, e o `agy -p` ainda sai com código `0`. Antes de aceitar `done`, confira o `stderr` e os artefatos esperados (seção 4).
 
 ## 7. Out of scope
 

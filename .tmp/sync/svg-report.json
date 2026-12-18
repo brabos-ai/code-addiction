@@ -1,17 +1,91 @@
 [
   {
     "target": "web/public/commands.svg",
-    "edits": [],
-    "manual_items": []
+    "edits": [
+      {
+        "action": "REPLACE",
+        "old": "<text x=\"56\" y=\"162\" class=\"cmd-name\">/add.init</text>",
+        "new": "<text x=\"56\" y=\"162\" class=\"cmd-name\">/add-setup</text>"
+      },
+      {
+        "action": "REPLACE",
+        "old": "<text x=\"56\" y=\"174\" class=\"cmd-desc\">Project onboarding → owner.md</text>",
+        "new": "<text x=\"56\" y=\"174\" class=\"cmd-desc\">Guided onboarding — features, plugins, setup</text>"
+      }
+    ],
+    "manual_items": [
+      {
+        "reason": "Removed command /add.design still has a box in PLANNING group",
+        "detail": "Delete the /add.design <rect> and <text> nodes (lines 51-53), shift /add-plan up to y=56, shrink the PLANNING group <rect> height, and shift IMPLEMENTATION and HOTFIX groups accordingly. UX design now runs inside /add-plan (STEP add-plan.ux-design)."
+      },
+      {
+        "reason": "Removed command /add.plan-to-ready still has a box in IMPLEMENTATION group",
+        "detail": "Delete the /add.plan-to-ready <rect> and <text> nodes (lines 68-70) and shrink the IMPLEMENTATION group <rect> height; autonomous delivery is handled by automatic delivery mode (add--delivery-mode) and the /add-review <-> /add-build Fix Routing loop."
+      },
+      {
+        "reason": "Removed command /add.commit still has a box in HOTFIX group",
+        "detail": "Delete the /add.commit <rect> and <text> nodes (lines 81-83) and shrink the HOTFIX group <rect> height; add--commit is a skill loaded by add-build, add-pull-request, and add-review rather than a user-invoked product command."
+      },
+      {
+        "reason": "Optional group placement for /add-setup",
+        "detail": "Text-only edit replaced /add.init with /add-setup inside DISCOVERY; if preferred, move the /add-setup box into UTILITIES (matching web/src/i18n/en.ts) or a SETUP group and adjust group heights."
+      }
+    ]
   },
   {
     "target": "web/public/flows.svg",
     "edits": [],
-    "manual_items": []
+    "manual_items": [
+      {
+        "reason": "Removed /add.design node still appears in COMPLETE FLOW",
+        "detail": "Remove the Design (/add.design) <g> node and connecting arrow (lines 41-46) from COMPLETE FLOW and shift Plan, Code, Review, Ship left to close the gap."
+      },
+      {
+        "reason": "STANDARD FLOW is missing the Review (/add-review) step",
+        "detail": "Per add--ecosystem/SKILL.md, Standard flow is new -> plan -> build -> review -> done. Insert a Review (/add-review) node and arrow between Code (/add-build) and Ship (/add-done) in STANDARD FLOW, and optionally simplify the sublabel from 'skip brainstorm and design' to 'skip brainstorm'."
+      },
+      {
+        "reason": "Stale CONVERGENCE FLOW (/add.plan-to-ready) must be replaced structurally",
+        "detail": "Replace the 3-node CONVERGENCE FLOW (/add-new -> /add.plan-to-ready -> /add-done, lines 123-143) with AUTOMATIC FLOW (brainstorm -> new -> plan -> build (final review) -> publish question) and QA-VALIDATED FLOW (new -> plan -> build -> review <-> build -> done), which have different node counts and arrows."
+      },
+      {
+        "reason": "Missing flows from add--ecosystem/SKILL.md",
+        "detail": "Add flow rows for Diagnose-backed hotfix (diagnose -> hotfix @report -> done), Triage (diagnose -> hotfix @report / new / no-action), and Analysis (wiki / audit), expanding the SVG viewBox height as needed."
+      }
+    ]
   },
   {
     "target": "web/public/flowchart.svg",
-    "edits": [],
-    "manual_items": []
+    "edits": [
+      {
+        "action": "REPLACE",
+        "old": "<text x=\"0\" y=\"12\" class=\"flow-label\">CONVERGENCE</text>",
+        "new": "<text x=\"0\" y=\"12\" class=\"flow-label\">QA-VALIDATED</text>"
+      },
+      {
+        "action": "REPLACE",
+        "old": "<text x=\"0\" y=\"28\" class=\"flow-desc\">Bounded build + review loop</text>",
+        "new": "<text x=\"0\" y=\"28\" class=\"flow-desc\">UI features with /add-qa-setup</text>"
+      },
+      {
+        "action": "REPLACE",
+        "old": "<text x=\"610\" y=\"40\" text-anchor=\"middle\" class=\"node-cmd\" style=\"fill:#ffaa00;font-size:9px\">/add.plan-to-ready</text>",
+        "new": "<text x=\"610\" y=\"40\" text-anchor=\"middle\" class=\"node-cmd\" style=\"fill:#ffaa00;font-size:9px\">/add-build ⇄ /add-review</text>"
+      }
+    ],
+    "manual_items": [
+      {
+        "reason": "Removed /add.design node still appears as STEP 2 in THE DEVELOPMENT TRAIL",
+        "detail": "Delete the STEP 2 / Design / /add.design <g> node and arrow (lines 50-58), shift Plan, Code, Review, Done left, renumber them STEP 2 through STEP 5, and re-center the 6 remaining trail boxes within viewBox width 1350."
+      },
+      {
+        "reason": "Removed DES column still appears in CHOOSE YOUR FLOW",
+        "detail": "Remove the DES header (line 111) and its cx=470 <circle> dots across all flow rows (lines 124, 139, 154, 167, 182), then re-space BRN, FEA, PLN, DEV, REV, DON columns."
+      },
+      {
+        "reason": "AUTOMATIC flow row is missing from CHOOSE YOUR FLOW",
+        "detail": "Add an AUTOMATIC flow row (BRN, FEA, PLN, DEV active -> publish question, per add--ecosystem/SKILL.md and web/src/i18n/en.ts) — requires adding new <circle>/<line> elements and increasing viewBox height. Also optionally add Diagnose-backed hotfix / Triage / Analysis rows."
+      }
+    ]
   }
 ]

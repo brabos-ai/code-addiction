@@ -382,8 +382,10 @@ describe('L1.4(c) (F23) -- nothing names the old owners for the continuation con
   });
 });
 
+const GUIDE = () => readNorm(path.join(ROOT, 'agent-mode', 'README.md'));
+
 describe('F22 -- the bot guide says how to turn the mode on and how to answer', () => {
-  const guide = () => readNorm(path.join(CODEADD, 'agent-mode', 'README.md'));
+  const guide = GUIDE;
 
   it('tells how to enable the feature on install and on modify', () => {
     const text = guide();
@@ -748,8 +750,8 @@ describe('review fixes -- pins the plan listed as gaps', () => {
   });
 
   it('the guide says the flag changes nothing on codex and zcode, and which result event counts', () => {
-    const text = readNorm(path.join(CODEADD, 'agent-mode', 'README.md'));
-    const claudeGuide = readNorm(path.join(CODEADD, 'agent-mode', 'harnesses', 'claude-code.md'));
+    const text = readNorm(path.join(ROOT, 'agent-mode', 'README.md'));
+    const claudeGuide = readNorm(path.join(ROOT, 'agent-mode', 'harnesses', 'claude-code.md'));
     expect(text).toMatch(/Codex and ZCode[\s\S]{0,160}cannot receive feature injection/);
     expect(claudeGuide).toMatch(/The last one is the run's result/);
   });

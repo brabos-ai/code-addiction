@@ -74,17 +74,20 @@ describe('{{doc-schema}} build variable (F25, R11)', () => {
   it('the packaged-tree pass leaves zero tokens, each resolved to the constant', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'doc-schema-'));
     try {
-      for (const sub of ['templates', 'fragments/x', 'plugins/p/fragments', 'fallbacks', 'agent-mode/roles']) {
+      const resolvedSubs = ['templates', 'fragments/x', 'plugins/p/fragments', 'fallbacks'];
+      for (const sub of [...resolvedSubs, 'agent-mode/roles']) {
         fs.mkdirSync(path.join(tmp, sub), { recursive: true });
         fs.writeFileSync(path.join(tmp, sub, 'a.md'), `---\nschema: {{doc-schema}}\n---\nbody {{doc-schema}}\n`);
       }
       const changed = build.resolvePackagedDocSchema(tmp);
-      expect(changed).toBe(5);
-      for (const f of walk(tmp, '.md')) {
-        const text = fs.readFileSync(f, 'utf8');
+      expect(changed).toBe(4);
+      for (const sub of resolvedSubs) {
+        const text = fs.readFileSync(path.join(tmp, sub, 'a.md'), 'utf8');
         expect(text).not.toContain('{{doc-schema}}');
         expect(text).toContain(`schema: ${DOC_SCHEMA_VERSION}`);
       }
+      const canary = fs.readFileSync(path.join(tmp, 'agent-mode/roles/a.md'), 'utf8');
+      expect(canary).toContain('{{doc-schema}}');
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
