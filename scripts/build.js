@@ -1720,7 +1720,7 @@ function resolveDocSchema(content) {
 
 /**
  * Resolve {{doc-schema}} in the trees that ship UNBUILT — .codeadd/{templates,
- * fragments,plugins,fallbacks,agent-mode}. release.yml packs them as authored,
+ * fragments,plugins,fallbacks}. release.yml packs them as authored,
  * so without this pass the token would reach a user's project and be copied into
  * a generated doc. It rewrites files in place, which is only right in a throwaway
  * checkout: `node scripts/build.js --package` (the release workflow) runs it, a
@@ -1745,7 +1745,7 @@ function resolvePackagedDocSchema(codeaddDir = CODEADD_DIR) {
       }
     }
   };
-  for (const sub of ['templates', 'fragments', 'plugins', 'fallbacks', 'agent-mode']) walk(path.join(codeaddDir, sub));
+  for (const sub of ['templates', 'fragments', 'plugins', 'fallbacks']) walk(path.join(codeaddDir, sub));
   return changed;
 }
 

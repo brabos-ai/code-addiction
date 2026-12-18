@@ -100,7 +100,7 @@ jobs:
       - name: Build framework
         working-directory: .
         # --package also resolves {{doc-schema}} in the trees that ship unbuilt
-        # (templates, fragments, plugins, fallbacks, agent-mode). Safe here only
+        # (templates, fragments, plugins, fallbacks). Safe here only
         # because this checkout is thrown away, and it must stay AFTER
         # "Run tests": the schema/token tests assert those trees still carry
         # the unresolved token.
