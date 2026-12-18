@@ -123,6 +123,7 @@ This skill's YAML frontmatter deliberately declares **only** `name` and `descrip
 - **Enforceable runtime control (Claude Code):** Launch `codeadd-pm` sessions with CLI flags:
   - `--disallowedTools "Edit" "Write" "NotebookEdit"`
   - `--allowedTools "Read" "Glob" "Grep" "WebFetch" "WebSearch" "Bash(node .codeadd/scripts/docs-branch.cjs:*)"` (plus Notion MCP tools when tracking in Notion; see `agent-mode/harnesses/claude-code.md`).
+  - **Limits of these runtime flags:** `--allowedTools` pre-approves tools and acts as a hard allowlist only in non-interactive `-p` runs (combine with `--disallowedTools "Edit" "Write" "NotebookEdit"` for a hard write ban).
 - **Instruction-level control (all harnesses):** The `⛔ ABSOLUTE PROHIBITIONS` above bind behavior across Antigravity, Grok, Claude Code, and any future runner.
 
 ## When to stop and ask

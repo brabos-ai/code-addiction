@@ -90,7 +90,10 @@ with Claude Code CLI flags:
   `--allowedTools "Read" "Glob" "Grep" "WebFetch" "WebSearch" "Bash(node .codeadd/scripts/docs-branch.cjs:*)"`
   (plus Notion MCP tools when tracking cards in Notion).
 - **Scoped allowlist for `codeadd-tech-lead`:**
-  `--allowedTools "Read" "Glob" "Grep" "Bash(git status:*)" "Bash(git diff:*)" "Bash(git log:*)" "Bash(git worktree:*)" "Bash(gh pr view:*)" "Bash(gh pr checks:*)" "Bash(node .codeadd/scripts/build-setup.cjs:*)" "Bash(claude:*)" "Bash(agy:*)"`
+  `--allowedTools "Read" "Glob" "Grep" "Bash(git status:*)" "Bash(git diff:*)" "Bash(git log:*)" "Bash(git worktree list:*)" "Bash(git worktree add:*)" "Bash(gh pr view:*)" "Bash(gh pr checks:*)" "Bash(node .codeadd/scripts/build-setup.cjs:*)" "Bash(claude -p:*)" "Bash(agy -p:*)"`
+- **Limits of these runtime flags:**
+  - `--allowedTools` pre-approves tools and acts as a hard allowlist only in non-interactive `-p` runs (combine with `--disallowedTools "Edit" "Write" "NotebookEdit"` for a hard write ban).
+  - Because the Tech Lead dispatches Layer-3 coding sessions via `Bash(claude -p:*)` / `Bash(agy -p:*)`, keeping those child sessions scoped to a dedicated worktree and without `bypassPermissions` / `--dangerously-skip-permissions` is enforced by instructions and runner settings, not by the Tech Lead's own `--disallowedTools` flag.
 - **Coding sessions spawned by the Tech Lead** run in their dedicated git worktree with their own
   `--allowedTools` / `--permission-mode acceptEdits` as shown above.
 

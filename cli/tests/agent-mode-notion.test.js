@@ -253,7 +253,7 @@ describe('F4b — add--agent-notion says the card body is the intent (0081F)', (
 
   it('L1.7b add--agent-notion and add--ecosystem point to root agent-mode repo URLs and zero roles/*.md', () => {
     const notionSkill = read(skillPath('add--agent-notion'));
-    expect(notionSkill).toContain('https://github.com/brabos-ai/code-addiction/tree/main/agent-mode/skills/codeadd-pm/SKILL.md');
+    expect(notionSkill).toContain('https://github.com/brabos-ai/code-addiction/blob/main/agent-mode/skills/codeadd-pm/SKILL.md');
     expect(notionSkill).toContain('codeadd-pm');
     expect(notionSkill).toContain('codeadd-tech-lead');
     expect(notionSkill).not.toContain('roles/product-pm.md');
@@ -263,9 +263,9 @@ describe('F4b — add--agent-notion says the card body is the intent (0081F)', (
     const depRow = ecosystemRows('## Dependency Index', 'add--agent-notion')[0];
     for (const row of [skillRow, depRow]) {
       const joined = row.join(' | ');
-      expect(joined).toContain('https://github.com/brabos-ai/code-addiction/tree/main/agent-mode/README.md');
-      expect(joined).toContain('https://github.com/brabos-ai/code-addiction/tree/main/agent-mode/skills/codeadd-pm/SKILL.md');
-      expect(joined).toContain('https://github.com/brabos-ai/code-addiction/tree/main/agent-mode/skills/codeadd-tech-lead/SKILL.md');
+      expect(joined).toContain('https://github.com/brabos-ai/code-addiction/blob/main/agent-mode/README.md');
+      expect(joined).toContain('https://github.com/brabos-ai/code-addiction/blob/main/agent-mode/skills/codeadd-pm/SKILL.md');
+      expect(joined).toContain('https://github.com/brabos-ai/code-addiction/blob/main/agent-mode/skills/codeadd-tech-lead/SKILL.md');
       expect(joined).not.toContain('roles/product-pm.md');
       expect(joined).not.toContain('roles/chief-engineer.md');
     }
