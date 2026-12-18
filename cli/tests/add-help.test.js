@@ -19,7 +19,8 @@ describe('add-help command', () => {
     const src = read(helpPath);
     for (const source of [
       'manifest.json',
-      'agent-mode/README.md',
+      '.codeadd/agent-mode/result.schema.json',
+      'https://github.com/brabos-ai/code-addiction/tree/main/agent-mode',
       'codeadd --help',
       'Main Flows',
       'Command Next-Steps Routing',
@@ -48,11 +49,17 @@ describe('add-help command', () => {
 });
 
 describe('add-help Type H and the agent roles', () => {
-  it('T1.8 Type H names agent-mode/roles/', () => {
+  it('T1.8 Type H points to result.schema.json and repo agent-mode/ (no .codeadd/agent-mode/roles/)', () => {
     const src = read(helpPath);
     const typeH = src.slice(src.indexOf('### Type H'), src.indexOf('### Type I'));
     expect(typeH.length).toBeGreaterThan(0);
-    expect(typeH).toContain('agent-mode/roles/');
+    expect(typeH).toContain('.codeadd/agent-mode/result.schema.json');
+    expect(typeH).toContain('https://github.com/brabos-ai/code-addiction/tree/main/agent-mode');
+    expect(typeH).toContain('codeadd-pm');
+    expect(typeH).toContain('codeadd-tech-lead');
+    expect(typeH).toContain('harnesses/');
+    expect(typeH).not.toContain('.codeadd/agent-mode/README.md');
+    expect(typeH).not.toContain('.codeadd/agent-mode/roles/');
   });
 });
 

@@ -140,7 +140,8 @@ describe('product agent mode', () => {
     const wiki = fs.readFileSync(path.join(SOURCE, 'commands', 'add-wiki.md'), 'utf8');
     const block = wiki.match(/\[\/\/\]: # \(codeadd-shell:start\)([\s\S]*?)\[\/\/\]: # \(codeadd-shell:end\)/);
     expect(block, 'codeadd-shell block not found in add-wiki.md').not.toBeNull();
-    expect(block[1]).toContain('.codeadd/agent-mode/README.md');
+    expect(block[1]).toContain('.codeadd/agent-mode/result.schema.json');
+    expect(block[1]).toContain('https://github.com/brabos-ai/code-addiction/tree/main/agent-mode');
   });
 
   it('L1.8 the guide states the resume and worktree rules and no claude -c', () => {
