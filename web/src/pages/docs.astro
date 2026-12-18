@@ -560,7 +560,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
             </div>
             <p class="text-muted-light text-sm mb-1">{t("docs.plugins.gitnexus.summary")}</p>
             <p class="text-muted text-xs mb-1" set:html={`${t("docs.plugins.injectsInto")} ${codeList(gitnexusCommands)}`} />
-            <p class="text-muted text-xs mb-1" set:html={`${t("docs.plugins.injectsAgent")} ${codeList(["ux-flow-agent"])}`} />
+            <p class="text-muted text-xs mb-1" set:html={`${t("docs.plugins.injectsAgents")} ${codeList(["discovery-agent", "architecture-agent", "system-design-agent", "backend-agent", "database-agent", "frontend-agent", "ux-agent", "ux-flow-agent", "reviewer-agent"])}`} />
             <p class="text-muted text-xs" set:html={`${t("docs.plugins.activatesSkill")} ${codeList(["add--gitnexus"])} ${t("docs.plugins.gitnexus.skillDesc")}`} />
             <p class="text-muted text-xs mt-1"><a href="https://github.com/abhigyanpatwari/GitNexus" target="_blank" rel="noopener" class="text-accent underline underline-offset-2 hover:text-accent-dim">github.com/abhigyanpatwari/GitNexus</a></p>
           </div>
@@ -754,6 +754,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
 
         <div class="bg-white/[0.03] border border-white/10 rounded-xl p-6 font-mono text-sm leading-loose">
           <span class="text-accent">code-addiction/</span><br/>
+          <span class="text-foreground">├── agent-mode/</span><span class="text-muted ml-4">{t("docs.structure.agentMode")}</span><br/>
           <span class="text-foreground">├── cli/</span><span class="text-muted ml-12">{t("docs.structure.cli")}</span><br/>
           <span class="text-foreground">├── framwork/</span><span class="text-muted ml-6">{t("docs.structure.framwork")}</span><br/>
           <span class="text-foreground">│   └── .codeadd/</span><span class="text-muted ml-2">{t("docs.structure.codeadd")}</span><br/>

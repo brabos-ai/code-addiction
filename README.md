@@ -82,7 +82,7 @@ npx codeadd config show
 
 ## Plugins
 
-Plugins integrate external MCP tools into ADD commands — extending discovery, planning, and diagnosis with structural code navigation, and adding live browser driving to QA validation (which works out of the box without any plugin). Plugins are **disabled by default** — enable only after installing the external tool.
+Plugins integrate external tools and skills into ADD commands — extending discovery, planning, and diagnosis with structural code navigation (`gitnexus`), adding live browser driving to QA validation (`playwright`, which works out of the box without any plugin), and consulting `ui-ux-pro-max` for design direction (`design`). Plugins are **disabled by default** — enable only after installing the external tool or skill.
 
 See [code.brabos.ai/docs#plugins](https://code.brabos.ai/docs#plugins) for the full plugin catalog with install prerequisites and step-by-step setup.
 
@@ -191,8 +191,8 @@ Prompting Antigravity in pt-BR may be limited, according to Google's help (https
 
 ## Development
 
-Requires Node.js >=22.19.0; Node 24 LTS is recommended. The suites run on
-Node's own runtime — no Bash, no Docker.
+Requires Node.js >=22.19.0; Node 24 LTS is recommended. Local test runs execute in
+isolated Linux Docker via `scripts/run-tests.js` (no Bash required).
 
 ```bash
 npm ci                              # root tooling (pins the lock)
@@ -200,17 +200,18 @@ npm --prefix cli ci                 # CLI dependencies (vitest)
 node scripts/build.js               # compile product provider files + sidecars
 node scripts/build-workbench.js     # compile this repo's own pipeline
 
-npm test                            # CLI suite (vitest) through scripts/run-tests.js
+npm test                            # full framework suite (cli + scripts + package) via scripts/run-tests.js
+npm run test:cli                    # CLI suite (vitest)
 npm run test:scripts                # root native script suite (node --test)
-npm run test:all                    # both, vitest first
+npm run test:all                    # all suites (cli + scripts + package)
 npm --prefix cli run test:package   # pack + install + execute the CLI bin
 
 npm run release                     # maintainers: tag, GitHub release, CLI publish
 ```
 
-`npm test` and `npm run test:scripts` both go through `scripts/run-tests.js`,
-work on a copy of the checkout rather than the tree you are standing in, and run
-natively on Windows, macOS and Linux.
+`npm test`, `npm run test:cli`, `npm run test:scripts`, and `npm run test:all`
+all go through `scripts/run-tests.js`, copy the checkout into an isolated
+Linux Docker container, and work across Windows, macOS, and Linux hosts.
 
 ## Contributing
 

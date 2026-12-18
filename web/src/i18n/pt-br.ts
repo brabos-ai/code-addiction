@@ -150,7 +150,7 @@ export const ptBr: Strings = {
         { name: "npx codeadd update", desc: "Atualiza para o último release, ou baixa de novo a branch atual" },
         { name: "npx codeadd uninstall", desc: "Remove todos os arquivos do Code Addiction (os seus arquivos ficam)" },
         { name: "npx codeadd uninstall --force", desc: "Pula a confirmação ao desinstalar" },
-        { name: "npx codeadd features", desc: "Lista, liga ou desliga as features opcionais (tdd-pipeline, qa-pipeline, docs-pruning)" },
+        { name: "npx codeadd features", desc: "Lista, liga ou desliga as features opcionais (tdd-pipeline, qa-pipeline, docs-pruning, agent-mode)" },
         { name: "npx codeadd plugins", desc: "Lista, liga ou desliga plugins (ex.: GitNexus, Playwright, Design). Se um plugin ligado não tem a ferramenta detectada, o nome dele aparece na saída do install/update" },
         { name: "npx codeadd providers", desc: 'Lista os providers, ou adiciona / remove um: <code class="text-foreground">providers list|add &lt;name&gt;|remove &lt;name&gt; [--force]</code>. Aceita <code class="text-foreground">--global</code> / <code class="text-foreground">--user</code>' },
         { name: "npx codeadd modify", desc: 'Tela interativa para editar providers, features e plugins de uma instalação existente num só lugar. Aceita <code class="text-foreground">--global</code> / <code class="text-foreground">--user</code>' },
@@ -186,7 +186,7 @@ export const ptBr: Strings = {
         {
           title: "Planejamento",
           items: [
-            { name: "/add-plan", desc: 'Orquestrador de planejamento técnico — aciona os agents de UX Design, Database, Backend e Frontend. Único que escreve o <code class="text-foreground">design.md</code> (STEP 8.1) em features com interface' },
+            { name: "/add-plan", desc: 'Orquestrador de planejamento técnico — aciona os agents de UX Design, Database, Backend e Frontend. Único que escreve o <code class="text-foreground">design.md</code> (STEP add-plan.ux-design) em features com interface' },
           ],
         },
         {
@@ -225,7 +225,7 @@ export const ptBr: Strings = {
     graph: {
       heading: "Grafo de artefatos",
       intro1: "Como os comandos passam o trabalho de um para o outro. O build gera isso a partir da declaração de cada comando, então não foge do que é entregue &mdash; um teste falha se esta imagem e o grafo divergirem.",
-      intro2: "Só comandos, um salto de cada vez. O grafo completo tem 247 artefatos e 972 relações; desenhado de uma vez vira um emaranhado que não diz nada. Skills, agents e scripts ficam acessíveis pela consulta logo abaixo.",
+      intro2: "Só comandos, um salto de cada vez. O grafo completo tem 232 artefatos e 1.127 relações; desenhado de uma vez vira um emaranhado que não diz nada. Skills, agents e scripts ficam acessíveis pela consulta logo abaixo.",
       loading: "Carregando o diagrama&hellip;",
       error: "Diagrama indisponível ({error}).",
       query: 'Consulte direto: <code class="font-mono text-accent">node scripts/graph.js impact add--doc-schemas</code>',
@@ -247,7 +247,7 @@ export const ptBr: Strings = {
       },
       complete: {
         title: "Fluxo completo",
-        desc: "Features complexas com interface — descoberta completa, planejamento (o design sai dentro do /add-plan STEP 8.1), implementação, review.",
+        desc: "Features complexas com interface — descoberta completa, planejamento (o design sai dentro do /add-plan STEP add-plan.ux-design), implementação, review.",
       },
       standard: {
         title: "Fluxo padrão",
@@ -369,21 +369,22 @@ export const ptBr: Strings = {
         { name: "add--tdd", desc: "Disciplina de execução RED-GREEN-REFACTOR para agents de IA. Use ao implementar qualquer feature ou bugfix que tenha (ou deveria ter) testes - força um teste falhando, confirmado pelo motivo certo, antes de qualquer código de produção. Carregada pelo add-build." },
         { name: "add--test-specification", desc: "Gera casos de teste de contrato a partir dos requisitos da feature (RFs/RNs) e dos contratos técnicos. Use quando o add-plan precisa produzir o plan-test-spec.md ligando cada requisito a casos testáveis antes da implementação." },
         { name: "add--qa-spec", desc: "Gera uma especificação de QA/E2E sem código (intenção de alcance, critérios de aceite de UX, cenários E2E funcionais, estados de captura, viewports alvo, expectativas de a11y) a partir de about.md + design.md + plan-*.md, e cria o catálogo _tests/screens.json (design: só o caminho - sem expect). Carregada pelo passo QA-Spec do qa-pipeline do add-plan." },
-        { name: "add--qa", desc: "Use ao rodar a validação de QA julgada por agent (read-PNG por padrão; o plugin playwright adiciona a navegação ao vivo) - a régua do juiz de Nível C, a taxonomia de severidade, o método de juiz duplo (@ux-agent review ∥ @qa-agent), o schema/template do relatório e os formatos de config.json/screens.json. Consumida pelo /add-review e pelos dois juízes." },
+        { name: "add--qa", desc: "Use ao rodar a validação de QA julgada por agent (read-PNG por padrão; o plugin playwright adiciona a navegação ao vivo) - a régua do juiz de Nível C, a taxonomia de severidade, o método de juiz duplo (@ux-agent review ∥ @qa-agent), o schema/template do relatório e os formatos da seção qa do .codeadd/settings.json e de screens.json. Consumida pelo /add-review e pelos dois juízes." },
         { name: "add--qa-migration", desc: "Use quando um projeto já roda um fluxo de QA/testes (Cypress, Jest, Vitest, customizado) e quer adotar o pipeline de QA do code-addiction em vez de recomeçar - define a sequência autônoma de dogfooding (add-new → add-plan → add-build → add-review) e os seus checkpoints. Consumida pelo /add-qa-setup quando a migração é detectada e confirmada." },
         { name: "add--knowledge-discovery", desc: "Use no passo de contexto/descoberta do add-plan, add-hotfix, add-new, add-diagnose, add-review, add-brainstorm - consulte o índice de entregas, depois a wiki do projeto (e o grafo de conhecimento do código), com o menor custo de tokens, antes de acionar agents." },
         { name: "add--wiki-maintenance", desc: "Use para atualizações incrementais da wiki do projeto - carregada pelo /add-wiki update (desvio manual) e pelo add-done STEP 4.9 (antes do merge, automático). Só edições cirúrgicas guiadas pelo diff, nunca reescrita completa." },
-        { name: "add--setup-contract", desc: "Use quando um comando que materializa estado começa - compara o setup-shape do recibo com o shape do sidecar entregue e roteia FIRST-RUN / CURRENT / STALE. Consumida pelo /add-qa-setup STEP 1.5 e STEP 12." },
+        { name: "add--setup-contract", desc: "Use quando um comando que materializa estado começa - compara o setup-shape do recibo com o shape do sidecar entregue e roteia FIRST-RUN / CURRENT / STALE. Consumida pelo /add-qa-setup STEP add-qa-setup.classify-receipt e STEP add-qa-setup.receipt." },
         { name: "add--settings", desc: "Use quando um comando lê ou escreve o arquivo de configuração do projeto .codeadd/settings.json - dono, leitura/merge/escrita, a regra de conteúdo, os schemas das seções qa e setup e os campos do recibo. Consumida pelo /add-qa-setup e pelo /add-setup." },
         { name: "add--feature-readback", desc: "Use quando os docs de uma feature estão fechados e você precisa de um leitor frio dizendo o que entendeu antes de qualquer um construir - pega docs que passam em todas as reviews e ainda assim fazem o leitor construir a coisa errada." },
-        { name: "add--final-report", desc: "Use no passo final de um comando - os sete blocos em que todo comando que termina reporta, o handoff opcional de continuação em contexto novo e o seu contrato de duas respostas, as frases proibidas e o autoteste. Carregue no último passo, não no primeiro." },
-        { name: "add--review-discipline", desc: "Use quando um comando aciona um reviewer ou um leitor frio sobre um documento - quantas vezes cada um roda, o que torna legal uma segunda chamada, como uma divergência é tratada em cada ponto e onde um veredito pode chegar ao disco." },
-        { name: "add--delivery-mode", desc: "Use quando um comando do pipeline chega a uma parada ou ao handoff final - os dois modos de entrega e onde cada um é carregado, quais paradas esperam em cada modo, a quem se oferece a continuação opcional em contexto novo e por quê, como um comando passa para o próximo e onde o caminho automático termina." },
+        { name: "add--final-report", desc: "Use no passo final de um comando - os sete blocos em que todo comando que termina reporta, as frases proibidas e o autoteste. Carregue no último passo, não no primeiro." },
+        { name: "add--review-discipline", desc: "Use quando um comando aciona um reviewer ou um leitor frio sobre um documento, ou quando o /add-build roda a sua revisão final sobre uma unidade de entrega - quantas vezes cada um roda, o que torna legal uma segunda chamada, como uma divergência é tratada no único ponto que dispara um readback e onde um veredito pode chegar ao disco." },
+        { name: "add--delivery-mode", desc: "Use quando um comando do pipeline chega a uma parada ou ao handoff final - os dois modos de entrega e onde cada um é carregado, quais paradas esperam em cada modo, onde se decide a continuação opcional em contexto novo, como um comando passa para o próximo e onde o caminho automático termina." },
         { name: "add--cross-sf-consistency", desc: "Use ao julgar a consistência de contratos entre os planos das subfeatures de um épico - a régua de cinco dimensões, as regras de deduplicação e as rotas dos achados." },
         { name: "add--doc-schemas", desc: "Schemas e convenções de documentação para projetos ADD" },
         { name: "add--plan-review", desc: "Review de executabilidade antes da entrega para about.md e plan.md recém-gerados - veredito (ok / fix-then-ok / blocked) mais as correções necessárias, não perguntas. Carregue antes de acionar o plan-reviewer-agent, ou ao aplicar a régua dele inline como alternativa." },
         { name: "add--human-interaction", desc: "Como um comando fala com uma pessoa (slot de interação padrão)" },
         { name: "add--agent-interaction", desc: "Como um comando fala com um bot em execuções headless (ex.: claude -p, agy -p), injetada pela feature agent-mode" },
+        { name: "add--agent-notion", desc: "Use quando um agent do modo agent (PM Técnico codeadd-pm, ou Tech Lead codeadd-tech-lead quando o time não tem PM) trabalha em um projeto que acompanha as tarefas no Notion — monta o board com o usuário uma vez, mantém cada card atualizado a cada marco do pipeline, sempre nomeia o trabalho como <id>-<slug> e migra um board local antigo para o Notion em uma ordem fixa. Apenas instruções." },
       ],
     },
     features: {
@@ -489,6 +490,7 @@ export const ptBr: Strings = {
     structure: {
       heading: "Estrutura do projeto",
       intro: "O repositório do Code Addiction é organizado assim:",
+      agentMode: "← orquestração standalone do agent-mode (hub, harnesses, skills de papel)",
       cli: "← CLI do instalador (npm: codeadd)",
       framwork: "← conteúdo do framework",
       codeadd: "← núcleo: comandos, skills, scripts",
