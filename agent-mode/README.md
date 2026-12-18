@@ -36,8 +36,8 @@ approval, even under `Autônomo`.
 | Tech Lead skill (Layer 2) | `agent-mode/skills/codeadd-tech-lead/SKILL.md` |
 | Runtime output schema (single source of truth) | `../framwork/.codeadd/agent-mode/result.schema.json` (installed at `.codeadd/agent-mode/result.schema.json`) |
 
-Codex, OpenCode, Grok Bot, and other providers can run the same flow by consulting their own
-documentation for headless runs, Agent Skills loading, and structured output.
+Codex, OpenCode, Grok Bot, and other providers can run the same flow by consulting their own documentation
+for headless runs, Agent Skills loading, and structured output.
 
 ## 1. Call a command
 
@@ -110,10 +110,10 @@ command that ended it, and `next_step` says what to call next.
 
 Two harnesses ship dedicated guides: **Claude Code** (`agent-mode/harnesses/claude-code.md`) and
 **Antigravity** (`agent-mode/harnesses/antigravity.md`). Nothing in the contract ties it to either
-one. Codex, OpenCode, Grok Bot, and other providers can run the same flow: read their own
-documentation for how to run a command headless, load `SKILL.md` roles, and ask for structured
-output, passing `.codeadd/agent-mode/result.schema.json` the way they take a schema. Section 6 is the
-`codeadd` CLI, which works for every provider.
+one. Codex, OpenCode, Grok Bot, and other providers can run the same flow: read their own documentation
+for how to run a command headless, load `SKILL.md` roles, and ask for structured output, passing
+`.codeadd/agent-mode/result.schema.json` the way they take a schema. Section 6 is the `codeadd` CLI,
+which works for every provider.
 
 ## 6. Install and change the installation from a bot
 
