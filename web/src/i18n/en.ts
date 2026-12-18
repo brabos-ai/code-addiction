@@ -400,15 +400,15 @@ export const en = {
     },
     agentMode: {
       heading: "Agent Mode",
-      intro: "Hand your bot a card or a slug and let it ship. With Agent Mode, an assistant like Grok Bot runs plan, build, review and release on its own. It asks only what matters, all at once, and you approve the PR.",
+      intro: "Hand your team of bots a card or a slug and let them ship with clear roles. Technical PM (codeadd-pm) refines requirements, Tech Lead (codeadd-tech-lead) coordinates headless coding sessions in dedicated worktrees, and PM validates the PR before merge — with configurable autonomy (Supervisionado, Balanceado default, or Autônomo).",
       turnOn: "Turn it on",
       alreadyUsing: 'Already using codeadd? Run <code class="font-mono">npx codeadd modify --providers claude --force --enable-feature agent-mode</code>.',
       howTitle: "How it works",
       steps: [
-        { title: "You talk to your bot", desc: "Point it at a card, a slug or a one-line idea." },
-        { title: "The bot runs codeadd", desc: "Plan, build, review and done, one command after the other." },
-        { title: "You answer once", desc: "Open questions come together, each with a recommendation." },
-        { title: "You approve the PR", desc: "The bot merges on green CI and can cut the release." },
+        { title: "PM refines the card", desc: "Read-only Technical PM shapes requirements, acceptance criteria, and /add-new." },
+        { title: "Tech Lead orchestrates sessions", desc: "Coordinates /add-plan, /add-build, and optional /add-review via harness in dedicated worktrees." },
+        { title: "You answer once", desc: "Open questions come together in one numbered batch, each with a recommendation." },
+        { title: "PM validates & approves merge", desc: "Tech Lead returns PR with green CI to PM for acceptance validation before /add-done." },
       ],
       whyTitle: "Why it is easy",
       why: [
@@ -419,7 +419,7 @@ export const en = {
       ],
       tellTitle: "What you tell the bot",
       quote: "Take the dark-mode-toggle card, build it and open the PR for me.",
-      footer: 'Works on Claude Code, Cursor, OpenCode and Antigravity (Codex and ZCode keep human wording unless co-installed with Antigravity on <code class="font-mono">.agents/</code>). Building your own bot? The technical guide (headless calls, per-harness guides for <code class="font-mono">claude -p</code> and <code class="font-mono">agy -p</code>, sessions and the result schema) is installed at <a href="https://github.com/brabos-ai/code-addiction/blob/main/framwork/.codeadd/agent-mode/README.md" class="font-mono text-accent hover:underline">.codeadd/agent-mode/README.md</a>.',
+      footer: 'Works on Claude Code, Cursor, OpenCode and Antigravity (Codex and ZCode keep human wording unless co-installed with Antigravity on <code class="font-mono">.agents/</code>). Consumer projects install only <code class="font-mono">.codeadd/agent-mode/result.schema.json</code>; the orchestration skills (<code class="font-mono">codeadd-pm</code>, <code class="font-mono">codeadd-tech-lead</code>) and harness guides for <code class="font-mono">claude -p</code> and <code class="font-mono">agy -p</code> live in the repository at <a href="https://github.com/brabos-ai/code-addiction/blob/main/agent-mode/README.md" class="font-mono text-accent underline underline-offset-2 hover:text-accent-dim">agent-mode/README.md</a>.',
     },
     plugins: {
       heading: "Plugins",

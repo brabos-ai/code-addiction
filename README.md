@@ -167,13 +167,14 @@ ANALYSIS  (understand existing codebase)
 
 Commands and skills install to every provider you select. Subagents install to all six providers: Claude Code, Cursor, OpenCode, Codex, ZCode and Antigravity.
 
-Feature injection (including `agent-mode`, `tdd-pipeline`, `qa-pipeline`, and `docs-pruning`) applies to Claude Code, Cursor, OpenCode, and Antigravity. Codex and ZCode keep baked human fallbacks under `.agents/skills/` unless co-installed with Antigravity. Dedicated headless `agent-mode` harness guides ship under `.codeadd/agent-mode/harnesses/` for Claude Code (`claude -p`) and Antigravity (`agy -p`).
+Feature injection (including `agent-mode`, `tdd-pipeline`, `qa-pipeline`, and `docs-pruning`) applies to Claude Code, Cursor, OpenCode, and Antigravity. Codex and ZCode keep baked human fallbacks under `.agents/skills/` unless co-installed with Antigravity. Consumer projects install only `.codeadd/agent-mode/result.schema.json` (the headless runtime output contract); the standalone orchestration layer — [agent-mode/README.md](./agent-mode/README.md), [harnesses](./agent-mode/harnesses/) (`claude -p`, `agy -p`), and Agent Skills ([`codeadd-pm`](./agent-mode/skills/codeadd-pm/SKILL.md), [`codeadd-tech-lead`](./agent-mode/skills/codeadd-tech-lead/SKILL.md)) — lives directly in this repository and is not installed into consumer trees.
 
 Prompting Antigravity in pt-BR may be limited, according to Google's help (https://support.google.com/googleone/answer/16286513?hl=pt-BR); this note is kept or adjusted after the interactive smoke test.
 
 ## Repository structure
 
 - `AGENTS.md`: project instructions read by AI coding assistants (replaces `CLAUDE.md` at the repo root)
+- `agent-mode/`: standalone Agent Mode orchestration layer — [hub](./agent-mode/README.md), [per-harness guides](./agent-mode/harnesses/), and [role skills](./agent-mode/skills/) (`codeadd-pm`, `codeadd-tech-lead`), consumed directly from the repository (never installed into consumer projects)
 - `cli/`: installer CLI published as `codeadd`
 - `mcp/`: the knowledge-graph MCP server (two corpora, selected by `--corpus`), shipped in the npm package
 - `framwork/`: framework payload copied into target projects by the installer
