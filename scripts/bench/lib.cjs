@@ -139,10 +139,14 @@ function totals(steps) {
   };
 }
 
-/** Pass and fail counts from node --test output (TAP summary lines). */
+/**
+ * Pass and fail counts from node --test output. The runner forces `--test-reporter=tap`, whose
+ * summary lines read `# pass N`; the spec reporter (the default on newer Node, e.g. 26) prints
+ * `ℹ pass N`, so both are read in case a reporter flag is lost.
+ */
 function tapSummary(output) {
   const pick = (key) => {
-    const m = String(output).match(new RegExp(`^# ${key} (\\d+)$`, 'm'));
+    const m = String(output).match(new RegExp(`^(?:#|\u2139) ${key} (\\d+)\\s*$`, 'm'));
     return m ? Number(m[1]) : null;
   };
   return { pass: pick('pass'), fail: pick('fail') };

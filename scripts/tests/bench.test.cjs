@@ -84,6 +84,8 @@ test('provider arguments: Claude takes the schema text and a spend cap, Antigrav
 test('node --test summaries parse, and a missing summary is null', () => {
   assert.deepEqual(lib.tapSummary('ok 1\n# tests 3\n# pass 2\n# fail 1\n'), { pass: 2, fail: 1 });
   assert.deepEqual(lib.tapSummary('crashed'), { pass: null, fail: null });
+  // The spec reporter, the default on newer Node (26 prints this when no reporter is forced).
+  assert.deepEqual(lib.tapSummary('\u2714 a (1ms)\n\u2139 tests 7\n\u2139 pass 5\n\u2139 fail 2\n'), { pass: 5, fail: 2 });
 });
 
 test('the fixture: tasks name acceptance files that exist, and the unchanged project fails the feature acceptance', () => {
@@ -92,7 +94,7 @@ test('the fixture: tasks name acceptance files that exist, and the unchanged pro
     for (const f of task.acceptance) assert.ok(fs.existsSync(path.join(fixture, 'acceptance', f)), `${id}: ${f}`);
     for (const flow of task.flows) assert.ok(lib.FLOWS[flow], `${id}: ${flow}`);
   }
-  const r = spawnSync(process.execPath, ['--test', 'feature-tags.accept.cjs', 'bug-404.accept.cjs'], {
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', 'feature-tags.accept.cjs', 'bug-404.accept.cjs'], {
     cwd: path.join(fixture, 'acceptance'),
     env: { ...cleanEnv(), BENCH_PROJECT_DIR: path.join(fixture, 'project') },
     encoding: 'utf8',

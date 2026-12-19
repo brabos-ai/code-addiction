@@ -269,7 +269,7 @@ function driveFlow(project, opts, task) {
 function testsIn(cwd, files, env) {
   // NODE_TEST_CONTEXT would make a nested runner report to a parent instead of printing TAP.
   const base = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== 'NODE_TEST_CONTEXT'));
-  const r = run(process.execPath, ['--test', ...files], { cwd, env: { ...base, ...env } });
+  const r = run(process.execPath, ['--test', '--test-reporter=tap', ...files], { cwd, env: { ...base, ...env } });
   return lib.tapSummary(`${r.stdout}\n${r.stderr}`);
 }
 
