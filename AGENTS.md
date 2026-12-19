@@ -158,6 +158,8 @@ Key files:
 | `scripts/run-tests.js` | Owns supported test dispatch: framework default, individual suites, all, watch and report export; its header defines execution policy |
 | `scripts/migrations/` | Internal one-time migrations, run by hand in a target project. Never shipped: not under `framwork/`, not in the npm package or the release ZIP, not in `provider-map.json`, the ecosystem map or the inventory |
 | `scripts/test-loss-guard.cjs` | Fails when a test name on the branch is gone without a `Test-Removed:` commit trailer. Build STEP 9 and done 2.2 run it; its header owns usage and exit codes |
+| `scripts/context-budget.cjs` | How much instruction text each product command loads at start and in total, against the limits in `scripts/context-budget.json`. CI runs `--check`; a slice that slims a command runs `--lower`. Raising a limit is a hand edit in the PR that grows the command |
+| `scripts/bench/` | The end-to-end benchmark: builds the release from this checkout, installs it in a fixture project and runs a flow headless (`claude -p` or `agy -p`), then the fixture's hidden acceptance tests. Spends credit, never run by CI; `README.md` there owns usage |
 | `cli/` | npm package (`npx code-addiction`) that installs the framework |
 | `framwork/.codeadd/scripts/*` | Shipped verbatim as native `.cjs` entries and cores. Each documents its own usage and exit codes in its header |
 

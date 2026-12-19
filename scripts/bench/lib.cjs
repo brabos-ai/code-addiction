@@ -1,0 +1,202 @@
+'use strict';
+
+/**
+ * lib.cjs — the pure parts of the benchmark: no process is started and nothing is written here,
+ * so scripts/tests/bench.test.cjs can cover them without a provider or credit.
+ * bench.cjs owns every side effect.
+ */
+
+const FLOWS = {
+  standard: ['add-new', 'add-plan', 'add-build'],
+  lean: ['add-new', 'add-build'],
+  hotfix: ['add-hotfix'],
+};
+
+/** Commands the benchmark never runs: they merge, push or open a PR. */
+const NEVER = new Set(['add-done', 'add-pull-request']);
+
+const PROVIDERS = {
+  claude: { bin: 'claude', installKey: 'claude', resumeFlag: '--resume', sessionField: 'session_id' },
+  antigrav: { bin: 'agy', installKey: 'antigrav', resumeFlag: '--conversation', sessionField: 'conversation_id' },
+};
+
+const PUBLISH_QUESTION = /\b(publish|push|pull request|open (?:a |the )?pr)\b/i;
+
+/**
+ * The directories and single files release.yml zips, read from the workflow itself so the
+ * benchmark installs exactly what a release ships.
+ * @returns {{dirs: string[], files: string[]}} paths relative to framwork/
+ */
+function parseReleasePackaging(releaseYml) {
+  const loop = releaseYml.match(/for subdir in ([^;\n]+); do/);
+  if (!loop) throw new Error('release.yml: the packaging loop ("for subdir in ...; do") was not found');
+  const dirs = loop[1].trim().split(/\s+/);
+  const files = [...releaseYml.matchAll(/\[ -f "framwork\/([^"]+)" \] && FILES=/g)].map((m) => m[1]);
+  return { dirs, files };
+}
+
+function flowCommands(flow) {
+  const commands = FLOWS[flow];
+  if (!commands) throw new Error(`Unknown flow "${flow}". Use one of: ${Object.keys(FLOWS).join(', ')}`);
+  return commands;
+}
+
+function firstPrompt(flow, taskPrompt) {
+  return `/${flowCommands(flow)[0]} ${taskPrompt}`;
+}
+
+/** A feature or hotfix id such as 0007F or 0003H, from free text. */
+function findWorkId(...texts) {
+  for (const t of texts) {
+    const m = typeof t === 'string' && t.match(/\b\d{4}[A-Z]\b/);
+    if (m) return m[0];
+  }
+  return null;
+}
+
+/** The command named at the start of a next_step line, without the slash. */
+function commandOf(line) {
+  const m = typeof line === 'string' && line.trim().match(/^\/(add-[a-z-]+)\b/);
+  return m ? m[1] : null;
+}
+
+/**
+ * Decide what the benchmark sends next, after one call returned.
+ * @param {object} p
+ * @param {string} p.flow
+ * @param {number} p.stageIndex  index in flowCommands(flow) of the command this call ran
+ * @param {object|null} p.result structured_output of the call
+ * @param {number} p.answers     answers already sent in this command's session
+ * @param {number} p.maxAnswers
+ * @returns {{kind: 'answer', prompt: string} | {kind: 'command', prompt: string, stageIndex: number} | {kind: 'end', outcome: string}}
+ */
+function nextAction({ flow, stageIndex, result, answers, maxAnswers }) {
+  const commands = flowCommands(flow);
+  if (!result || typeof result.status !== 'string') return { kind: 'end', outcome: 'no-result' };
+  const last = stageIndex === commands.length - 1;
+
+  if (result.status === 'needs-approval') {
+    const question = `${result.reason || ''}\n${result.next_step || ''}`;
+    if (last && PUBLISH_QUESTION.test(question)) return { kind: 'end', outcome: 'reached-publish' };
+    if (answers >= maxAnswers) return { kind: 'end', outcome: 'too-many-questions' };
+    return { kind: 'answer', prompt: 'recommended' };
+  }
+  if (result.status !== 'done') return { kind: 'end', outcome: result.status };
+  if (last) return { kind: 'end', outcome: 'done' };
+
+  const expected = commands[stageIndex + 1];
+  const named = commandOf(result.next_step);
+  if (named && NEVER.has(named)) return { kind: 'end', outcome: 'done' };
+  if (named === expected) return { kind: 'command', prompt: result.next_step.trim().split('\n')[0], stageIndex: stageIndex + 1 };
+  const id = findWorkId(result.next_step, result.branch, result.reason);
+  if (!id) return { kind: 'end', outcome: 'no-work-id' };
+  return { kind: 'command', prompt: `/${expected} ${id}`, stageIndex: stageIndex + 1 };
+}
+
+function num(v) {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+/** The numbers one call reports. A provider that does not report a field gets null for it. */
+function envelopeMetrics(provider, envelope) {
+  const p = PROVIDERS[provider];
+  const usage = (envelope && envelope.usage) || {};
+  return {
+    session: (envelope && envelope[p.sessionField]) || null,
+    cost_usd: num(envelope && envelope.total_cost_usd),
+    turns: num(envelope && envelope.num_turns),
+    duration_ms: num(envelope && envelope.duration_ms),
+    input_tokens: num(usage.input_tokens),
+    cache_read_tokens: num(usage.cache_read_input_tokens),
+    cache_write_tokens: num(usage.cache_creation_input_tokens),
+    output_tokens: num(usage.output_tokens),
+    result: (envelope && envelope.structured_output) || null,
+  };
+}
+
+function sumField(steps, key) {
+  const values = steps.map((s) => s[key]).filter((v) => v !== null && v !== undefined);
+  return values.length ? values.reduce((a, b) => a + b, 0) : null;
+}
+
+/**
+ * Claude Code reports total_cost_usd per call, and a resumed call reports the session's running
+ * total. Count each session once, by its last call.
+ */
+function totals(steps) {
+  const lastBySession = new Map();
+  for (const s of steps) lastBySession.set(s.session || `anon-${lastBySession.size}`, s);
+  const perSession = [...lastBySession.values()];
+  return {
+    calls: steps.length,
+    sessions: perSession.length,
+    cost_usd: sumField(perSession, 'cost_usd'),
+    turns: sumField(steps, 'turns'),
+    duration_ms: sumField(steps, 'duration_ms'),
+    input_tokens: sumField(steps, 'input_tokens'),
+    cache_read_tokens: sumField(steps, 'cache_read_tokens'),
+    output_tokens: sumField(steps, 'output_tokens'),
+  };
+}
+
+/** Pass and fail counts from node --test output (TAP summary lines). */
+function tapSummary(output) {
+  const pick = (key) => {
+    const m = String(output).match(new RegExp(`^# ${key} (\\d+)$`, 'm'));
+    return m ? Number(m[1]) : null;
+  };
+  return { pass: pick('pass'), fail: pick('fail') };
+}
+
+/**
+ * Arguments for one headless call.
+ * @param {object} o
+ * @param {'claude'|'antigrav'} o.provider
+ * @param {string} o.prompt
+ * @param {string|null} o.session   resume this session (answers only)
+ * @param {string} o.schemaText     result.schema.json contents (Claude takes the text)
+ * @param {string} o.schemaPath     its path (Antigravity takes the path)
+ * @param {string|null} o.model
+ * @param {number} o.maxTurns
+ * @param {number|null} o.maxBudgetUsd
+ */
+function providerArgs({ provider, prompt, session, schemaText, schemaPath, model, maxTurns, maxBudgetUsd }) {
+  if (provider === 'claude') {
+    const args = ['-p', prompt, '--output-format', 'json', '--json-schema', schemaText, '--max-turns', String(maxTurns),
+      '--permission-mode', 'acceptEdits',
+      '--allowedTools', 'Read', 'Glob', 'Grep', 'Edit', 'Write', 'Agent', 'Bash(node:*)', 'Bash(npm:*)', 'Bash(git:*)'];
+    if (maxBudgetUsd !== null && maxBudgetUsd !== undefined) args.push('--max-budget-usd', String(maxBudgetUsd));
+    if (model) args.push('--model', model);
+    if (session) args.push('--resume', session);
+    return args;
+  }
+  if (provider === 'antigrav') {
+    const args = ['-p', prompt, '--output-format', 'json', '--json-schema', schemaPath, '--mode', 'accept-edits'];
+    if (model) args.push('--model', model);
+    if (session) args.push('--conversation', session);
+    return args;
+  }
+  throw new Error(`Unknown provider "${provider}". Use claude or antigrav.`);
+}
+
+/** The most calls one flow can make: one per command plus every allowed answer. */
+function maxCalls(flow, maxAnswers) {
+  return flowCommands(flow).length * (1 + maxAnswers);
+}
+
+module.exports = {
+  FLOWS,
+  NEVER,
+  PROVIDERS,
+  parseReleasePackaging,
+  flowCommands,
+  firstPrompt,
+  findWorkId,
+  commandOf,
+  nextAction,
+  envelopeMetrics,
+  totals,
+  tapSummary,
+  providerArgs,
+  maxCalls,
+};
