@@ -102,7 +102,10 @@ Every session starts from a short brief, and the brief carries:
    build track) and its absolute prohibitions.
 3. The setup steps from 3.3.
 4. The stakeholder's message that asked for this work, quoted, when the step opens a branch or a PR.
-5. The ending: the session finishes with one JSON block holding the fields of
+5. The docs: with `agent-mode` on, `/add-new`, `/add-plan` and `/add-build` push `codeadd-docs` at
+   their close and report `DOCS_PUSH=`. The next command runs in a fresh clone, so a line other than
+   `pushed` means the next session will not find the documents: the session says so in `reason`.
+6. The ending: the session finishes with one JSON block holding the fields of
    `.codeadd/agent-mode/result.schema.json` (`status`, `stage`, `branch`, `commits`, `tests`, `pr`,
    `ci`, `next_step`, `needs_approval`, `reason`).
 
@@ -126,7 +129,7 @@ session leaves in GitHub and Notion (section 6).
 | 2. Discovery | PM | Claude Code session | read-only, `codeadd-pm` | Backlog |
 | 3. Shape the idea | PM | Claude Code session | `/add-brainstorm`, delivery `manual` | Backlog, card refined |
 | 4. Stakeholder review | Stakeholder | PM channel | reads the card | |
-| 5. Create the feature | PM | Claude Code session | `/add-new`, then `node .codeadd/scripts/docs-branch.cjs push` | To do |
+| 5. Create the feature | PM | Claude Code session | `/add-new`, which pushes `codeadd-docs` at its close | To do |
 | 6. Handoff | Stakeholder | Tech Lead channel | "take `<id>-<slug>`" | |
 | 7. Plan | Tech Lead | Claude Code session | `/add-plan <id>` | In progress |
 | 8. Build | Tech Lead | Claude Code session | `/add-build <id>`, opens the PR | In progress, PR linked |
