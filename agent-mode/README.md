@@ -93,6 +93,10 @@ finished, `stopped` ended on purpose at a gate, `failed` hit an error nobody pla
 
 `/add-done` runs `git push` and `gh pr merge`, so a destructive-command hook used in autonomous runs must allow them for that step.
 
+On Claude Code, `/add-done` and `/add-pull-request` carry `disable-model-invocation: true`: Claude Code runs
+them only when the prompt itself names the command, never on the model's own initiative. A bot or a brief
+starts them by naming them (`claude -p "/add-done 0001F"`), not by describing the step.
+
 The guide does not list the stops of each command. They change with the commands. Read `reason`.
 
 ## 4. The main flows

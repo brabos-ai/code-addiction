@@ -6,6 +6,13 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+### Fixed
+- **Agent mode publishes the docs branch at every close:** with the `agent-mode` feature on, a run that committed to `codeadd-docs` and did not push it runs `docs-branch.cjs push` before its closing and reports the `DOCS_PUSH=` line (`add--agent-interaction`, Closing). Before, only `/add-done` pushed, so a fresh clone (a Claude Code session in the cloud, as in the Claude Duet guide) running `/add-build` did not find the `plan.md` that `/add-plan` committed. A push that does not land is not a stop; on a `done` run it becomes the result's `reason`. The code branch keeps its own publish stop.
+
+### Changed
+- **`/add-done` and `/add-pull-request` run only when the user names them on Claude Code:** their built Claude commands carry `disable-model-invocation: true`, so Claude Code no longer invokes them on the model's own initiative. Typing the command, or a headless prompt that names it, works as before. Other providers are unchanged. Declared with `userOnly` on the command and `userOnlyCommands` on the provider in `framwork/provider-map.json`.
+- The agent-mode hub, the Claude Duet guide and `codeadd-pm` now say the docs push happens at the close, and keep the manual `docs-branch.cjs push` only for a run whose `DOCS_PUSH=` line is not `pushed`.
+
 ## [1.13.0] - 2026-12-18
 
 ### Added

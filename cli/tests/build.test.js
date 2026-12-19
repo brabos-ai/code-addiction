@@ -114,6 +114,16 @@ describe('METADATA', () => {
       const result = METADATA.mdFrontmatter({ name: 'add', description: 'Gateway', skillFormat: true });
       expect(result).toBe('---\nname: add\ndescription: Gateway\n---\n\n');
     });
+
+    it('adds disable-model-invocation to a user-only command', () => {
+      const result = METADATA.mdFrontmatter({ name: 'add-done', description: 'Merge', skillFormat: false, userOnly: true });
+      expect(result).toBe('---\ndescription: Merge\ndisable-model-invocation: true\n---\n\n');
+    });
+
+    it('never adds disable-model-invocation to a skill-format command', () => {
+      const result = METADATA.mdFrontmatter({ name: 'add-done', description: 'Merge', skillFormat: true, userOnly: true });
+      expect(result).toBe('---\nname: add-done\ndescription: Merge\n---\n\n');
+    });
   });
 });
 
@@ -248,6 +258,28 @@ describe('provider-map.json capabilities', () => {
     expect(a.links).toContain('https://antigravity.google/docs/customization-discovery/');
     expect(a.links).toContain('https://antigravity.google/docs/subagents/');
     expect(a.links).not.toContain('https://antigravity.google/docs/rules-workflows');
+  });
+
+  it('only claude declares userOnlyCommands, and only the merge and push commands are userOnly', () => {
+    for (const [key, p] of Object.entries(map.providers)) {
+      expect(p.capabilities.userOnlyCommands === true, `provider ${key}`).toBe(key === 'claude');
+    }
+    const userOnly = Object.entries(map.commands).filter(([, c]) => c.userOnly === true).map(([n]) => n).sort();
+    expect(userOnly).toEqual(['add-done', 'add-pull-request']);
+  });
+
+  it('the built claude add-done and add-pull-request keep their invocation for the user', () => {
+    const root = path.resolve(import.meta.dirname, '..', '..', 'framwork');
+    const claudeDone = path.join(root, '.claude', 'commands', 'add-done.md');
+    if (!fs.existsSync(claudeDone)) return; // product build not run in this checkout
+    for (const name of ['add-done', 'add-pull-request']) {
+      const head = fs.readFileSync(path.join(root, '.claude', 'commands', `${name}.md`), 'utf8').split('\n---\n')[0];
+      expect(head, name).toContain('disable-model-invocation: true');
+    }
+    const plan = fs.readFileSync(path.join(root, '.claude', 'commands', 'add-plan.md'), 'utf8').split('\n---\n')[0];
+    expect(plan).not.toContain('disable-model-invocation');
+    const cursorDone = fs.readFileSync(path.join(root, '.cursor', 'commands', 'add-done.md'), 'utf8').split('\n---\n')[0];
+    expect(cursorDone).not.toContain('disable-model-invocation');
   });
 
   it('codex agents are emitted outside its shared skills root', () => {
