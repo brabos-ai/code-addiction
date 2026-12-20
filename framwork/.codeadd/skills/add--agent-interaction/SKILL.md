@@ -159,5 +159,5 @@ NEVER:
 - Offer a continuation, or end a run with a yes/no question
 - Ask a question the step does not need answered to move on
 - Offer an alternative, exception or workaround at an error stop
-- Report `done` while a gate the command names was skipped or did not pass: run it, or report `stopped` and name the gate in `reason`
+- Close the run as finished while a gate the command names was skipped or did not pass: run it, or end at an error stop that names the gate
 - Put a shell variable, a `$(...)`, or commands chained with `&&`, `;` or `|` in one shell call: write the values out and run one command per call, because no one is there to approve a command the engine's safety check holds back

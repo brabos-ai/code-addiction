@@ -23,7 +23,7 @@ test('a single-area (DIRECT) build still dispatches the area validator', () => {
 test('agent mode never reports done over a skipped gate and never chains shell commands', () => {
   const never = read('skills/add--agent-interaction/SKILL.md').split('NEVER:')[1];
   assert.ok(never, 'the NEVER list exists');
-  assert.match(never, /Report `done` while a gate the command names was skipped or did not pass/);
+  assert.match(never, /Close the run as finished while a gate the command names was skipped or did not pass/);
   assert.match(never, /shell variable, a `\$\(\.\.\.\)`, or commands chained with `&&`, `;` or `\|`/);
 });
 
@@ -32,8 +32,7 @@ test('a background agent is waited for inside the turn, with the engine\'s own w
   assert.match(rules.replace(/\s+/g, ' '), /blocking wait or output read/);
 });
 
-test('the Final review verdict is written bare and the script adds the review number', () => {
+test('the script checks the Final review number, and fills it in when it is left out', () => {
   const discipline = read('skills/add--review-discipline/SKILL.md');
-  assert.match(discipline, /Write it bare: `build-ledger\.cjs` appends ` \(after review-NNN\)`/);
-  assert.doesNotMatch(discipline, /^ {3}Final review: passed \(after review-NNN\)$/m);
+  assert.match(discipline.replace(/\s+/g, ' '), /`build-ledger\.cjs` refuses any other number, and fills it in when the verdict is written without it/);
 });

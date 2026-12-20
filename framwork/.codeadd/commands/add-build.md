@@ -1160,7 +1160,7 @@ it — **LOAD `{{skill:add--review-discipline/SKILL.md}}`** and follow **The Bui
 `Final review head:` line after it. On the epic's last subfeature, run the **DELTA pass** below first; its findings join this review.
 
 **After a CORRECTION run, dispatch nothing new — unless the scope check below fails.** STEP add-build.re-review's re-review is this run's review: write
-the verdict from it as `Final review: <verdict>` (`build-ledger.cjs` adds the review number), plus its `Final review head:` line — all `ADDRESSED` → `passed`, open non-blockers → `ruled N`, an open blocker →
+the verdict from it in the `Final review: <verdict> (after review-NNN)` grammar (`build-ledger.cjs` refuses any other), plus its `Final review head:` line — all `ADDRESSED` → `passed`, open non-blockers → `ruled N`, an open blocker →
 `blocked N` with its `Blocker suggestion:` lines. Without the line, the review STEP add-build.correct answered stays
 the newest verdict and `/add-done` blocks on it.
 
@@ -1174,7 +1174,7 @@ scope → the re-review verdict, as above.
 
 **No `@fix-agent` round ran** — every row was deferred or fixed by the formatter: dispatch no reviewer. The "no round was
 re-reviewed" exception does NOT apply, because the formatter batch and the deferrals are not rounds. Write
-`Final review: passed` and its `Final review head:` line. Such a run holds no `blocker` or
+`Final review: passed (after review-NNN)` and its `Final review head:` line. Such a run holds no `blocker` or
 `major` row by construction, since those are always dispatched.
 
 **Exception — run the normal review above instead when the scope check failed, when the

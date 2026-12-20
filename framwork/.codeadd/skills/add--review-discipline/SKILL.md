@@ -169,7 +169,7 @@ writes is the one `converge-gates.cjs` reads when no newer review exists.
    ```
 
    Exit 2 means an empty range: nothing was built, so there is nothing to review. Record
-   `Final review: passed` and its `Final review head: <sha>` line, and stop here.
+   `Final review: passed (after review-NNN)` and its `Final review head: <sha>` line, and stop here.
 2. **DISPATCH AGENT: `@reviewer-agent`** [read-only] with `MODE: feature`, the package path and the
    unit's `about.md` / `plan.md` paths. **In the same parallel batch**, and only when the package
    touches a sensitive area — authentication, payment, file upload, input handling or validation,
@@ -186,13 +186,13 @@ writes is the one `converge-gates.cjs` reads when no newer review exists.
 6. **Write the verdict**, through `build-ledger.cjs`, exactly one of:
 
    ```
-   Final review: passed
-   Final review: ruled N
-   Final review: blocked N
+   Final review: passed (after review-NNN)
+   Final review: ruled N (after review-NNN)
+   Final review: blocked N (after review-NNN)
    ```
 
-   Write it bare: `build-ledger.cjs` appends ` (after review-NNN)`, the highest `review-NNN.md` at the
-   feature root (`000` when there is none), and refuses any other number. **Right after the verdict, write the commit it covers on its own line**, through the same script:
+   `NNN` is the highest `review-NNN.md` at the feature root, `000` when there is none. `build-ledger.cjs`
+   refuses any other number, and fills it in when the verdict is written without it. **Right after the verdict, write the commit it covers on its own line**, through the same script:
 
    ```
    Final review head: <sha>
