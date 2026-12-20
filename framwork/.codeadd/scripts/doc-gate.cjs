@@ -24,10 +24,11 @@
 //                part_of or links_to, and the id is the `id:` of a document
 //                under DOCS_ROOT (default: the `.codeadd/docs` folder that holds
 //                the document). An unresolved id is a FAIL, as the gate says.
-// Dependencies: node:fs, node:path.
+// Dependencies: node:fs, node:path, docs-root.cjs.
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { DOCS_ROOT } = require('./docs-root.cjs');
 
 const BRANCH = /^[a-z]+\/[0-9]{4}[A-Z]-[a-z0-9-]+$/;
 const RELATION = /^- (caused_by|depends_on|part_of|links_to) \[\[([^\]\s]+)\]\](?: — .+)?$/;
@@ -65,7 +66,7 @@ function relationLines(text) {
 function findDocsRoot(docFile) {
   let dir = path.dirname(path.resolve(docFile));
   for (;;) {
-    if (path.basename(dir) === 'docs' && path.basename(path.dirname(dir)) === '.codeadd') return dir;
+    if (`${path.basename(path.dirname(dir))}/${path.basename(dir)}` === DOCS_ROOT) return dir;
     const up = path.dirname(dir);
     if (up === dir) return null;
     dir = up;
