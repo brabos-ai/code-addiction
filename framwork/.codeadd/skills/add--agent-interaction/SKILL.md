@@ -134,6 +134,11 @@ Close in this order, and nothing after it:
 one is forbidden: in this mode the end of a turn IS the end of the run, and whatever is still pending
 is lost.
 
+**Before the closing, look back at every validation gate and every `DISPATCH AGENT` step the run passed
+through.** One that was skipped, or done inline while the engine can dispatch, runs now. If it cannot
+run, the closing is an error stop that names it, never a finished run. Saying it was skipped is not
+running it.
+
 On an `automatic` delivery the command follows the next command in the same session, as
 `{{skill:add--delivery-mode/SKILL.md}}` says; this order is for a closing that ends the call.
 
@@ -159,5 +164,4 @@ NEVER:
 - Offer a continuation, or end a run with a yes/no question
 - Ask a question the step does not need answered to move on
 - Offer an alternative, exception or workaround at an error stop
-- Close the run as finished while a gate the command names was skipped or did not pass: run it, or end at an error stop that names the gate
 - Put a shell variable, a `$(...)`, or commands chained with `&&`, `;` or `|` in one shell call: write the values out and run one command per call, because no one is there to approve a command the engine's safety check holds back

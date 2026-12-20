@@ -21,9 +21,13 @@ test('a single-area (DIRECT) build still dispatches the area validator', () => {
 });
 
 test('agent mode never reports done over a skipped gate and never chains shell commands', () => {
-  const never = read('skills/add--agent-interaction/SKILL.md').split('NEVER:')[1];
+  const text = read('skills/add--agent-interaction/SKILL.md');
+  const closing = text.split('## Closing')[1].split('\n## ')[0].replace(/\s+/g, ' ');
+  assert.match(closing, /every validation gate and every `DISPATCH AGENT` step the run passed through/);
+  assert.match(closing, /done inline while the engine can dispatch, runs now/);
+  assert.match(closing, /the closing is an error stop that names it, never a finished run/);
+  const never = text.split('NEVER:')[1];
   assert.ok(never, 'the NEVER list exists');
-  assert.match(never, /Close the run as finished while a gate the command names was skipped or did not pass/);
   assert.match(never, /shell variable, a `\$\(\.\.\.\)`, or commands chained with `&&`, `;` or `\|`/);
 });
 
