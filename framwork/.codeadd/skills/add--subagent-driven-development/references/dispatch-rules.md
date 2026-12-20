@@ -16,7 +16,8 @@ IF DISPATCHING A SUBAGENT OR LONG SHELL COMMAND (GATE, BUILD, TEST):
 
 IF A DISPATCH LAUNCHES IN BACKGROUND / ASYNC, OR WORK IS PENDING:
   ⛔ DO NOT: End the turn to wait, or write the closing or the result meanwhile
-  ✅ DO: Keep working inside the same turn until its result arrives, then continue
+  ✅ DO: Keep working inside the same turn until its result arrives, waiting with the engine's own blocking
+         wait or output read for that agent or command (or polling its output file), then continue
 
 IF A BACKGROUND RESULT ARRIVES AFTER THE TURN WAS INTERRUPTED OR A RESULT WAS ALREADY EMITTED:
   ⛔ DO NOT: Stop or re-emit "stopped" — it is not the end of the run
