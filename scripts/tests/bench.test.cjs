@@ -112,3 +112,32 @@ test('--dry-run prints the plan and the spend ceiling and runs nothing', () => {
   const bad = spawnSync(process.execPath, [benchScript, '--flow', 'nope'], { cwd: root, encoding: 'utf8' });
   assert.equal(bad.status, 2);
 });
+
+test('a refused call and a failed Bash call are both visible after a run', () => {
+  const m = lib.envelopeMetrics('claude', { session_id: 's', permission_denials: [{ tool_name: 'Bash', tool_input: { command: 'node .codeadd/scripts/build-ledger.cjs "$L" "Preflight: x"' } }] });
+  assert.deepEqual(m.denied, ['Bash: node .codeadd/scripts/build-ledger.cjs "$L" "Preflight: x"']);
+  assert.deepEqual(lib.envelopeMetrics('claude', { session_id: 's' }).denied, []);
+
+  const entries = [
+    { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'node a.cjs' } }] } },
+    { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', is_error: true, content: [{ type: 'text', text: 'Usage: a.cjs\n  LINE' }] }] } },
+    { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't2', name: 'Read', input: { file_path: '/x' } }, { type: 'tool_use', id: 't3', name: 'Bash', input: { command: 'git status' } }] } },
+    { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't3', content: 'clean' }] } },
+    { type: 'assistant', message: { content: [{ type: 'text', text: 'Stopping: the ledger write failed.' }] } },
+  ];
+  assert.deepEqual(lib.bashTrail(entries), [
+    { command: 'node a.cjs', error: true, output: 'Usage: a.cjs LINE' },
+    { command: 'git status', error: false, output: 'clean' },
+  ]);
+  assert.equal(lib.lastAssistantText(entries), 'Stopping: the ledger write failed.');
+});
+
+test('transcript.cjs refuses a missing session id and reports a session it cannot find', () => {
+  const script = path.join(root, 'scripts', 'bench', 'transcript.cjs');
+  assert.equal(spawnSync(process.execPath, [script], { encoding: 'utf8' }).status, 2);
+  const home = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'bench-home-'));
+  const r = spawnSync(process.execPath, [script, 'nope'], { encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home } });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /No transcript for session nope/);
+});
+

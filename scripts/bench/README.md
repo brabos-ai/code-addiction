@@ -54,6 +54,20 @@ A new fixture is a folder with `project/`, `acceptance/` and `tasks.json`. The a
 the project from `BENCH_PROJECT_DIR`; keep at least one check that passes on the unchanged project, so
 a run that breaks existing behaviour shows.
 
+## When a run stops
+
+A run that ends `stopped` or `failed` prints the command's own reason, any call the provider refused
+for lack of permission, and the session to look at. The result line keeps the same `reason`,
+`next_step` and `denied` per step. To see what happened call by call (Claude Code only):
+
+```bash
+node scripts/bench/transcript.cjs <session-id> --failed       # only the Bash calls that failed
+node scripts/bench/transcript.cjs <session-id> --subagents    # every Bash call, subagents too
+```
+
+It reads `~/.claude/projects` on the machine that ran the benchmark and prints the commands, whether
+each failed, the start of its output and the model's last words.
+
 ## What each result line holds
 
 `candidate` (sha, dirty, version), `provider`, `model`, `fixture`, `task`, `flow`, `run`, `outcome`

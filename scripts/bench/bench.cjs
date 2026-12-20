@@ -246,7 +246,10 @@ function driveFlow(project, opts, task) {
     steps.push({
       stage: lib.flowCommands(opts.flow)[stageIndex], prompt: prompt.slice(0, 200), exit: r.status,
       wall_ms: Date.now() - started, stderr_denials: deniedLines, ...m,
-      status: m.result && m.result.status, result: undefined,
+      status: m.result && m.result.status,
+      reason: m.result && m.result.reason ? String(m.result.reason).slice(0, 500) : null,
+      next_step: m.result && m.result.next_step ? String(m.result.next_step).slice(0, 300) : null,
+      result: undefined,
     });
     const action = envelope ? lib.nextAction({ flow: opts.flow, stageIndex, result: m.result, answers, maxAnswers: opts['max-answers'] })
       : { kind: 'end', outcome: r.signal ? 'timeout' : 'no-envelope' };
@@ -330,6 +333,12 @@ function main(argv) {
       const t = record.totals;
       console.log(`RUN ${i}: outcome=${outcome} acceptance=${record.acceptance.pass}/${(record.acceptance.pass || 0) + (record.acceptance.fail || 0)} ` +
         `cost_usd=${t.cost_usd} turns=${t.turns} input_tokens=${t.input_tokens}${opts.keep ? ` project=${project}` : ''}`);
+      const last = steps[steps.length - 1];
+      if (last && outcome !== 'reached-publish') {
+        if (last.reason) console.log(`  ${last.stage} ${last.status}: ${last.reason}`);
+        if (last.session) console.log(`  why, call by call: node scripts/bench/transcript.cjs ${last.session}`);
+      }
+      for (const s of steps) for (const d of s.denied || []) console.log(`  denied in ${s.stage}: ${d}`);
     }
   } catch (err) {
     console.error(`BENCH_SETUP_FAILED ${err.message}`);

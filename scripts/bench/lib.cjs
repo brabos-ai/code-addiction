@@ -111,7 +111,60 @@ function envelopeMetrics(provider, envelope) {
     cache_write_tokens: num(usage.cache_creation_input_tokens),
     output_tokens: num(usage.output_tokens),
     result: (envelope && envelope.structured_output) || null,
+    denied: deniedCalls(envelope),
   };
+}
+
+const clip = (v, n) => {
+  const t = String(v === undefined || v === null ? '' : v).replace(/\s+/g, ' ').trim();
+  return t.length > n ? `${t.slice(0, n)}...` : t;
+};
+
+/** The calls the provider refused for lack of permission (Claude Code's permission_denials), short. */
+function deniedCalls(envelope) {
+  const list = envelope && Array.isArray(envelope.permission_denials) ? envelope.permission_denials : [];
+  return list.map((d) => {
+    const input = (d && d.tool_input) || {};
+    return `${(d && d.tool_name) || '?'}: ${clip(input.command || input.file_path || JSON.stringify(input), 160)}`;
+  });
+}
+
+/**
+ * Every Bash call in a Claude Code transcript, in order, with whether it failed and the start of its
+ * output. `entries` are the transcript's parsed JSON lines.
+ */
+function bashTrail(entries) {
+  const calls = [];
+  const byId = new Map();
+  for (const entry of entries) {
+    const content = entry && entry.message && entry.message.content;
+    if (!Array.isArray(content)) continue;
+    for (const c of content) {
+      if (c && c.type === 'tool_use' && c.name === 'Bash') {
+        const call = { command: String((c.input && c.input.command) || ''), error: null, output: null };
+        calls.push(call);
+        byId.set(c.id, call);
+      } else if (c && c.type === 'tool_result' && byId.has(c.tool_use_id)) {
+        const call = byId.get(c.tool_use_id);
+        const text = Array.isArray(c.content) ? c.content.map((x) => (x && x.text) || '').join('\n') : c.content;
+        call.error = c.is_error === true;
+        call.output = clip(text, 400);
+      }
+    }
+  }
+  return calls;
+}
+
+/** The last text the assistant wrote in a transcript: why a run ended, in the model's words. */
+function lastAssistantText(entries) {
+  for (let i = entries.length - 1; i >= 0; i -= 1) {
+    const e = entries[i];
+    const content = e && e.type === 'assistant' && e.message && e.message.content;
+    if (!Array.isArray(content)) continue;
+    const text = content.filter((c) => c && c.type === 'text').map((c) => c.text).join('\n').trim();
+    if (text) return text;
+  }
+  return null;
 }
 
 function sumField(steps, key) {
@@ -199,6 +252,9 @@ module.exports = {
   commandOf,
   nextAction,
   envelopeMetrics,
+  deniedCalls,
+  bashTrail,
+  lastAssistantText,
   totals,
   tapSummary,
   providerArgs,
