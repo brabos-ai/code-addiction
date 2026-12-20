@@ -31,7 +31,8 @@ node scripts/bench/bench.cjs --provider antigrav --model gemini-4-hydrogen-high 
 The provider CLI must already be logged in: `claude`, or `agy` as
 `agent-mode/harnesses/antigravity.md` describes (Gemini models only under a Google subscription).
 Permissions are scoped (`acceptEdits` plus `node`, `npm` and `git` on Claude Code, `accept-edits` on
-Antigravity); the benchmark never bypasses permissions.
+Antigravity); the benchmark never bypasses permissions. Claude Code runs with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`, as
+`agent-mode/harnesses/claude-code.md` advises, so no subagent outlives the turn that answers.
 
 **Cost.** `--dry-run` prints the worst case: calls per run times `--max-budget-usd` (Claude Code
 only, a cap per call, default US$ 5). Start with `--runs 1`. Antigravity has no per-call cap.

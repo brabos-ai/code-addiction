@@ -141,3 +141,9 @@ test('transcript.cjs refuses a missing session id and reports a session it canno
   assert.match(r.stderr, /No transcript for session nope/);
 });
 
+test('Claude Code runs with background work turned off, so nothing outlives the turn', () => {
+  assert.equal(lib.PROVIDERS.claude.env.CLAUDE_CODE_DISABLE_BACKGROUND_TASKS, '1');
+  assert.deepEqual(lib.PROVIDERS.antigrav.env, {});
+  const harness = fs.readFileSync(path.join(root, 'agent-mode', 'harnesses', 'claude-code.md'), 'utf8');
+  assert.match(harness, /CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1/);
+});
