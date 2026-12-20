@@ -24,6 +24,9 @@
 //                part_of or links_to, and the id is the `id:` of a document
 //                under DOCS_ROOT (default: the `.codeadd/docs` folder that holds
 //                the document). An unresolved id is a FAIL, as the gate says.
+//                The single word `None` alone is the schema's "no relation"
+//                line and passes; a section with no line at all fails, because
+//                the schema writes `None` there.
 // Dependencies: node:fs, node:path, docs-root.cjs.
 
 const fs = require('node:fs');
@@ -49,7 +52,7 @@ function frontmatter(text) {
 function relationLines(text) {
   const lines = String(text).split(/\r?\n/);
   const start = lines.findIndex((l) => /^## Relations\s*$/.test(l));
-  if (start === -1) return [];
+  if (start === -1) return null;
   const out = [];
   let fence = false;
   for (let i = start + 1; i < lines.length; i += 1) {
@@ -121,13 +124,15 @@ function gate(docFile, schema, docsRootArg) {
   }
 
   const rels = relationLines(text);
-  if (rels.length) {
+  if (rels && rels.length === 0) fail('relations', 'the section is empty; write the relation lines, or the single word None');
+  else if (rels && rels.length === 1 && rels[0] === 'None') { /* no relation, asserted */ }
+  else if (rels) {
     const root = docsRootArg || findDocsRoot(docFile);
     const ids = root ? knownIds(root) : null;
     if (!root) warn('relations', 'no .codeadd/docs folder above the document, ids not resolved');
     for (const line of rels) {
       const m = RELATION.exec(line);
-      if (!m) fail('relations', `malformed line: ${line}`);
+      if (!m) fail('relations', line === 'None' ? 'None is the whole section or no line of it' : `malformed line: ${line}`);
       else if (ids && !ids.has(m[2])) fail('relations', `[[${m[2]}]] is the id of no document`);
     }
   }

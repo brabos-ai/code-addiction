@@ -64,3 +64,29 @@ test('usage: missing arguments or file exit 2', () => {
   assert.equal(spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' }).status, 2);
   assert.equal(spawnSync(process.execPath, [SCRIPT, '/nope.md', 'feature'], { encoding: 'utf8' }).status, 2);
 });
+
+test('the single word None passes; an empty section and None beside relations fail', () => {
+  const none = repo({ [DIR]: FEATURE('', '\n## Relations\n\nNone\n\n## Observations\n- none\n') });
+  const ok = run(none, DIR, 'feature');
+  assert.equal(ok.status, 0, ok.stdout);
+  assert.match(ok.stdout, /^GATE=pass$/m);
+
+  const empty = repo({ [DIR]: FEATURE('', '\n## Relations\n\n## Observations\n- none\n') });
+  const e = run(empty, DIR, 'feature');
+  assert.equal(e.status, 1);
+  assert.match(e.stdout, /FAIL: relations — the section is empty/);
+
+  const mixed = repo({
+    [DIR]: FEATURE('', '\n## Relations\nNone\n- depends_on [[0002F]]\n'),
+    '.codeadd/docs/features/0002F-store/about.md': '---\nid: 0002F\ntype: feature\n---\n',
+  });
+  const m = run(mixed, DIR, 'feature');
+  assert.equal(m.status, 1);
+  assert.match(m.stdout, /FAIL: relations — None is the whole section or no line of it/);
+});
+
+test('a document with no Relations section is not judged by this check', () => {
+  const root = repo({ [DIR]: FEATURE() });
+  const r = run(root, DIR, 'feature');
+  assert.equal(r.status, 0, r.stdout);
+});

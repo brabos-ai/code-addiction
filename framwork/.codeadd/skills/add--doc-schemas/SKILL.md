@@ -375,9 +375,9 @@ Run these checks against the doc you just wrote. DO NOT skip. DO NOT mark the co
 
 6. **Doc refs resolve.** For every `{{doc:<ID>}}` in the doc, run reverse grep: `rg "^id: <ID>$" .codeadd/docs/`. Each ref MUST return ≥1 hit. Unresolved refs = WARNING (not error); print them in the command output for the user to fix.
 
-7. **`## Relations` lines are well-formed, and every target resolves.** For each line under `## Relations`, confirm it matches `- <type> [[<id>]]` with an optional ` — <why>` tail, that `<type>` is one of `caused_by`, `depends_on`, `part_of`, `links_to`, and that `<id>` resolves with the same reverse grep as check 6. Any of the three failing = **FAIL**, not a warning: STOP, fix the line, re-run this gate.
+7. **`## Relations` lines are well-formed, and every target resolves.** For each line under `## Relations`, confirm it matches `- <type> [[<id>]]` with an optional ` — <why>` tail, that `<type>` is one of `caused_by`, `depends_on`, `part_of`, `links_to`, and that `<id>` resolves with the same reverse grep as check 6. `None` alone passes; an empty section fails. Any failing = **FAIL**, not a warning: STOP, fix the line, re-run this gate.
 
-   It is stricter than check 6 because a `## Relations` line is a graph edge other commands query: a stale one reads as a real hit.
+   It is stricter than check 6: a `## Relations` line is a graph edge; a stale one reads as a real hit.
 
 8. **Hard bans absent.** Confirm none of the schema's "Hard bans" items are present (emojis in headers, ASCII art where forbidden, aspirational language, abstractive paraphrase, forbidden content types).
 
