@@ -360,16 +360,15 @@ Fallback for anything not covered: plan.md > design.md + about.md > about.md + d
 <!-- /plugin:gitnexus:graph-build -->
 <!-- /slot:gitnexus.graph-build -->
 
-The three blocks below run **once, before the first subagent of this run is dispatched**. None is optional,
-and none is satisfied by asserting it happened.
+These three blocks run **once before the first subagent dispatch**; none is optional or satisfied by assertion.
 
-**Before any dispatch in this command:** read `{{skill:add--subagent-driven-development/references/dispatch-rules.md}}` — a fresh dispatch leaves the engine's resume and session fields empty; only an id an earlier dispatch returned is ever passed.
+**Before any dispatch in this command:** read `{{skill:add--subagent-driven-development/references/dispatch-rules.md}}` — agents run in the foreground and no turn ends with work pending; a background result that arrives later means continue, not stop; fresh dispatches leave resume/session fields empty (pass only an id an earlier dispatch returned).
 
 #### STEP add-build.pre-flight-scan Pre-Flight Scan (BEFORE Task 1) [HARD GATE]
 
 Read `TASKS_FILE` **once** and write a table to the ledger. Tasks carry six sub-bullets — Service, Files,
 Deps, Consumes, Produces, Verify (`{{skill:add--tasks-checklist/SKILL.md}}`) — and `Consumes` / `Produces`
-are what make the scan possible: they are the exact signatures each task calls and each task provides.
+enable the scan: they are the exact signatures each task calls and each task provides.
 
 Two kinds of row, **both required**:
 
@@ -401,8 +400,7 @@ proceed. Silence is not the same as a recorded skip.
 
 #### STEP add-build.handoff-by-path Handoff by Path — what a dispatch carries
 
-The coordinator hands each agent **paths, not pasted content**. A pasted brief and an inline report stay
-resident in context and are re-read on every turn for the rest of the session.
+Hand each agent **paths, not pasted content** — pasted briefs and inline reports stay in context for the whole session.
 
 **Before each dispatch, in this order:**
 
