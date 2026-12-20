@@ -37,6 +37,7 @@
 - command: /add-review
 - command: /add-wiki
 - script: docs-branch.cjs
+- script: interface-check.cjs
 - script: status.cjs
 -->
 
@@ -256,6 +257,8 @@ Present questions with options and a RECOMMENDED default. Format: `### 1. [Quest
 - Backend-only feature → Database + Backend Specialist only
 - Full-stack feature → All three
 - Simple UI change → Frontend Specialist only
+
+**One specialist selected:** write its `plan-[area].md` yourself, from its prompt below. The test spec, `@architecture-agent`, the plan review and the readback still run as written.
 
 **Persist the selection (MANDATORY):** the selection is not just informational — later steps branch on it. State these variables explicitly in this step's output, one line each, and carry them forward in context:
 
@@ -780,13 +783,16 @@ Execute validation gate from `{{skill:add--doc-schemas/SKILL.md}}` for schema `f
 
 ⛔ This is a **string comparison, not a judgement**. Do NOT decide whether two signatures "mean the same thing" — compare the characters.
 
-1. Read `${PLAN_DIR}/tasks.md`. From `## Execution`, extract for each task `TNN`: every `Produces` value and every `Consumes` value. Strip only the surrounding backticks and the trailing `(TNN)` producer reference on a `Consumes`. A value of `-` is skipped.
-2. For each `Consumes` value on task `TNN`, find a task `TMM` with **`MM` < `NN`** whose `Produces` contains that **exact same string, character for character**.
-3. **PASS** when every `Consumes` has such a match, and the producer ID cited in the `Consumes` parentheses is that same `TMM`.
-4. **FAIL** on any miss. ⛔ STOP and print **both strings verbatim**, so the difference is visible:
+Run it with the script, never by reading:
+
+```bash
+node .codeadd/scripts/interface-check.cjs "${PLAN_DIR}/tasks.md"
+```
+
+`interface-check.cjs` checks that every `Consumes` signature on task `TNN` equals, character for character, a `Produces` signature of the earlier task `TMM` it names in parentheses. `INTERFACE=pass` (exit 0) is PASS. `INTERFACE=fail` (exit 1) prints each miss with both strings verbatim:
 
 ```
-INTERFACE MISMATCH — T04 Consumes has no matching Produces on an earlier task
+INTERFACE MISMATCH — T04 Consumes has no matching Produces on T02
   Consumes (T04): <the exact consumed string>
   Nearest Produces (T02): <the exact produced string, or "none">
 ```
