@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withChapters } from './helpers/with-chapters.js';
 
 /**
  * Plan 2026-09-19T122048 — optional review, build final review.
@@ -15,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const CODEADD = path.join(ROOT, 'framwork', '.codeadd');
-const read = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+const read = (p) => withChapters(fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n'));
 const cmd = (name) => path.join(CODEADD, 'commands', `${name}.md`);
 const skill = (name) => path.join(CODEADD, 'skills', name, 'SKILL.md');
 

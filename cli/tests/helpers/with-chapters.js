@@ -23,9 +23,10 @@ export function withChapters(text) {
   const seen = new Set();
   for (const m of [...text.matchAll(POINTER)]) {
     const name = m[1];
-    if (seen.has(name)) continue;
+    const line = text.slice(text.lastIndexOf('\n', m.index) + 1, m.index);
+    if (seen.has(name) || /^- skill:/.test(line)) continue; // the uses: block declares, it does not point
     seen.add(name);
-    const at = out.indexOf(m[0]);
+    const at = out.indexOf(m[0], out.indexOf(text.slice(m.index - 40, m.index)));
     const end = out.indexOf('\n\n', at);
     const cut = end === -1 ? out.length : end;
     const chapter = fs.readFileSync(path.join(REFS, name), 'utf8').replace(/\n$/, '');

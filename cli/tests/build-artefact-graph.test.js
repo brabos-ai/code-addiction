@@ -982,7 +982,8 @@ describe('node inventory snapshot', () => {
       // reference 74 -> 55: the references/ files of those five skills went with them (0060B, F1).
       // reference 55 -> 48: the seven bundled library docs of add--ux-design went (0061B, F2).
       // reference 48 -> 45: add--backlog's two references and add--doc-schemas/references/backlog.md removed (0075B, F5).
-      reference: 45,
+      // reference 45 -> 49: the four /add-build chapters, add--subagent-driven-development/references/add-build-*.md.
+      reference: 49,
       // script 18 -> 17: feature-pr.sh deleted. It was a third PR flow whose
       // only declaring command, add-pull-request, forbade calling it; that
       // `uses:` declaration was the one thing keeping it off the orphan list.
