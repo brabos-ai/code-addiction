@@ -10,7 +10,8 @@ const path = require('node:path');
 
 const h = require('./helpers.cjs');
 
-const LEDGER = 'docs/features/0003F-signup/build-ledger.md';
+const { DOCS_ROOT, DOCS_LAYOUT } = require(path.join(h.SCRIPTS_DIR, 'docs-root.cjs'));
+const LEDGER = `${DOCS_ROOT}/${DOCS_LAYOUT.features}/0003F-signup/build-ledger.md`;
 const write = (repo, rel, body) => {
   fs.mkdirSync(path.dirname(path.join(repo, rel)), { recursive: true });
   fs.writeFileSync(path.join(repo, rel), body);
