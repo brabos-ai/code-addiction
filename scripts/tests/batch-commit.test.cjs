@@ -259,3 +259,19 @@ test('batch-commit#011 the outcome is the last thing on stdout, success or failu
     r.cleanup();
   }
 });
+
+test('batch-commit#012 a --partial stands alone, and a load-only command is no verify', () => {
+  const r = h.makeRepo();
+  try {
+    write(r.repo, 'src/a.js', 'module.exports = 1;\n');
+    const loadOnly = run(r.repo, ['--verify', 'node -e "require(\'./src/a.js\')"', '--partial', 'node -e "process.exit(1)"',
+      '--feature-id', 'F', '--task-id', 'T02', '--subject', 's', '--files', 'src/a.js']);
+    assert.equal(loadOnly.status, 2, loadOnly.output);
+    const alone = run(r.repo, ['--partial', 'node -e "process.exit(1)"', '--feature-id', 'F', '--task-id', 'T02',
+      '--subject', 's', '--ledger', LEDGER, '--line', 'T02: complete (commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})', '--files', 'src/a.js']);
+    assert.equal(alone.status, 0, alone.output);
+    assert.equal(h.parseKV(alone.stdout).STATUS, 'partial');
+  } finally {
+    r.cleanup();
+  }
+});

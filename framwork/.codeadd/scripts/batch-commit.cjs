@@ -30,8 +30,9 @@
 // commit, no ledger line, `VERIFY_FAILED=` and `EXIT=` on stdout and the end of the
 // command's output on stderr, exit 1. A batch whose tests fail cannot be committed with
 // `BUILD_STATUS=pass`, whatever the caller ran before. At least one --verify or
-// --expect-red is required, and a syntax-only check (`node --check`, `bash -n`,
-// `py_compile`, `true`, `echo`) is refused as a verify: it proves nothing about the tests.
+// --expect-red or --partial is required, and a syntax-only or load-only check (`node --check`,
+// `node -e "require(...)"`, `bash -n`, `py_compile`, `true`, `echo`) is refused as a verify: it
+// proves nothing about the tests. A --partial alone is enough: no passing command is needed beside it.
 //
 // THE TDD RED PHASE IS EXPLICIT: a commit of tests written before their code passes them as
 // --expect-red. Each must exit NON-zero (a test that already passes is wrong, so it stops the
@@ -91,8 +92,8 @@ function fail(reason, extra = '') {
   process.exit(1);
 }
 
-// Syntax-only checks: they parse the code and run no test.
-const WEAK_VERIFY = /^(node\s+(--check|-c)\b|bash\s+-n\b|sh\s+-n\b|python3?\s+-m\s+py_compile\b|true$|:$|exit\s+0$|echo\b)/;
+// Syntax-only or load-only checks: they parse or require the code and run no test.
+const WEAK_VERIFY = /^(node\s+(--check|-c)\b|node\s+(-e|-p|--eval|--print)\s+["']?\s*(require|import)\s*\(|bash\s+-n\b|sh\s+-n\b|python3?\s+-m\s+py_compile\b|python3?\s+-c\s+["']?\s*import\b|true$|:$|exit\s+0$|echo\b)/;
 // One task id (T03) or one area name: no range, list or space.
 const SINGLE_TASK = /^(T\d+|(?!T\d)[A-Za-z][\w-]*)$/;
 
@@ -162,7 +163,7 @@ function run(argv) {
   if (opts.lines.length > 0 && !opts.ledger) usage('--line needs --ledger');
   if (opts.ledger !== undefined && opts.ledger === '') usage('--ledger must not be empty');
   const commands = [...opts.verify, ...opts.red, ...opts.partial];
-  if (opts.verify.length + opts.red.length === 0) usage('--verify is required: the build or test command that must pass first');
+  if (commands.length === 0) usage('--verify is required: the build or test command that must pass first');
   if (commands.some((v) => v.trim() === '')) usage('--verify, --expect-red and --partial must not be empty');
   const weak = opts.verify.find((v) => WEAK_VERIFY.test(v.trim()));
   if (weak) usage(`--verify "${weak}" is a syntax check, not a verify: pass the build and the task's tests`);

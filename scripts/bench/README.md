@@ -72,6 +72,21 @@ node scripts/bench/transcript.cjs <session-id> --subagents    # every Bash call,
 It reads `~/.claude/projects` on the machine that ran the benchmark and prints the commands, whether
 each failed, the start of its output and the model's last words.
 
+## Where the turns went
+
+To compare a change with the runs before it (Claude Code only):
+
+```bash
+node scripts/bench/measure.cjs                     # the last 3 runs, /add-build
+node scripts/bench/measure.cjs --last 6 --stage add-plan
+```
+
+For each run it prints the command's cost, the turns the provider reported, the turns that called a
+tool and how many of those held a single call, the subagents dispatched, the calls to
+`build-ledger.cjs` and `batch-commit.cjs`, and each permission denial; then the most common turn
+shapes across the runs. A transcript logs each tool call more than once, so calls count once per
+`tool_use` id and a turn is one assistant message.
+
 ## What each result line holds
 
 `candidate` (sha, dirty, version), `provider`, `model`, `fixture`, `task`, `flow`, `run`, `outcome`
