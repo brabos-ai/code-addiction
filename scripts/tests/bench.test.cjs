@@ -202,3 +202,13 @@ test('measure counts each tool call once and a turn per assistant message, as th
   assert.equal(measure.parseArgs(['--last', '0']), null);
   assert.equal(measure.parseArgs(['--last', '5', '--stage', 'add-plan']).last, 5);
 });
+
+test('measure counts a resumed session once: the last step carries its running cost', () => {
+  const measure = require(path.join(root, 'scripts', 'bench', 'measure.cjs'));
+  const steps = [
+    { stage: 'add-new', session: 's1', cost_usd: 0.24, turns: 12 },
+    { stage: 'add-new', session: 's1', cost_usd: 0.39, turns: 7 },
+    { stage: 'add-new', session: 's2', cost_usd: 0.1, turns: 3 },
+  ];
+  assert.equal(Number(measure.sessionCost(steps).toFixed(2)), 0.49);
+});

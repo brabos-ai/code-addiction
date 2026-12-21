@@ -14,7 +14,9 @@
  * Exit: 0 printed, 1 no result file, 2 usage.
  *
  * A transcript logs each tool call more than once, so calls are counted once per tool_use id, and a
- * turn is one assistant message id. Reads ~/.claude/projects on this machine; it never sends
+ * turn is one assistant message id. A command that stopped on a question and was resumed is two
+ * steps of ONE session: its transcript is read once, and its cost is the last step's, because a
+ * resumed call reports the session's running total (as lib.totals counts it). Reads ~/.claude/projects on this machine; it never sends
  * anything anywhere.
  */
 const fs = require('node:fs');
@@ -66,6 +68,18 @@ function measureEntries(entries) {
     scripts,
     shapes: turns.map((t) => t.map(shape).sort().join(' + ')),
   };
+}
+
+/** One step per session, the last: a resumed command is two steps of one session. */
+function lastPerSession(steps) {
+  const last = new Map();
+  for (const s of steps) last.set(s.session || `anon-${last.size}`, s);
+  return [...last.values()];
+}
+
+/** A command's cost: each session's last step, since a resumed call reports the running total. */
+function sessionCost(steps) {
+  return lastPerSession(steps).reduce((sum, s) => sum + (s.cost_usd || 0), 0);
 }
 
 function readEntries(file) {
@@ -126,9 +140,11 @@ function main(argv) {
     const scripts = Object.fromEntries(SCRIPTS.map((n) => [n, 0]));
     for (const step of steps) {
       sum.reported += step.turns || 0;
-      sum.cost += step.cost_usd || 0;
       sum.denied += (step.denied || []).length;
-      const entries = transcript(step.session);
+    }
+    sum.cost = sessionCost(steps);
+    for (const step of lastPerSession(steps)) {
+      const entries = transcript(step.session || null);
       if (!entries) {
         sum.missing += 1;
         continue;
@@ -158,4 +174,4 @@ function main(argv) {
 }
 
 if (require.main === module) process.exit(main(process.argv));
-module.exports = { measureEntries, shape, parseArgs };
+module.exports = { measureEntries, shape, parseArgs, sessionCost };
