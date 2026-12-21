@@ -72,7 +72,7 @@ describe('F1 — the document format lands in add--doc-schemas', () => {
     expect(DOC_SCHEMAS).toMatch(/tags:\s*\[\]/);
     // `related:` stays readable as migration input — design Supersession row 13.
     expect(DOC_SCHEMAS).toContain('related: []');
-    expect(DOC_SCHEMAS).toMatch(/migration input/i);
+    expect(read(path.join(SKILLS, 'add--doc-schemas', 'references', 'maintaining.md'))).toMatch(/migration input/i);
   });
 
   it('introduces no permalink key — id and slug already exist (decision 11)', () => {

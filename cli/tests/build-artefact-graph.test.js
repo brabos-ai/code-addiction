@@ -984,7 +984,8 @@ describe('node inventory snapshot', () => {
       // reference 48 -> 45: add--backlog's two references and add--doc-schemas/references/backlog.md removed (0075B, F5).
       // reference 45 -> 49: the four /add-build chapters, add--subagent-driven-development/references/add-build-*.md.
       // reference 49 -> 55: the six schema files under add--doc-schemas/references/schemas/.
-      reference: 55,
+      // reference 55 -> 56: add--doc-schemas/references/maintaining.md.
+      reference: 56,
       // script 18 -> 17: feature-pr.sh deleted. It was a third PR flow whose
       // only declaring command, add-pull-request, forbade calling it; that
       // `uses:` declaration was the one thing keeping it off the orphan list.
@@ -1165,7 +1166,8 @@ describe('node inventory snapshot', () => {
     // 194 -> 195, declares 137 -> 138: plugins/gitnexus/fragments/add-review.md, a fragment (a declaring kind) (plan 2026-11-16T205432-PLAN--gitnexus-integration, F4).
     // 195 -> 199: the four /add-build chapters, add--subagent-driven-development/references/add-build-*.md; a reference is not a declaring kind.
     // 199 -> 205: add--doc-schemas/references/new-feature.md split its six schemas into references/schemas/*.md.
-    expect(nodes).toHaveLength(205 + agentModeFragments() + shippedScriptsCount);
+    // 205 -> 206: add--doc-schemas/references/maintaining.md, the maintainer-only parts of the skill.
+    expect(nodes).toHaveLength(206 + agentModeFragments() + shippedScriptsCount);
     // declares 143 -> 138: a skill is a declaring kind, and the five removed skills each declared.
     // declares 138 -> 142: each of the four design fragments declares (0065B, F2).
     // 144 -> 138: each of the six removed board fragments declared (0075B, F2).

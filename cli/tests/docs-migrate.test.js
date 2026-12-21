@@ -912,8 +912,10 @@ describe('F27 — the migrate prompt', () => {
   });
 
   it('the doc-schemas Schema Version section records the one narrow case the command stamps', () => {
-    const skill = fs.readFileSync(path.join(ROOT, 'framwork', '.codeadd', 'skills', 'add--doc-schemas', 'SKILL.md'), 'utf8');
-    const section = skill.slice(skill.indexOf('## Schema Version'), skill.indexOf('## Schema Index by Category'));
+    // The full section lives in references/maintaining.md; SKILL.md keeps the writer's core and points there.
+    const skill = fs.readFileSync(path.join(ROOT, 'framwork', '.codeadd', 'skills', 'add--doc-schemas', 'references', 'maintaining.md'), 'utf8');
+    const start = skill.indexOf('## Schema Version');
+    const section = skill.slice(start, skill.indexOf('\n## ', start + 1));
     expect(section).toMatch(/codeadd docs migrate[^\n]*stamps a legacy doc only when[^\n]*deterministic checks[^\n]*migration report/);
   });
 
