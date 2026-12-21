@@ -26,6 +26,7 @@ test('agent mode never reports done over a skipped gate and never chains shell c
   assert.match(closing, /every validation gate and every `DISPATCH AGENT` step the run passed through/);
   assert.match(closing, /done inline while the engine can dispatch, runs now/);
   assert.match(closing, /the closing is an error stop that names it, never a finished run/);
+  assert.match(closing, /A budget, a turn limit or the cost of a step is never a reason to skip it or do it inline/);
   const never = text.split('NEVER:')[1];
   assert.ok(never, 'the NEVER list exists');
   assert.match(never, /shell variable, a `\$\(\.\.\.\)`, or commands chained with `&&`, `;` or `\|`/);

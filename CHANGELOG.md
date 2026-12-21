@@ -15,6 +15,7 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ### Fixed
 - **Headless builds follow their own review rules (found by the benchmark):** a single-area `/add-build` (DIRECT) still dispatches the area validator before the commit; in agent mode a command never reports `done` over a skipped gate and runs one literal shell command per call, so an engine's safety check has nothing to hold for approval; a background agent is waited for inside the turn with the engine's own blocking wait. `build-ledger.cjs` now adds the `(after review-NNN)` suffix to a bare `Final review:` verdict and refuses a number other than the feature's highest `review-NNN.md`, so a build can no longer cite a review that does not exist.
+- **A budget is no reason to skip a step (found by the benchmark):** in agent mode a budget, a turn limit or the cost of a step never justifies skipping it or doing it inline; a step the budget cannot cover ends the run with an error that names it. `doc-gate.cjs` accepts the single word `None` under `## Relations`, as the schemas write it, and fails an empty section.
 
 ## [1.13.0] - 2026-12-18
 
