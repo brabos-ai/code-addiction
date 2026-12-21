@@ -30,6 +30,7 @@ description: Source of truth for ADD doc rules, depth floors, IDs, refs, validat
 - skill: add--doc-schemas/references/fix.md
 - skill: add--doc-schemas/references/history.md
 - skill: add--doc-schemas/references/new-feature.md
+- skill: add--doc-schemas/references/schemas/feature.md
 - skill: add--doc-schemas/references/receipt.md
 - skill: add--doc-schemas/references/review.md
 - skill: add--doc-schemas/references/strategy.md
@@ -314,11 +315,11 @@ Optional: `by:` (last editor — human or agent identifier), `status:`, `slug:`.
 
 ## Schema Index by Category
 
-Schemas are grouped by **doc purpose**, not by producing command. Each category file owns its schemas plus the section-shape conventions and notation rules shared by them. Commands resolve their schema by name — the category file holding it is below.
+Schemas are grouped by **doc purpose**, not by producing command. Commands resolve their schema by name in the table below.
 
 | Category | File | Schemas |
 |----------|------|---------|
-| `new-feature` | `references/new-feature.md` | feature, feature-plan, feature-design, brainstorm, brainstorm-intent, epic |
+| `new-feature` | `references/new-feature.md` + `references/schemas/<schema>.md` | feature, feature-plan, feature-design, brainstorm, brainstorm-intent, epic |
 | `fix` | `references/fix.md` | hotfix |
 | `review` | `references/review.md` | audit-report, diagnose-report, review, qa-validation |
 | `history` | `references/history.md` | changelog |
@@ -326,7 +327,7 @@ Schemas are grouped by **doc purpose**, not by producing command. Each category 
 | ~~`marketing`~~ | **retired** | `saas-copy` and `landing-page` were dropped with their category file; nothing writes either, and a command asking for one gets no schema |
 | `receipt` | `references/receipt.md` | setup-receipt (legacy — current receipts are sections of `.codeadd/settings.json`; schema in `add--settings`) |
 
-**Loading discipline.** A command that produces, say, a `feature` loads this `SKILL.md` (universal rules + ID + gate) plus `references/new-feature.md` (its category). It does NOT load every category file — JIT by category.
+**Loading discipline.** A command that produces a `feature` loads this `SKILL.md`, `references/new-feature.md` (shared notation) and `references/schemas/feature.md`, never every category or schema file.
 
 **Schema name → category lookup.** Use the table above. Adding a new schema = (1) place it in the right category file, (2) update this table, (3) if a new ID prefix is needed, add it to the ID Prefixes table.
 

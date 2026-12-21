@@ -255,8 +255,8 @@ describe('scenario 6 — layout notation & Design Contract', () => {
     expect(uxLayoutAgent).not.toContain('ASCII layout');
   });
 
-  it('built new-feature.md reference file ships the exact "## Design Contract" string', () => {
-    const newFeature = builtSkill('add--doc-schemas', path.join('references', 'new-feature.md'));
+  it('built feature-design schema file ships the exact "## Design Contract" string', () => {
+    const newFeature = builtSkill('add--doc-schemas', path.join('references', 'schemas', 'feature-design.md'));
     expect(newFeature).toContain('## Design Contract');
   });
 
@@ -570,8 +570,7 @@ describe('scenario 9 — umbrella review v01 fixes', () => {
     // add.plan-to-ready was the third site until plan
     // 2026-09-16T205633-PLAN--product-pipeline-parity, F11 removed the command.
     for (const name of ['add-review', 'add-build']) {
-      expect(builtCommand(name)).toMatch(/new-feature\.md/);
-      expect(builtCommand(name)).toMatch(/feature-design/);
+      expect(builtCommand(name)).toMatch(/references\/schemas\/feature-design\.md/);
     }
   });
 

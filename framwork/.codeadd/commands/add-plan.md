@@ -16,7 +16,9 @@
 - skill: add--review-discipline
 - skill: add--tasks-checklist
 - skill: add--ux-design
-- skill: add--doc-schemas/references/new-feature.md
+- skill: add--doc-schemas/references/new-feature.md (conditional)
+- skill: add--doc-schemas/references/schemas/epic.md
+- skill: add--doc-schemas/references/schemas/feature-design.md
 - skill: add--ux-design/critique-rubric.md
 - skill: add--subagent-driven-development
 - skill: add--subagent-driven-development/references/dispatch-rules.md
@@ -289,7 +291,7 @@ BACKEND_SELECTED  = true|false
 
 ### STEP add-plan.cross-sf Cross-SF Context (EPIC ONLY)
 
-**IF HAS_EPIC=true:** Resolve the dependency graph from `epic.md` per the `epic` schema in `{{skill:add--doc-schemas/references/new-feature.md}}` — read the Subfeatures table **by header name**, never by column position, and take dependencies from the `dependencies` column when populated, falling back to the `## Order` narrative section only when `dependencies` is absent (the schema's own precedence rule). **Providers** = the SF ids in this SF's own `dependencies` cell (or Order entry). **Consumers** = every other SF whose `dependencies` cell (or Order entry) names this SF. Read each provider's/consumer's about.md + plan.md (if exists), build `${CROSS_SF_CONTEXT}` block below, and INJECT it into every subagent prompt:
+**IF HAS_EPIC=true:** Resolve the dependency graph from `epic.md` per the `epic` schema in `{{skill:add--doc-schemas/references/schemas/epic.md}}` — read the Subfeatures table **by header name**, never by column position, and take dependencies from the `dependencies` column when populated, falling back to the `## Order` narrative section only when `dependencies` is absent (the schema's own precedence rule). **Providers** = the SF ids in this SF's own `dependencies` cell (or Order entry). **Consumers** = every other SF whose `dependencies` cell (or Order entry) names this SF. Read each provider's/consumer's about.md + plan.md (if exists), build `${CROSS_SF_CONTEXT}` block below, and INJECT it into every subagent prompt:
 
 ```
 ## Cross-SF Context (EPIC -- read for integration awareness)
@@ -320,7 +322,7 @@ BACKEND_SELECTED  = true|false
 
 **Scope dir:** `SCOPE_DIR = ${SF_DIR}` when HAS_EPIC=true, else `${FEATURE_DIR}` (the same rule `/add-review`'s QA scope resolution uses). All STEP add-plan.ux-design temps AND the final `design.md` live in `${SCOPE_DIR}`. `${SF_SUFFIX}` = ` (subfeature ${EPIC_CURRENT_SF})` when HAS_EPIC=true, empty otherwise.
 
-**`design.md` resolution (for every consumer, including the skip path):** resolve it per the `feature-design` **Location** rule in `{{skill:add--doc-schemas/references/new-feature.md}}` (SF-level first, feature-level fallback).
+**`design.md` resolution (for every consumer, including the skip path):** resolve it per the `feature-design` **Location** rule in `{{skill:add--doc-schemas/references/schemas/feature-design.md}}` (SF-level first, feature-level fallback).
 
 #### STEP add-plan.gate-evaluate-any Gate (evaluate BEFORE any dispatch)
 
@@ -368,7 +370,7 @@ sha256sum "${ABOUT_PATH}" | cut -d' ' -f1     # macOS: shasum -a 256 "${ABOUT_PA
 
 #### STEP add-plan.ux-consolidate Coordinator Consolidation → `design.md`
 
-Execute the **Consolidation contract** for schema `feature-design` in `{{skill:add--doc-schemas/references/new-feature.md}}` — the four temps, the accept/reject decision trail, the coherence validation, the section list, the exact frontmatter block, the `## Design Review` table shape and the provenance-truthfulness rule all live there. Set `provenance: sha256:${ABOUT_SHA}` (the hash computed at STEP add-plan.gate-evaluate-any) and write to `${SCOPE_DIR}/design.md`.
+Execute the **Consolidation contract** for schema `feature-design` in `{{skill:add--doc-schemas/references/schemas/feature-design.md}}` — the four temps, the accept/reject decision trail, the coherence validation, the section list, the exact frontmatter block, the `## Design Review` table shape and the provenance-truthfulness rule all live there. Set `provenance: sha256:${ABOUT_SHA}` (the hash computed at STEP add-plan.gate-evaluate-any) and write to `${SCOPE_DIR}/design.md`.
 
 ⛔ DO NOT re-dispatch `@ux-layout-agent` to apply the critique — consolidation is coordinator work.
 ⛔ `${ABOUT_SHA}` is only truthful because STEP add-plan.gate-evaluate-any recomputed it — never stamp it over a reused temp.

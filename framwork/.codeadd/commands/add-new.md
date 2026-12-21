@@ -10,7 +10,8 @@
 - skill: add--knowledge-discovery
 - skill: add--plan-review
 - skill: add--review-discipline
-- skill: add--doc-schemas/references/new-feature.md
+- skill: add--doc-schemas/references/new-feature.md (conditional)
+- skill: add--doc-schemas/references/schemas/epic.md
 - skill: add--subagent-driven-development
 - skill: add--subagent-driven-development/references/dispatch-rules.md
 - agent: plan-reviewer-agent
@@ -294,7 +295,7 @@ Whether to split the feature, and whether a subfeature belongs, were never part 
 approval.
 
 **IF epic confirmed:**
-1. Create `.codeadd/docs/features/${FEATURE_ID}/epic.md` per the `epic` schema — READ it in `{{skill:add--doc-schemas/references/new-feature.md}}` (the schema body lives in that reference file, NOT in the `SKILL.md` index loaded in STEP add-new.load): frontmatter `id: [NNNN]F`, `type: epic`, `related: [[NNNN]F]` — `id` is the BARE feature id (`0042F`), the same value `about.md` carries, NEVER the `${FEATURE_ID}` directory name (`0042F-user-preferences`), which the schema rejects; TL;DR; **Subfeatures** table with a **required header row naming every column** (`id | name | objective | status | dependencies | checkpoint`), then one row per subfeature — `status` starts `pending`, leave `dependencies`/`checkpoint` cells empty unless known; Order (optional) and Notes (optional) sections
+1. Create `.codeadd/docs/features/${FEATURE_ID}/epic.md` per the `epic` schema — READ it in `{{skill:add--doc-schemas/references/schemas/epic.md}}` (the schema body lives in that file, NOT in the `SKILL.md` index loaded in STEP add-new.load): frontmatter `id: [NNNN]F`, `type: epic`, `related: [[NNNN]F]` — `id` is the BARE feature id (`0042F`), the same value `about.md` carries, NEVER the `${FEATURE_ID}` directory name (`0042F-user-preferences`), which the schema rejects; TL;DR; **Subfeatures** table with a **required header row naming every column** (`id | name | objective | status | dependencies | checkpoint`), then one row per subfeature — `status` starts `pending`, leave `dependencies`/`checkpoint` cells empty unless known; Order (optional) and Notes (optional) sections
 2. Create `.codeadd/docs/features/${FEATURE_ID}/subfeatures/SF01-[name]/` directory
 3. Create a compact `about.md` per subfeature through `{{skill:add--feature-specification/SKILL.md}}` — hand it the feature's `## Objective` and that subfeature's "serves the feature objective by" line; the skill writes the objective, `## Relations` (`part_of` the epic) and the rest
 4. **On `delivery: automatic` only — ask once how the epic runs** (deciding, in every state), with the recommendation marked:

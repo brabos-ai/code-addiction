@@ -45,7 +45,12 @@ describe('the owner skill', () => {
 describe('every reference schema example carries the version', () => {
   const refs = fs
     .readdirSync(path.join(CODEADD, 'skills', 'add--doc-schemas', 'references'))
-    .filter((f) => f.endsWith('.md') && !['delivery-index.md', 'receipt.md'].includes(f));
+    .filter((f) => f.endsWith('.md') && !['delivery-index.md', 'receipt.md'].includes(f))
+    .concat(
+      fs.readdirSync(path.join(CODEADD, 'skills', 'add--doc-schemas', 'references', 'schemas'))
+        .filter((f) => f.endsWith('.md'))
+        .map((f) => `schemas/${f}`),
+    );
 
   for (const file of refs) {
     it(`${file}: every Frontmatter line and fenced frontmatter example names schema`, () => {

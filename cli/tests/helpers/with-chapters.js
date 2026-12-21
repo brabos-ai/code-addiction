@@ -34,3 +34,24 @@ export function withChapters(text) {
   }
   return out;
 }
+
+const SCHEMAS = path.resolve(
+  import.meta.dirname, '..', '..', '..', 'framwork', '.codeadd', 'skills', 'add--doc-schemas', 'references', 'schemas',
+);
+const SCHEMA_ROW = /^\| `([a-z-]+)` \| `[^`]*references\/schemas\/\1\.md[^`]*` \|$/gm;
+
+/**
+ * `add--doc-schemas/references/new-feature.md` with its schema files read in: each schema the
+ * `## Schemas` table lists is inserted after the table, in table order, so the text reads as it did
+ * when the six schemas lived in that one file. A suite that pins what a schema SAYS reads through it.
+ * @param {string} text  new-feature.md, source or built
+ * @returns {string}
+ */
+export function withSchemas(text) {
+  const names = [...text.matchAll(SCHEMA_ROW)].map((m) => m[1]);
+  if (!names.length) return text;
+  const lastRow = [...text.matchAll(SCHEMA_ROW)].pop();
+  const at = lastRow.index + lastRow[0].length;
+  const bodies = names.map((n) => fs.readFileSync(path.join(SCHEMAS, `${n}.md`), 'utf8').replace(/\n$/, ''));
+  return `${text.slice(0, at)}\n\n${bodies.join('\n\n')}${text.slice(at)}`;
+}

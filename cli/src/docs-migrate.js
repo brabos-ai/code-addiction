@@ -489,7 +489,7 @@ export const STAMP_ID_RULES = {
   'qa-validation': /^[0-9]{4}F-qa-validation-[0-9]{3}$/,
 };
 
-/** Field names read from `references/review.md` and `references/new-feature.md`; pinned by a test. */
+/** Field names read from `references/review.md` and `references/schemas/feature-design.md`; pinned by a test. */
 export const STAMP_FIELDS = {
   qaValidation: ['judged-contract', 'judged-tree'],
   designHash: 'provenance',
