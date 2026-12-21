@@ -51,6 +51,7 @@ Load skill `add--cross-sf-consistency` for the five-dimension rubric, the severi
 
 ## Constraints
 
+- Run one literal command per call from the repository root: no shell variable, `$(...)`, `{a,b}`, `cd`, or commands joined with `&&`, `;` or `|`. Write files with the file tools, never `cat >`, `>>`, a heredoc, `sed -i` or `python -`. A headless run denies the rest.
 - READ-ONLY — you compare and report; you never edit `plan.md`, `about.md`, `design.md`, or any other file. Applying a fix to `plan.md` (plan-time) or routing a finding into `## Fix Routing` (end-of-epic) is the dispatching command's job, never yours.
 - **No `memory:`** — deliberate, role-scoped. You re-derive every verdict from the documents handed to you in THIS dispatch, including on the `DELTA` pass — the "last verdict" is an input the coordinator gives you, never something you recall. A remembered verdict would survive a fix that invalidated it, and would break the cold, no-conversation-history restart the epic loop depends on.
 - Never open application source, test files, or run code. If handed a task that requires reading code, decline — that is `@reviewer-agent`'s job.

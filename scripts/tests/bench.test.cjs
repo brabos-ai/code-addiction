@@ -181,3 +181,34 @@ test('the installed docs MCP server runs the candidate CLI, not a published rele
   assert.deepEqual(after['codeadd-docs'].args, ['/c/cli/bin/codeadd.js', 'mcp', '--corpus=docs']);
   assert.deepEqual(after.other, other, 'other servers are left alone');
 });
+
+test('measure counts each tool call once and a turn per assistant message, as the slices compared them', () => {
+  const measure = require(path.join(root, 'scripts', 'bench', 'measure.cjs'));
+  const call = (id, name, command) => ({ type: 'tool_use', id, name, input: command ? { command } : {} });
+  const msg = (id, content) => ({ message: { id, role: 'assistant', content } });
+  const entries = [
+    msg('m1', [call('a', 'Bash', 'node .codeadd/scripts/batch-commit.cjs --verify "npm test" --files x')]),
+    msg('m1', [call('a', 'Bash', 'node .codeadd/scripts/batch-commit.cjs --verify "npm test" --files x')]),
+    msg('m2', [call('b', 'Bash', 'node .codeadd/scripts/build-ledger.cjs f --lines a'), call('c', 'Read')]),
+    msg('m3', [call('d', 'Agent'), call('e', 'Agent')]),
+    { message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'a' }] } },
+  ];
+  const m = measure.measureEntries(entries);
+  assert.equal(m.toolTurns, 3);
+  assert.equal(m.singleCallTurns, 1);
+  assert.equal(m.subagents, 2);
+  assert.deepEqual(m.scripts, { 'build-ledger.cjs': 1, 'batch-commit.cjs': 1 });
+  assert.deepEqual(m.shapes, ['Bash:batch-commit.cjs', 'Bash:build-ledger.cjs + Read', 'Agent + Agent']);
+  assert.equal(measure.parseArgs(['--last', '0']), null);
+  assert.equal(measure.parseArgs(['--last', '5', '--stage', 'add-plan']).last, 5);
+});
+
+test('measure counts a resumed session once: the last step carries its running cost', () => {
+  const measure = require(path.join(root, 'scripts', 'bench', 'measure.cjs'));
+  const steps = [
+    { stage: 'add-new', session: 's1', cost_usd: 0.24, turns: 12 },
+    { stage: 'add-new', session: 's1', cost_usd: 0.39, turns: 7 },
+    { stage: 'add-new', session: 's2', cost_usd: 0.1, turns: 3 },
+  ];
+  assert.equal(Number(measure.sessionCost(steps).toFixed(2)), 0.49);
+});
