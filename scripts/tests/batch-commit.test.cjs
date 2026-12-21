@@ -154,3 +154,68 @@ test('batch-commit#006 a failing verify stops everything: nothing staged, no com
     r.cleanup();
   }
 });
+
+test('batch-commit#007 --expect-red commits a TDD red phase only when the test fails, and records red', () => {
+  const r = h.makeRepo();
+  try {
+    write(r.repo, 'notes.test.js', 'test\n');
+    const fails = 'node -e "process.exit(1)"';
+    const passes = 'node -e "process.exit(0)"';
+    const early = run(r.repo, [...OK, '--expect-red', passes, '--feature-id', 'F', '--task-id', 'T01', '--subject', 's', '--files', 'notes.test.js']);
+    assert.equal(early.status, 1, early.output);
+    assert.ok(h.parseKV(early.stdout).VERIFY_UNEXPECTED_PASS, early.stdout);
+    assert.equal(r.git('status', '--porcelain').stdout.trim(), '?? notes.test.js', 'nothing staged');
+
+    const lie = run(r.repo, [...OK, '--expect-red', fails, '--feature-id', 'F', '--task-id', 'T01', '--subject', 's',
+      '--ledger', LEDGER, '--line', 'T01: complete (commits {BASE}..{HEAD}, BUILD_STATUS=pass)', '--files', 'notes.test.js']);
+    assert.equal(lie.status, 2, 'a red phase cannot claim pass');
+
+    const res = run(r.repo, [...OK, '--expect-red', fails, '--feature-id', 'F', '--task-id', 'T01', '--subject', 'test: red',
+      '--ledger', LEDGER, '--line', 'T01: complete (commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})', '--files', 'notes.test.js']);
+    assert.equal(res.status, 0, res.output);
+    const kv = h.parseKV(res.stdout);
+    assert.equal(kv.STATUS, 'red');
+    assert.equal(kv.VERIFIED, '2');
+    assert.ok(h.read(path.join(r.repo, LEDGER)).includes(`T01: complete (commits ${kv.BASE}..${kv.HEAD}, BUILD_STATUS=red)`));
+  } finally {
+    r.cleanup();
+  }
+});
+
+test('batch-commit#008 a syntax check is no verify, and one commit holds one task', () => {
+  const r = h.makeRepo();
+  try {
+    write(r.repo, 'a.js', 'a\n');
+    for (const args of [
+      ['--verify', 'node --check a.js', '--feature-id', 'F', '--subject', 's', '--files', 'a.js'],
+      ['--verify', 'echo ok', '--feature-id', 'F', '--subject', 's', '--files', 'a.js'],
+      [...OK, '--feature-id', 'F', '--task-id', 'T00-T05', '--subject', 's', '--files', 'a.js'],
+      [...OK, '--feature-id', 'F', '--task-id', 'T01,T02', '--subject', 's', '--files', 'a.js'],
+      [...OK, '--feature-id', 'F', '--task-id', 'T01', '--subject', 's', '--ledger', LEDGER, '--line', 'T02: complete', '--files', 'a.js'],
+    ]) {
+      const res = run(r.repo, args);
+      assert.equal(res.status, 2, `${JSON.stringify(args)}\n${res.output}`);
+    }
+    const area = run(r.repo, [...OK, '--feature-id', 'F', '--task-id', 'backend', '--subject', 's', '--files', 'a.js']);
+    assert.equal(area.status, 0, area.output);
+  } finally {
+    r.cleanup();
+  }
+});
+
+test('batch-commit#009 run from inside .codeadd/docs, it works from the project root', () => {
+  const r = h.makeRepo();
+  try {
+    const deep = path.join(r.repo, '.codeadd/docs/features/0003F-signup');
+    fs.mkdirSync(deep, { recursive: true });
+    write(r.repo, 'src/a.js', 'a\n');
+    const res = h.runScript('batch-commit', [...OK, '--feature-id', 'F', '--task-id', 'T01', '--subject', 's',
+      '--ledger', '.codeadd/docs/features/0003F-signup/build-ledger.md', '--line', 'T01: complete (commits {BASE}..{HEAD})',
+      '--files', 'src/a.js'], { cwd: deep });
+    assert.equal(res.status, 0, res.output);
+    assert.deepEqual(r.git('show', '--name-only', '--format=', 'HEAD').stdout.trim().split('\n'), ['src/a.js']);
+    assert.ok(fs.existsSync(path.join(deep, 'build-ledger.md')), 'the ledger path is taken from the root');
+  } finally {
+    r.cleanup();
+  }
+});

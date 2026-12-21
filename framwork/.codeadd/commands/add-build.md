@@ -822,8 +822,9 @@ Run the four gates below **in this order**, and only reach step 4 if 1, 2 and 3 
    Implement the missing spec items or escalate, then re-validate.
 3. **The build PASSED** *(every mode; in TASKS MODE also the task's `Verify` command exits 0)*. Pass the project
    build command (AGENTS.md), and the task's `Verify` in TASKS MODE, as `--verify` below: the script runs them
-   first and stages nothing when one fails. ⛔ ON `VERIFY_FAILED=`: DO NOT commit another way, and never chain a
-   test run before the script. Dispatch `@fix-agent` per the **Correction Dispatch** contract and return to this
+   first and stages nothing when one fails; a syntax check (`node --check`) is refused. A TDD test task's tests,
+   written before their code, go as `--expect-red` instead: they must fail, and the line records `red`.
+   ⛔ ON `VERIFY_FAILED=`: DO NOT commit another way, and never chain a test run before the script. Dispatch `@fix-agent` per the **Correction Dispatch** contract and return to this
    gate afterwards. `BUILD_STATUS: pass` is a fact the script observed, never one you assumed.
 4. **NOW commit — and record the bracket.**
 
@@ -835,12 +836,12 @@ with the trailers, records `HEAD` and appends each `--line` with `{BASE}..{HEAD}
 # Not the validator's: it is read-only. _build/ ignores itself.
 node .codeadd/scripts/batch-commit.cjs --feature-id "${FEATURE_ID}" --task-id "${TASK_ID}" \
   --verify "<build command>" --verify "<the task's Verify, TASKS MODE>" --subject "<type>(<scope>): <subject per add--commit>" --ledger "${LEDGER_FILE}" \
-  --line "${TASK_ID}: complete (commits {BASE}..{HEAD}, BUILD_STATUS=pass, review clean)" \
+  --line "${TASK_ID}: complete (commits {BASE}..{HEAD}, BUILD_STATUS={STATUS}, review clean)" \
   --files ${AREA_FILES}
 ```
 
 With one batch, `BASE` equals the STEP add-build.handoff-by-path pre-dispatch `BASE`; with several
-it does not. Deferred minors are more `--line`s. Exit 1 after the commit is a refused ledger line: append it
+it does not. Deferred minors are more `--line`s. `--task-id` is one task: the script refuses a range. Exit 1 after the commit is a refused ledger line: append it
 with `build-ledger.cjs` and the printed hashes.
 
 In TASKS MODE the tail reads `validation at area end` in place of `review clean`: the validator has not run
@@ -1136,7 +1137,7 @@ Walk the run and confirm one line exists for each of:
 | Event | Ledger line shape |
 |---|---|
 | pre-flight scan | `Preflight: <row>` — one per pair and per task, plus a `Ruling:` per conflict |
-| task completed | `T0N: complete (commits BASE..HEAD, BUILD_STATUS=pass, review clean)` — in TASKS MODE the tail reads `validation at area end` |
+| task completed | `T0N: complete (commits BASE..HEAD, BUILD_STATUS=pass, review clean)`, `red` for a TDD test task — in TASKS MODE the tail reads `validation at area end` |
 | TASKS MODE: area validated | `<area>: validated (commits AREA_BASE..HEAD, N violations, SPEC_STATUS=<value>)` — once per area, after its last task |
 | fix round | `T0N: fix round N/3 (X addressed, Y open; commits FIX_BASE..HEAD)` |
 | fix round, build-only (`E2E` in place of `T0N` for an e2e wave) | `T0N: fix round N/3 (build-only — build green, tests green; commits FIX_BASE..HEAD)` |

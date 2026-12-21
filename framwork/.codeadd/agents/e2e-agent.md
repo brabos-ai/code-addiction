@@ -45,6 +45,7 @@ Return: the authored spec paths, the `screens.json` updates, pass/fail per surfa
 
 ## Constraints
 
+- Write and edit files with the file tools, never through the shell (`cat >`, `>>`, a heredoc, `sed -i`, `python -`), and run every command from the repository root: a headless run denies the rest.
 - Read-write on **test files and `.codeadd/qa/` only** (the seed update) — never application source, config, or migrations.
 - No MCP / no `browser_*` — authoring + green-confirm run entirely on the `@playwright/test` runner.
 - File location + naming come from the `qa-project` skill (default `<surface>.qa.spec.<ext>`).
