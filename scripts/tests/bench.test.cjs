@@ -75,6 +75,8 @@ test('provider arguments: Claude takes the schema text and a spend cap, Antigrav
   assert.equal(c[c.indexOf('--resume') + 1], 's1');
   assert.ok(!c.includes('--continue') && !c.includes('-c'), 'never resumes by recency');
   assert.ok(!c.some((a) => /bypassPermissions|dangerously/.test(a)));
+  assert.ok(c.includes('Bash(npx codeadd:*)'), 'the graph search runs without an approval');
+  assert.ok(!c.includes('Bash(npx:*)'), 'npx stays limited to the CLI');
   const a = lib.providerArgs({ ...base, provider: 'antigrav', session: 'conv', maxBudgetUsd: null });
   assert.equal(a[a.indexOf('--json-schema') + 1], '/p/schema.json');
   assert.equal(a[a.indexOf('--conversation') + 1], 'conv');
@@ -146,4 +148,20 @@ test('Claude Code runs with background work turned off, so nothing outlives the 
   assert.deepEqual(lib.PROVIDERS.antigrav.env, {});
   const harness = fs.readFileSync(path.join(root, 'agent-mode', 'harnesses', 'claude-code.md'), 'utf8');
   assert.match(harness, /CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1/);
+});
+
+test('npx codeadd in the fixture runs the candidate CLI, and the shim stays out of git', () => {
+  const os = require('node:os');
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-shim-'));
+  spawnSync('git', ['init', '-q'], { cwd: project });
+  const cli = path.join(project, 'fake-cli.js');
+  fs.writeFileSync(cli, "console.log('CANDIDATE ' + process.argv.slice(2).join(' '));\n");
+  const shim = lib.installCliShim(project, cli);
+  const r = spawnSync(shim, ['mcp', '--corpus=docs'], { encoding: 'utf8' });
+  assert.equal(r.stdout.trim(), 'CANDIDATE mcp --corpus=docs');
+  lib.installCliShim(project, cli);
+  const exclude = fs.readFileSync(path.join(project, '.git', 'info', 'exclude'), 'utf8');
+  assert.equal(exclude.match(/^\/node_modules\/$/gm).length, 1, 'excluded once, even when run twice');
+  const status = spawnSync('git', ['status', '--porcelain'], { cwd: project, encoding: 'utf8' }).stdout;
+  assert.ok(!/node_modules/.test(status), status);
 });

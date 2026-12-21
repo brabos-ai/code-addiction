@@ -1161,7 +1161,8 @@ describe('node inventory snapshot', () => {
     // 195 -> 193: the two Notion skills of 0076B removed (0077F, F6); both declared, so 139 -> 137.
     // 193 -> 194: the docs-migrate-prompt template node (0078F, F27); it declares nothing.
     // 194 -> 195, declares 137 -> 138: plugins/gitnexus/fragments/add-review.md, a fragment (a declaring kind) (plan 2026-11-16T205432-PLAN--gitnexus-integration, F4).
-    expect(nodes).toHaveLength(195 + agentModeFragments() + shippedScriptsCount);
+    // 195 -> 199: the four /add-build chapters, add--subagent-driven-development/references/add-build-*.md; a reference is not a declaring kind.
+    expect(nodes).toHaveLength(199 + agentModeFragments() + shippedScriptsCount);
     // declares 143 -> 138: a skill is a declaring kind, and the five removed skills each declared.
     // declares 138 -> 142: each of the four design fragments declares (0065B, F2).
     // 144 -> 138: each of the six removed board fragments declared (0075B, F2).

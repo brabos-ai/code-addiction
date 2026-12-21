@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withChapters } from './helpers/with-chapters.js';
 
 /**
  * Plan 2026-10-08T211926 — lighter add-build (ticket 0034B).
@@ -29,7 +30,7 @@ const P = {
   qaBuildFragment: path.join(CODEADD, 'fragments', 'qa-pipeline', 'add-build.md'),
 };
 
-const read = (p) => fs.readFileSync(p, 'utf8');
+const read = (p) => withChapters(fs.readFileSync(p, 'utf8'));
 
 /**
  * The body of a `#{2,4} <title>` section, up to the next heading at the same

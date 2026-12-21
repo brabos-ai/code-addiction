@@ -222,7 +222,7 @@ function providerArgs({ provider, prompt, session, schemaText, schemaPath, model
   if (provider === 'claude') {
     const args = ['-p', prompt, '--output-format', 'json', '--json-schema', schemaText, '--max-turns', String(maxTurns),
       '--permission-mode', 'acceptEdits',
-      '--allowedTools', 'Read', 'Glob', 'Grep', 'Edit', 'Write', 'Agent', 'Bash(node:*)', 'Bash(npm:*)', 'Bash(git:*)'];
+      '--allowedTools', 'Read', 'Glob', 'Grep', 'Edit', 'Write', 'Agent', 'Bash(node:*)', 'Bash(npm:*)', 'Bash(git:*)', 'Bash(npx codeadd:*)'];
     if (maxBudgetUsd !== null && maxBudgetUsd !== undefined) args.push('--max-budget-usd', String(maxBudgetUsd));
     if (model) args.push('--model', model);
     if (session) args.push('--resume', session);
@@ -242,7 +242,30 @@ function maxCalls(flow, maxAnswers) {
   return flowCommands(flow).length * (1 + maxAnswers);
 }
 
+/**
+ * Make `npx codeadd` in the fixture run this checkout's CLI, never a published one: the framework's
+ * graph search (`npx codeadd mcp ...`) then reads the candidate's own code. npx runs a command found in
+ * the project's `node_modules/.bin` before it looks anywhere else. The shim is kept out of git through
+ * `.git/info/exclude`, so the fixture's history stays the project's own.
+ * @param {string} project  the fixture's working copy (a git repo)
+ * @param {string} cliBin   absolute path of the candidate's `cli/bin/codeadd.js`
+ * @returns {string} the shim's path
+ */
+function installCliShim(project, cliBin) {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const binDir = path.join(project, 'node_modules', '.bin');
+  fs.mkdirSync(binDir, { recursive: true });
+  const shim = path.join(binDir, 'codeadd');
+  fs.writeFileSync(shim, `#!/bin/sh\nexec "${process.execPath}" "${cliBin}" "$@"\n`, { mode: 0o755 });
+  const exclude = path.join(project, '.git', 'info', 'exclude');
+  const had = fs.existsSync(exclude) ? fs.readFileSync(exclude, 'utf8') : '';
+  if (!/^\/node_modules\/$/m.test(had)) fs.writeFileSync(exclude, `${had}${had && !had.endsWith('\n') ? '\n' : ''}/node_modules/\n`);
+  return shim;
+}
+
 module.exports = {
+  installCliShim,
   FLOWS,
   NEVER,
   PROVIDERS,
