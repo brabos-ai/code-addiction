@@ -109,7 +109,7 @@ STEP add-build.complete: Completion                  → Inform user based on mo
 - **IDEMPOTENCY:** Check file existence before writing. Never overwrite artefacts without reading first
 - **BUILD GATE:** Code MUST compile 100%. Fix errors before advancing
 - **COMMIT CONTRACT:** **One semantic commit per batch.** In TASKS MODE a batch is one `tasks.md` task (`T01`, `T02`, …); in DEVELOPMENT and CORRECTION MODE a batch is one area dispatch, because there are no task ids to commit against. Message follows `{{skill:add--commit/SKILL.md}}`, with the task id and the feature id as **trailers** (`Task-Id: T02`, `Feature-Id: ${FEATURE_ID}`) so the ledger, the commit and `tasks.md` can be joined later. ⛔ **In DEVELOPMENT and CORRECTION MODE the commit lands ONLY after the area validator returned AND the build passed** — a commit that lands before validation there is a commit of unvalidated code. **In TASKS MODE the commit gate is the build** plus the task's own `Verify` command; the area validator then runs once, after the area's last task, over the committed range, and what it finds goes to a fix round. STEP add-build.commit is the single place any commit happens
-- **LEDGER:** `${FEATURE_DIR}/build-ledger.md` (or `${SF_DIR}/build-ledger.md` on an epic) is read on entry and appended after **every** task, fix round, deferred minor, parked finding and ruling — always through `node .codeadd/scripts/build-ledger.cjs`, never by hand. A task carrying a `complete` line is NEVER re-dispatched
+- **LEDGER:** `${FEATURE_DIR}/build-ledger.md` (or `${SF_DIR}/build-ledger.md` on an epic) is read on entry and appended after **every** task, fix round, deferred minor, parked finding and ruling — always through `node .codeadd/scripts/build-ledger.cjs`, never by hand, one `--lines` call per step. A task carrying a `complete` line is NEVER re-dispatched
 - **BRANCH SETUP FIRST:** build-setup.cjs MUST have exited 0 before any implementation step
 
 ---
@@ -381,10 +381,12 @@ Two kinds of row, **both required**:
 2. **One row per task, for self-consistency** — whether the task's own text agrees with itself (its
    `Files` cover its `Produces`; its `Deps` cover the tasks its `Consumes` names).
 
-Append every row to the ledger, one line each:
+Append every row to the ledger, one argument each, in one call:
 
 ```bash
-node .codeadd/scripts/build-ledger.cjs "${LEDGER_FILE}" "Preflight: T02 produces \`UserDto.fullName\`, T05 consumes \`UserDto.name\` — CONFLICT"
+node .codeadd/scripts/build-ledger.cjs "${LEDGER_FILE}" --lines \
+  "Preflight: T02 produces \`UserDto.fullName\`, T05 consumes \`UserDto.name\` — CONFLICT" \
+  "Preflight: T03 self-consistent"
 ```
 
 ⛔ **The output is a table, not a verdict.** Writing `Preflight: clean` without the rows is not a scan that
@@ -834,9 +836,11 @@ for f in ${AREA_FILES}; do [ -e "$f" ] || continue; git add -- "$f" || exit 1; d
 git commit -m "<type>(<scope>): <subject per add--commit>" \
            -m "Task-Id: ${TASK_ID}" -m "Feature-Id: ${FEATURE_ID}"
 HEAD=$(git rev-parse HEAD)
-node .codeadd/scripts/build-ledger.cjs "${LEDGER_FILE}" \
+node .codeadd/scripts/build-ledger.cjs "${LEDGER_FILE}" --lines \
   "${TASK_ID}: complete (commits ${BATCH_BASE}..${HEAD}, BUILD_STATUS=pass, review clean)"
 ```
+
+The task's `minor (deferred)` lines are more arguments of this call.
 
 In TASKS MODE the tail reads `validation at area end` in place of `review clean`: the validator has not run
 yet, and the line must not claim it did. The area's own `<area>: validated (…)` line is what records it.
@@ -972,10 +976,10 @@ the fix diff only** and `DEFERRED_MINORS`. Deferred minors go to the ledger as
 `T0N: minor (deferred): <one line>` and **never extend the loop**; a re-review that grows new blocking
 findings every round is a loop that never ends.
 
-Append one ledger line per round, before the next round starts:
+Append one ledger line per round, before the next round starts, its deferred minors in the same call:
 
 ```bash
-node .codeadd/scripts/build-ledger.cjs "${LEDGER_FILE}" \
+node .codeadd/scripts/build-ledger.cjs "${LEDGER_FILE}" --lines \
   "${TASK_ID}: fix round ${ATTEMPT}/3 (${N_ADDRESSED} addressed, ${N_OPEN} open; commits ${FIX_BASE}..${HEAD})"
 ```
 
