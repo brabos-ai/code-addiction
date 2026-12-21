@@ -39,6 +39,7 @@
 - command: /add-review
 - command: /add-wiki
 - command: /add-plan
+- script: batch-commit.cjs
 - script: build-ledger.cjs
 - script: build-setup.cjs
 - script: converge-gates.cjs
@@ -825,22 +826,21 @@ Run the four gates below **in this order**, and only reach step 4 if 1, 2 and 3 
    `BUILD_STATUS: pass` is a fact you observed, never one you assumed.
 4. **NOW commit — and record the bracket.**
 
+It records `BATCH_BASE`, stages each given path (skipping an absent one), commits with the
+trailers, records `HEAD` and appends each `--line` with `{BASE}..{HEAD}` filled in.
+
 ```bash
-# BATCH_BASE is this batch's own anchor, taken immediately before ITS staging.
-# With one batch it equals the STEP add-build.handoff-by-path pre-dispatch BASE; with several it does not.
-BATCH_BASE=$(git rev-parse HEAD)
-# Stage THIS batch's files BY PATH — from the IMPLEMENTATION subagent's FILES_CREATED +
-# FILES_MODIFIED. Not the validator's: it is read-only and modifies nothing.
-for f in ${AREA_FILES}; do [ -e "$f" ] || continue; git add -- "$f" || exit 1; done
-# _build/ ignores itself, so briefs, reports and diff packages never enter the index.
-git commit -m "<type>(<scope>): <subject per add--commit>" \
-           -m "Task-Id: ${TASK_ID}" -m "Feature-Id: ${FEATURE_ID}"
-HEAD=$(git rev-parse HEAD)
-node .codeadd/scripts/build-ledger.cjs "${LEDGER_FILE}" --lines \
-  "${TASK_ID}: complete (commits ${BATCH_BASE}..${HEAD}, BUILD_STATUS=pass, review clean)"
+# --files: THIS batch's paths, the IMPLEMENTATION subagent's FILES_CREATED + FILES_MODIFIED.
+# Not the validator's: it is read-only. _build/ ignores itself.
+node .codeadd/scripts/batch-commit.cjs --feature-id "${FEATURE_ID}" --task-id "${TASK_ID}" \
+  --subject "<type>(<scope>): <subject per add--commit>" --ledger "${LEDGER_FILE}" \
+  --line "${TASK_ID}: complete (commits {BASE}..{HEAD}, BUILD_STATUS=pass, review clean)" \
+  --files ${AREA_FILES}
 ```
 
-The task's `minor (deferred)` lines are more arguments of this call.
+With one batch, `BASE` equals the STEP add-build.handoff-by-path pre-dispatch `BASE`; with several
+it does not. Deferred minors are more `--line`s. Exit 1 after the commit is a refused ledger line: append it
+with `build-ledger.cjs` and the printed hashes.
 
 In TASKS MODE the tail reads `validation at area end` in place of `review clean`: the validator has not run
 yet, and the line must not claim it did. The area's own `<area>: validated (…)` line is what records it.
@@ -855,7 +855,7 @@ yet, and the line must not claim it did. The area's own `<area>: validated (…)
   `FILES_MODIFIED` and commit once. ⛔ DO NOT split a wave's diff into per-area commits — the areas
   were fixed together against one ordering, and `review-package.cjs` packages `FIX_BASE..HEAD` for
   STEP add-build.re-review as one range.
-- **The e2e batch (`qa-pipeline`) is the one batch outside an area dispatch.** After the `E2E Spec Authoring (qa-pipeline)` section's report, its authored spec paths and each `screens.json` are staged BY PATH and committed once. It carries `Feature-Id` and no `Task-Id`. Gates 1 and 2 count as held — every area validator returned before that dispatch — and the gate is the build green plus the specs green. Its ledger line is `e2e: complete (…; commits BATCH_BASE..HEAD)`, never a `T0N` line.
+- **The e2e batch (`qa-pipeline`) is the one batch outside an area dispatch.** After the `E2E Spec Authoring (qa-pipeline)` section's report, its authored spec paths and each `screens.json` are staged BY PATH and committed once, by `batch-commit.cjs` without `--task-id`. It carries `Feature-Id` and no `Task-Id`. Gates 1 and 2 count as held — every area validator returned before that dispatch — and the gate is the build green plus the specs green. Its ledger line is `e2e: complete (…; commits BATCH_BASE..HEAD)`, never a `T0N` line.
 - ⛔ **Never `git add -A` here, and never reuse one `BASE` across several commits.** Both break the same
   way, and only when more than one batch exists — the normal case, since STEP add-build.dependency-order dispatches each in-scope
   area in turn and each one commits. `git add -A` on the first area sweeps the second area's files into that commit,
