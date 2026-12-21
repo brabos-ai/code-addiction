@@ -2,23 +2,30 @@
 'use strict';
 // ============================================
 // BATCH-COMMIT (native)
-// Close one /add-build batch in a single call: record BASE, stage the batch's
-// files by path, commit with the Task-Id / Feature-Id trailers, record HEAD,
-// and append the batch's ledger lines with the bracket filled in.
+// Close one /add-build batch in a single call: run the batch's verify commands,
+// record BASE, stage the batch's files by path, commit with the Task-Id /
+// Feature-Id trailers, record HEAD, and append the batch's ledger lines with the
+// bracket filled in.
 // ============================================
 // Usage:
 //   node .codeadd/scripts/batch-commit.cjs --feature-id <ID> --subject "<message>"
-//        [--task-id <T0N|area>] [--ledger <LEDGER_FILE> --line "<line>"...]
-//        --files <path> [<path>...]
+//        --verify "<build or test command>"... [--task-id <T0N|area>]
+//        [--ledger <LEDGER_FILE> --line "<line>"...] --files <path> [<path>...]
 // In a --line, `{BASE}` and `{HEAD}` are replaced by the hashes this call recorded:
 //   --line "T02: complete (commits {BASE}..{HEAD}, BUILD_STATUS=pass, review clean)"
-// Output: BASE=<sha>, HEAD=<sha>, STAGED=<n paths>, SKIPPED=<n paths absent from the tree>,
+// Output: VERIFIED=<n commands>, BASE=<sha>, HEAD=<sha>, STAGED=<n paths>, SKIPPED=<n absent>,
 //         then build-ledger.cjs's own LEDGER= / CREATED= / LINES= / APPENDED= lines when
 //         --line was given.
 // Exit:   0 committed (and ledger written, when asked). 2 CLI misuse, checked before any
 //         git write. 1 a git or ledger failure, with ERROR= on stderr; a ledger failure
 //         after the commit still prints BASE= and HEAD=, so the line can be appended by hand
 //         through build-ledger.cjs.
+//
+// THE VERIFY GATE IS THE SCRIPT'S: every --verify command runs first, from the current
+// directory, and any non-zero exit stops the script before anything is staged: no
+// commit, no ledger line, `VERIFY_FAILED=` and `EXIT=` on stdout and the end of the
+// command's output on stderr, exit 1. A batch whose tests fail cannot be committed with
+// `BUILD_STATUS=pass`, whatever the caller ran before. At least one --verify is required.
 //
 // WHY ONE CALL: in agent mode a shell call holds one literal command, with no `$(...)`,
 // no variable and no `&&`. The commit block of /add-build was therefore four or five
@@ -37,7 +44,8 @@ const { spawnSync } = require('node:child_process');
 
 const USAGE = [
   'Usage: batch-commit.cjs --feature-id <ID> --subject "<message>" [--task-id <id>]',
-  '         [--ledger <LEDGER_FILE> --line "<line>"...] --files <path> [<path>...]',
+  '         --verify "<command>"... [--ledger <LEDGER_FILE> --line "<line>"...] --files <path>...',
+  '  --verify a build or test command; each must exit 0 before anything is staged',
   '  --line   a ledger line; {BASE} and {HEAD} are filled in. Needs --ledger.',
   '  --files  the batch\'s files, staged by path; must come last',
 ];
@@ -60,7 +68,7 @@ function git(args) {
 }
 
 function parse(args) {
-  const opts = { lines: [], files: null };
+  const opts = { lines: [], verify: [], files: null };
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
     if (a === '--files') {
@@ -68,10 +76,11 @@ function parse(args) {
       break;
     }
     const value = args[i + 1];
-    if (!['--feature-id', '--subject', '--task-id', '--ledger', '--line'].includes(a)) usage(`Unknown argument: ${a}`);
+    if (!['--feature-id', '--subject', '--task-id', '--ledger', '--line', '--verify'].includes(a)) usage(`Unknown argument: ${a}`);
     if (value === undefined) usage(`${a} needs a value`);
     i += 1;
     if (a === '--line') opts.lines.push(value);
+    else if (a === '--verify') opts.verify.push(value);
     else if (a === '--feature-id') opts.featureId = value;
     else if (a === '--subject') opts.subject = value;
     else if (a === '--task-id') opts.taskId = value;
@@ -89,8 +98,21 @@ function run(argv) {
   if (opts.files.some((f) => f === '')) usage('--files must not hold an empty path');
   if (opts.lines.length > 0 && !opts.ledger) usage('--line needs --ledger');
   if (opts.ledger !== undefined && opts.ledger === '') usage('--ledger must not be empty');
+  if (opts.verify.length === 0) usage('--verify is required: the build or test command that must pass first');
+  if (opts.verify.some((v) => v.trim() === '')) usage('--verify must not be empty');
   for (const line of opts.lines) {
     if (line === '' || line.includes('\n')) usage('a --line must be one non-empty line');
+  }
+
+  for (const cmd of opts.verify) {
+    // shell: true so `npm test` resolves on every platform; the command is the caller's own,
+    // written out in the same call the engine's safety check already sees.
+    const v = spawnSync(cmd, { shell: true, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    if (v.status !== 0) {
+      const tail = `${v.stdout || ''}${v.stderr || ''}`.trimEnd().split('\n').slice(-60).join('\n');
+      process.stdout.write(`VERIFY_FAILED=${cmd}\nEXIT=${v.status === null ? 'signal' : v.status}\n`);
+      fail(`verify failed, nothing was staged or committed:\n${tail}`);
+    }
   }
 
   const base = git(['rev-parse', 'HEAD']);
@@ -115,7 +137,7 @@ function run(argv) {
   const head = git(['rev-parse', 'HEAD']);
   if (head.status !== 0) fail(`git rev-parse HEAD failed after the commit: ${head.stderr}`);
 
-  const contract = `BASE=${base.stdout}\nHEAD=${head.stdout}\nSTAGED=${present.length}\nSKIPPED=${skipped}\n`;
+  const contract = `VERIFIED=${opts.verify.length}\nBASE=${base.stdout}\nHEAD=${head.stdout}\nSTAGED=${present.length}\nSKIPPED=${skipped}\n`;
   if (opts.lines.length === 0) {
     process.stdout.write(contract);
     process.exit(0);

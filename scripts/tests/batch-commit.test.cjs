@@ -17,6 +17,7 @@ const write = (repo, rel, body) => {
   fs.writeFileSync(path.join(repo, rel), body);
 };
 const run = (repo, args) => h.runScript('batch-commit', args, { cwd: repo });
+const OK = ['--verify', 'node -e "process.exit(0)"'];
 
 test('batch-commit#001 commits only the given paths, with both trailers, and fills the ledger bracket', () => {
   const r = h.makeRepo();
@@ -26,7 +27,7 @@ test('batch-commit#001 commits only the given paths, with both trailers, and fil
     write(r.repo, 'src/b.js', 'b\n');
     write(r.repo, 'src/other.js', 'not this batch\n');
     const res = run(r.repo, [
-      '--feature-id', '0003F', '--task-id', 'T02', '--subject', 'feat(notes): add "tags" with $HOME and `ticks`',
+      ...OK, '--feature-id', '0003F', '--task-id', 'T02', '--subject', 'feat(notes): add "tags" with $HOME and `ticks`',
       '--ledger', LEDGER,
       '--line', 'T02: complete (commits {BASE}..{HEAD}, BUILD_STATUS=pass, review clean)',
       '--line', 'T02: minor (deferred): magic number',
@@ -40,6 +41,7 @@ test('batch-commit#001 commits only the given paths, with both trailers, and fil
     assert.equal(kv.STAGED, '2');
     assert.equal(kv.SKIPPED, '1', 'an absent path is skipped, not an error');
     assert.equal(kv.APPENDED, '2');
+    assert.equal(kv.VERIFIED, '1');
     const msg = r.git('log', '-1', '--format=%B').stdout;
     assert.match(msg, /^feat\(notes\): add "tags" with \$HOME and `ticks`/, 'the subject is verbatim');
     assert.match(msg, /^Task-Id: T02$/m);
@@ -57,7 +59,7 @@ test('batch-commit#002 without --task-id the commit carries Feature-Id only, and
   const r = h.makeRepo();
   try {
     write(r.repo, 'e2e/notes.qa.spec', 'spec\n');
-    const res = run(r.repo, ['--feature-id', '0003F', '--subject', 'test(e2e): notes specs', '--files', 'e2e/notes.qa.spec']);
+    const res = run(r.repo, [...OK, '--feature-id', '0003F', '--subject', 'test(e2e): notes specs', '--files', 'e2e/notes.qa.spec']);
     assert.equal(res.status, 0, res.output);
     const msg = r.git('log', '-1', '--format=%B').stdout;
     assert.doesNotMatch(msg, /Task-Id:/);
@@ -72,13 +74,13 @@ test('batch-commit#003 nothing to commit is a failure, never an empty commit', (
   const r = h.makeRepo();
   try {
     const before = r.git('rev-parse', 'HEAD').stdout.trim();
-    const absent = run(r.repo, ['--feature-id', 'F', '--subject', 's', '--files', 'missing.js']);
+    const absent = run(r.repo, [...OK, '--feature-id', 'F', '--subject', 's', '--files', 'missing.js']);
     assert.equal(absent.status, 1, absent.output);
     write(r.repo, 'same.js', 'x\n');
     r.git('add', 'same.js');
     r.git('commit', '-q', '-m', 'seed');
     const seeded = r.git('rev-parse', 'HEAD').stdout.trim();
-    const unchanged = run(r.repo, ['--feature-id', 'F', '--subject', 's', '--files', 'same.js']);
+    const unchanged = run(r.repo, [...OK, '--feature-id', 'F', '--subject', 's', '--files', 'same.js']);
     assert.equal(unchanged.status, 1, unchanged.output);
     assert.ok(unchanged.stderr.includes('ERROR=nothing staged'), unchanged.stderr);
     assert.equal(r.git('rev-parse', 'HEAD').stdout.trim(), seeded);
@@ -94,13 +96,15 @@ test('batch-commit#004 misuse exits 2 before any git write', () => {
     write(r.repo, 'a.js', 'a\n');
     const cases = [
       [],
-      ['--subject', 's', '--files', 'a.js'],
-      ['--feature-id', 'F', '--files', 'a.js'],
-      ['--feature-id', 'F', '--subject', 's'],
-      ['--feature-id', 'F', '--subject', 's', '--files'],
-      ['--feature-id', 'F', '--subject', 's', '--line', 'x', '--files', 'a.js'],
-      ['--feature-id', 'F', '--subject', 's', '--ledger', LEDGER, '--line', 'two\nlines', '--files', 'a.js'],
+      [...OK, '--subject', 's', '--files', 'a.js'],
+      [...OK, '--feature-id', 'F', '--files', 'a.js'],
+      [...OK, '--feature-id', 'F', '--subject', 's'],
+      [...OK, '--feature-id', 'F', '--subject', 's', '--files'],
+      [...OK, '--feature-id', 'F', '--subject', 's', '--line', 'x', '--files', 'a.js'],
+      [...OK, '--feature-id', 'F', '--subject', 's', '--ledger', LEDGER, '--line', 'two\nlines', '--files', 'a.js'],
       ['--feature-id', 'F', '--subject', 's', '--bogus', 'x', '--files', 'a.js'],
+      ['--feature-id', 'F', '--subject', 's', '--files', 'a.js'],
+      ['--feature-id', 'F', '--subject', 's', '--verify', ' ', '--files', 'a.js'],
     ];
     for (const args of cases) {
       const res = run(r.repo, args);
@@ -116,11 +120,36 @@ test('batch-commit#005 a ledger refusal after the commit exits 1 and still print
   const r = h.makeRepo();
   try {
     write(r.repo, 'a.js', 'a\n');
-    const res = run(r.repo, ['--feature-id', 'F', '--subject', 's', '--ledger', LEDGER, '--line', 'Final review: ok', '--files', 'a.js']);
+    const res = run(r.repo, [...OK, '--feature-id', 'F', '--subject', 's', '--ledger', LEDGER, '--line', 'Final review: ok', '--files', 'a.js']);
     assert.equal(res.status, 1, res.output);
     const kv = h.parseKV(res.stdout);
     assert.ok(kv.BASE && kv.HEAD && kv.BASE !== kv.HEAD, res.stdout);
     assert.ok(res.stderr.includes('the commit landed'), res.stderr);
+  } finally {
+    r.cleanup();
+  }
+});
+
+test('batch-commit#006 a failing verify stops everything: nothing staged, no commit, no ledger line', () => {
+  const r = h.makeRepo();
+  try {
+    const before = r.git('rev-parse', 'HEAD').stdout.trim();
+    write(r.repo, 'a.js', 'a\n');
+    const res = run(r.repo, [
+      '--verify', 'node -e "process.exit(0)"',
+      '--verify', 'node -e "console.log(\'4 failing\'); process.exit(3)"',
+      '--feature-id', 'F', '--task-id', 'T03', '--subject', 's', '--ledger', LEDGER,
+      '--line', 'T03: complete (commits {BASE}..{HEAD}, BUILD_STATUS=pass, review clean)', '--files', 'a.js',
+    ]);
+    assert.equal(res.status, 1, res.output);
+    const kv = h.parseKV(res.stdout);
+    assert.equal(kv.EXIT, '3');
+    assert.ok(kv.VERIFY_FAILED.includes('process.exit(3)'), res.stdout);
+    assert.ok(res.stderr.includes('4 failing'), 'the end of the failing output is shown');
+    assert.equal(kv.BASE, undefined, 'no commit contract');
+    assert.equal(r.git('rev-parse', 'HEAD').stdout.trim(), before, 'no commit');
+    assert.equal(r.git('status', '--porcelain').stdout.trim(), '?? a.js', 'nothing staged');
+    assert.equal(fs.existsSync(path.join(r.repo, LEDGER)), false, 'no ledger line');
   } finally {
     r.cleanup();
   }

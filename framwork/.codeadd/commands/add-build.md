@@ -158,7 +158,7 @@ line on an epic (`EPIC_DELIVERY` = `automatic` | `semi-automatic` | absent). No 
 **Runs the feature's recorded branch decision (from `about.md` `branch:`) — build executes, never decides the name.**
 
 1. Resolve target: explicit `F[NNNN]` arg > `FEATURE_ID` from status.cjs (branch) > ask-gate listing `PENDING:` features from status.cjs output. Normalize to the canonical `[NNNN][L]` ID the script expects.
-2. Run `node .codeadd/scripts/build-setup.cjs <FEATURE_ID> [--worktree]`.
+2. Run `node .codeadd/scripts/build-setup.cjs <FEATURE_ID> [--worktree]` alone: a non-zero exit shows with its stderr, so add no `echo $?`.
 3. On non-zero exit: STOP, show stderr verbatim, let the user decide (dirty tree, missing docs, invalid `branch:`) — NEVER auto-resolve. **Deciding**, in every state.
 4. If `WORKTREE:` in output: inform the path and instruct that implementation happens inside it (subsequent commands run in that directory). Read `COPIED=` only when the line is present: report what was copied; on `COPIED=none`, say the worktree has no installed framework, ask the user to run `npx codeadd install` inside it (or copy `.codeadd/` and the installed provider folders listed in the `.gitignore` ADD block), and WAIT — **Deciding**, in every state; do not run `status.cjs` there before. No line (in-place mode, or a worktree that already existed) means nothing to report.
 5. Then re-run `status.cjs` (now on the feature branch/worktree) and continue to STEP add-build.detect.
@@ -820,20 +820,21 @@ Run the four gates below **in this order**, and only reach step 4 if 1, 2 and 3 
    commit. Go back to STEP add-build.merge-ticks.
 2. **`SPEC_STATUS` is not `INCOMPLETE`** *(DEVELOPMENT and CORRECTION MODE)*. ⛔ IF it is: DO NOT commit.
    Implement the missing spec items or escalate, then re-validate.
-3. **The build PASSED** *(every mode; in TASKS MODE also the task's `Verify` command exits 0)*. Run the project
-   build command (AGENTS.md) and read its exit status in this session. ⛔ IF it is red: DO NOT commit.
-   Dispatch `@fix-agent` per the **Correction Dispatch** contract and return to this gate afterwards.
-   `BUILD_STATUS: pass` is a fact you observed, never one you assumed.
+3. **The build PASSED** *(every mode; in TASKS MODE also the task's `Verify` command exits 0)*. Pass the project
+   build command (AGENTS.md), and the task's `Verify` in TASKS MODE, as `--verify` below: the script runs them
+   first and stages nothing when one fails. ⛔ ON `VERIFY_FAILED=`: DO NOT commit another way, and never chain a
+   test run before the script. Dispatch `@fix-agent` per the **Correction Dispatch** contract and return to this
+   gate afterwards. `BUILD_STATUS: pass` is a fact the script observed, never one you assumed.
 4. **NOW commit — and record the bracket.**
 
-It records `BATCH_BASE`, stages each given path (skipping an absent one), commits with the
-trailers, records `HEAD` and appends each `--line` with `{BASE}..{HEAD}` filled in.
+It runs each `--verify`, records `BATCH_BASE`, stages each given path (skipping an absent one), commits
+with the trailers, records `HEAD` and appends each `--line` with `{BASE}..{HEAD}` filled in.
 
 ```bash
 # --files: THIS batch's paths, the IMPLEMENTATION subagent's FILES_CREATED + FILES_MODIFIED.
 # Not the validator's: it is read-only. _build/ ignores itself.
 node .codeadd/scripts/batch-commit.cjs --feature-id "${FEATURE_ID}" --task-id "${TASK_ID}" \
-  --subject "<type>(<scope>): <subject per add--commit>" --ledger "${LEDGER_FILE}" \
+  --verify "<build command>" --verify "<the task's Verify, TASKS MODE>" --subject "<type>(<scope>): <subject per add--commit>" --ledger "${LEDGER_FILE}" \
   --line "${TASK_ID}: complete (commits {BASE}..{HEAD}, BUILD_STATUS=pass, review clean)" \
   --files ${AREA_FILES}
 ```

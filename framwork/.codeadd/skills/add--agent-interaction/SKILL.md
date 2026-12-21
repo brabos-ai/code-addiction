@@ -166,3 +166,4 @@ NEVER:
 - Ask a question the step does not need answered to move on
 - Offer an alternative, exception or workaround at an error stop
 - Put a shell variable, a `$(...)`, or commands chained with `&&`, `;` or `|` in one shell call: write the values out and run one command per call, because no one is there to approve a command the engine's safety check holds back
+- Write a file through the shell (`cat >`, `>>`, a heredoc, `sed -i`) or `cd` away from the repository root: edit with the file tools, and run every command from the root
