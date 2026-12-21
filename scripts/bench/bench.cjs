@@ -160,6 +160,7 @@ function setupProject(work, opts, candidate, version) {
     env: { ...process.env, CODEADD_BENCH_ZIP: candidate.zipPath, NODE_OPTIONS: `--import=${preload}` },
   });
   lib.installCliShim(project, path.join(candidate.copy, 'cli', 'bin', 'codeadd.js'));
+  lib.pointMcpAtCandidate(project, path.join(candidate.copy, 'cli', 'bin', 'codeadd.js'));
   must('git', ['add', '-A'], { cwd: project });
   must('git', [...GIT_ID, 'commit', '-q', '-m', 'chore: install codeadd', '--allow-empty'], { cwd: project });
   must('git', ['push', '-q'], { cwd: project });

@@ -77,6 +77,7 @@ test('provider arguments: Claude takes the schema text and a spend cap, Antigrav
   assert.ok(!c.some((a) => /bypassPermissions|dangerously/.test(a)));
   assert.ok(c.includes('Bash(npx codeadd:*)'), 'the graph search runs without an approval');
   assert.ok(!c.includes('Bash(npx:*)'), 'npx stays limited to the CLI');
+  assert.ok(c.includes('Bash(npx --no-install codeadd:*)') && c.includes('mcp__codeadd-docs'), 'both routes to the graph search are allowed');
   const a = lib.providerArgs({ ...base, provider: 'antigrav', session: 'conv', maxBudgetUsd: null });
   assert.equal(a[a.indexOf('--json-schema') + 1], '/p/schema.json');
   assert.equal(a[a.indexOf('--conversation') + 1], 'conv');
@@ -164,4 +165,19 @@ test('npx codeadd in the fixture runs the candidate CLI, and the shim stays out 
   assert.equal(exclude.match(/^\/node_modules\/$/gm).length, 1, 'excluded once, even when run twice');
   const status = spawnSync('git', ['status', '--porcelain'], { cwd: project, encoding: 'utf8' }).stdout;
   assert.ok(!/node_modules/.test(status), status);
+});
+
+test('the installed docs MCP server runs the candidate CLI, not a published release', () => {
+  const os = require('node:os');
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-mcp-'));
+  assert.equal(lib.pointMcpAtCandidate(project, '/c/cli/bin/codeadd.js'), false, 'no .mcp.json, nothing to do');
+  const other = { command: 'npx', args: ['-y', 'other'] };
+  fs.writeFileSync(path.join(project, '.mcp.json'), JSON.stringify({ mcpServers: {
+    'codeadd-docs': { command: 'npx', args: ['-y', 'codeadd@9.9.9', 'mcp', '--corpus=docs'] }, other,
+  } }));
+  assert.equal(lib.pointMcpAtCandidate(project, '/c/cli/bin/codeadd.js'), true);
+  const after = JSON.parse(fs.readFileSync(path.join(project, '.mcp.json'), 'utf8')).mcpServers;
+  assert.equal(after['codeadd-docs'].command, process.execPath);
+  assert.deepEqual(after['codeadd-docs'].args, ['/c/cli/bin/codeadd.js', 'mcp', '--corpus=docs']);
+  assert.deepEqual(after.other, other, 'other servers are left alone');
 });

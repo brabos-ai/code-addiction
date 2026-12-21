@@ -222,7 +222,8 @@ function providerArgs({ provider, prompt, session, schemaText, schemaPath, model
   if (provider === 'claude') {
     const args = ['-p', prompt, '--output-format', 'json', '--json-schema', schemaText, '--max-turns', String(maxTurns),
       '--permission-mode', 'acceptEdits',
-      '--allowedTools', 'Read', 'Glob', 'Grep', 'Edit', 'Write', 'Agent', 'Bash(node:*)', 'Bash(npm:*)', 'Bash(git:*)', 'Bash(npx codeadd:*)'];
+      '--allowedTools', 'Read', 'Glob', 'Grep', 'Edit', 'Write', 'Agent', 'Bash(node:*)', 'Bash(npm:*)', 'Bash(git:*)', 'Bash(npx codeadd:*)',
+      'Bash(npx --no-install codeadd:*)', 'mcp__codeadd-docs'];
     if (maxBudgetUsd !== null && maxBudgetUsd !== undefined) args.push('--max-budget-usd', String(maxBudgetUsd));
     if (model) args.push('--model', model);
     if (session) args.push('--resume', session);
@@ -264,8 +265,33 @@ function installCliShim(project, cliBin) {
   return shim;
 }
 
+/**
+ * Point the installed `codeadd-docs` MCP server at this checkout's CLI. The installer registers it as
+ * `npx -y codeadd@<version> mcp ...`, which fetches a published release, never the candidate. Only
+ * `.mcp.json` (Claude Code's file) is rewritten, and only that one entry; a project without it is
+ * left alone.
+ * @param {string} project
+ * @param {string} cliBin  absolute path of the candidate's `cli/bin/codeadd.js`
+ * @returns {boolean} whether the entry was rewritten
+ */
+function pointMcpAtCandidate(project, cliBin) {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const file = path.join(project, '.mcp.json');
+  if (!fs.existsSync(file)) return false;
+  const config = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const entry = config && config.mcpServers && config.mcpServers['codeadd-docs'];
+  if (!entry || !Array.isArray(entry.args)) return false;
+  const at = entry.args.indexOf('mcp');
+  if (at === -1) return false;
+  config.mcpServers['codeadd-docs'] = { ...entry, command: process.execPath, args: [cliBin, ...entry.args.slice(at)] };
+  fs.writeFileSync(file, `${JSON.stringify(config, null, 2)}\n`);
+  return true;
+}
+
 module.exports = {
   installCliShim,
+  pointMcpAtCandidate,
   FLOWS,
   NEVER,
   PROVIDERS,

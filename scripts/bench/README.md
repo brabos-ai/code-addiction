@@ -14,7 +14,8 @@ CI runs only its pure parts (`scripts/tests/bench.test.cjs`) and `--dry-run`.
 2. Copies the fixture's `project/` into a temp git repo whose `origin` is a local bare repo, and
    installs the zip with the real CLI: `codeadd install --providers <p> --enable-feature agent-mode`.
    `npx codeadd` in that repo runs this checkout's CLI (a shim in `node_modules/.bin`, kept out of git),
-   and Claude Code may run it without asking, so the framework's graph search reads the candidate's code.
+   the `codeadd-docs` MCP server in `.mcp.json` is pointed at the same CLI, and Claude Code may use
+   either without asking, so the framework's graph search reads the candidate's code.
 3. Drives the flow headless, one session per command, as a bot would (`agent-mode/README.md`):
    every question gets `recommended`, a question is answered in the same session, and the run ends
    at the publish question. `/add-done` and `/add-pull-request` never run, and nothing reaches GitHub.
