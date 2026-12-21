@@ -31,7 +31,7 @@
 // command's output on stderr, exit 1. A batch whose tests fail cannot be committed with
 // `BUILD_STATUS=pass`, whatever the caller ran before. At least one --verify or
 // --expect-red or --partial is required, and a syntax-only or load-only check (`node --check`,
-// `node -e "require(...)"`, `bash -n`, `py_compile`, `true`, `echo`) is refused as a verify: it
+// `node -e "require ..."`, `bash -n`, `py_compile`, `true`, `echo`) is refused as a verify: it
 // proves nothing about the tests. A --partial alone is enough: no passing command is needed beside it.
 //
 // THE TDD RED PHASE IS EXPLICIT: a commit of tests written before their code passes them as
