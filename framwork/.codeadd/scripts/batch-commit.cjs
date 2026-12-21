@@ -10,11 +10,14 @@
 // Usage:
 //   node .codeadd/scripts/batch-commit.cjs --feature-id <ID> --subject "<message>"
 //        --verify "<command that must pass>"... [--expect-red "<test that must fail>"...]
-//        [--task-id <T0N|area>] [--ledger <LEDGER_FILE> --line "<line>"...] --files <path>...
+//        [--partial "<task test still needing a later task>"...] [--task-id <T0N|area>]
+//        [--tasks <TASKS_FILE>] [--ledger <LEDGER_FILE> --line "<line>"...] --files <path>...
 // In a --line, `{BASE}` and `{HEAD}` are replaced by the hashes this call recorded and
-// `{STATUS}` by `red` when an --expect-red ran, `pass` otherwise:
+// `{STATUS}` by `red` when an --expect-red ran, `partial` when a --partial failed, `pass` otherwise:
 //   --line "T02: complete (commits {BASE}..{HEAD}, BUILD_STATUS={STATUS}, review clean)"
-// Output: VERIFIED=<n commands>, STATUS=pass|red, BASE=<sha>, HEAD=<sha>, STAGED=<n paths>, SKIPPED=<n absent>,
+// The last stdout lines always repeat the outcome (STATUS=, RESULT=, or VERIFY_FAILED= and EXIT=),
+// so a caller that reads only the end of the output still sees it.
+// Output: VERIFIED=<n commands>, STATUS=pass|red|partial, BASE=<sha>, HEAD=<sha>, STAGED=<n paths>, SKIPPED=<n absent>,
 //         then build-ledger.cjs's own LEDGER= / CREATED= / LINES= / APPENDED= lines when
 //         --line was given.
 // Exit:   0 committed (and ledger written, when asked). 2 CLI misuse, checked before any
@@ -34,6 +37,12 @@
 // --expect-red. Each must exit NON-zero (a test that already passes is wrong, so it stops the
 // script with `VERIFY_UNEXPECTED_PASS=`), STATUS is `red`, and a --line claiming
 // `BUILD_STATUS=pass` is refused. The build still goes in --verify and must pass.
+//
+// THE TASK'S OWN TEST: with --tasks and a T0N --task-id, the task's `Verify:` command from
+// tasks.md (its first backticked span) must be one of the --verify, --partial or --expect-red
+// commands, exactly. A filter of older tests that does not run the task's own is refused.
+// When those tests still need a later task, they go as --partial: the commit lands, STATUS is
+// `partial`, and a --line claiming `BUILD_STATUS=pass` is refused.
 //
 // ONE TASK PER COMMIT: --task-id is one id (`T03`) or one area name, never a range or a list,
 // and a --line that opens with a task id must open with this one.
@@ -63,6 +72,8 @@ const USAGE = [
   '         --verify "<command>"... [--ledger <LEDGER_FILE> --line "<line>"...] --files <path>...',
   '  --verify a build or test command; each must exit 0 before anything is staged',
   '  --expect-red a test written before its code; each must exit non-zero (TDD red phase)',
+  '  --partial the task\'s own tests that still need a later task; a failure records partial',
+  '  --tasks  tasks.md: the task\'s Verify command must be among the commands above',
   '  --line   a ledger line; {BASE} and {HEAD} are filled in. Needs --ledger.',
   '  --files  the batch\'s files, staged by path; must come last',
 ];
@@ -74,8 +85,9 @@ function usage(reason) {
 }
 
 function fail(reason, extra = '') {
-  if (extra) process.stdout.write(extra);
+  // stderr first, the KEY=VALUE outcome last, so the end of the output carries it.
   process.stderr.write(`ERROR=${reason}\n`);
+  if (extra) process.stdout.write(extra);
   process.exit(1);
 }
 
@@ -94,13 +106,29 @@ function projectRoot(dir) {
   return top.status === 0 && top.stdout.trim() ? top.stdout.trim() : dir;
 }
 
+/** A task's `Verify:` command in tasks.md: its first backticked span, '' when it has none, undefined when the task is absent. */
+function taskVerify(text, id) {
+  const lines = String(text).split(/\r?\n/);
+  const head = new RegExp(`^- \\[[ xX!]\\] ${id}\\b`);
+  const start = lines.findIndex((l) => head.test(l));
+  if (start === -1) return undefined;
+  for (let i = start + 1; i < lines.length && !/^\S/.test(lines[i]); i += 1) {
+    const m = /^\s+[-*]\s+Verify\s*:\s*(.*)$/.exec(lines[i]);
+    if (m) {
+      const tick = /`([^`]+)`/.exec(m[1]);
+      return tick ? tick[1].trim() : '';
+    }
+  }
+  return '';
+}
+
 function git(args) {
   const r = spawnSync('git', args, { encoding: 'utf8' });
   return { status: r.status, stdout: (r.stdout || '').trim(), stderr: (r.stderr || '').trim() };
 }
 
 function parse(args) {
-  const opts = { lines: [], verify: [], red: [], files: null };
+  const opts = { lines: [], verify: [], red: [], partial: [], files: null };
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
     if (a === '--files') {
@@ -108,12 +136,14 @@ function parse(args) {
       break;
     }
     const value = args[i + 1];
-    if (!['--feature-id', '--subject', '--task-id', '--ledger', '--line', '--verify', '--expect-red'].includes(a)) usage(`Unknown argument: ${a}`);
+    if (!['--feature-id', '--subject', '--task-id', '--ledger', '--line', '--verify', '--expect-red', '--partial', '--tasks'].includes(a)) usage(`Unknown argument: ${a}`);
     if (value === undefined) usage(`${a} needs a value`);
     i += 1;
     if (a === '--line') opts.lines.push(value);
     else if (a === '--verify') opts.verify.push(value);
     else if (a === '--expect-red') opts.red.push(value);
+    else if (a === '--partial') opts.partial.push(value);
+    else if (a === '--tasks') opts.tasks = value;
     else if (a === '--feature-id') opts.featureId = value;
     else if (a === '--subject') opts.subject = value;
     else if (a === '--task-id') opts.taskId = value;
@@ -131,8 +161,9 @@ function run(argv) {
   if (opts.files.some((f) => f === '')) usage('--files must not hold an empty path');
   if (opts.lines.length > 0 && !opts.ledger) usage('--line needs --ledger');
   if (opts.ledger !== undefined && opts.ledger === '') usage('--ledger must not be empty');
+  const commands = [...opts.verify, ...opts.red, ...opts.partial];
   if (opts.verify.length + opts.red.length === 0) usage('--verify is required: the build or test command that must pass first');
-  if ([...opts.verify, ...opts.red].some((v) => v.trim() === '')) usage('--verify and --expect-red must not be empty');
+  if (commands.some((v) => v.trim() === '')) usage('--verify, --expect-red and --partial must not be empty');
   const weak = opts.verify.find((v) => WEAK_VERIFY.test(v.trim()));
   if (weak) usage(`--verify "${weak}" is a syntax check, not a verify: pass the build and the task's tests`);
   if (opts.taskId !== undefined && !SINGLE_TASK.test(opts.taskId)) usage(`--task-id "${opts.taskId}" names more than one task: one commit per task`);
@@ -145,6 +176,20 @@ function run(argv) {
   for (const line of opts.lines) {
     if (line === '' || line.includes('\n')) usage('a --line must be one non-empty line');
   }
+  if (opts.tasks !== undefined) {
+    if (!opts.taskId || !/^T\d+$/.test(opts.taskId)) usage('--tasks needs a T0N --task-id');
+    let text;
+    try {
+      text = fs.readFileSync(path.resolve(projectRoot(process.cwd()), opts.tasks), 'utf8');
+    } catch {
+      usage(`--tasks ${opts.tasks} cannot be read`);
+    }
+    const own = taskVerify(text, opts.taskId);
+    if (own === undefined) usage(`${opts.taskId} is not a task of ${opts.tasks}`);
+    if (own && !commands.some((c) => c.trim() === own)) {
+      usage(`${opts.taskId}'s own Verify is \`${own}\`: pass it as --verify, --partial or --expect-red, not another filter`);
+    }
+  }
 
   process.chdir(projectRoot(process.cwd()));
 
@@ -155,18 +200,29 @@ function run(argv) {
   for (const cmd of opts.verify) {
     const v = sh(cmd);
     if (v.status !== 0) {
-      process.stdout.write(`VERIFY_FAILED=${cmd}\nEXIT=${v.status === null ? 'signal' : v.status}\n`);
-      fail(`verify failed, nothing was staged or committed:\n${tail(v)}`);
+      fail(`verify failed, nothing was staged or committed:\n${tail(v)}`,
+        `RESULT=not-committed\nVERIFY_FAILED=${cmd}\nEXIT=${v.status === null ? 'signal' : v.status}\n`);
     }
   }
   for (const cmd of opts.red) {
     const v = sh(cmd);
     if (v.status === 0) {
-      process.stdout.write(`VERIFY_UNEXPECTED_PASS=${cmd}\n`);
-      fail(`a red-phase test passed before its code exists: the test is wrong or the feature already exists. Nothing was staged:\n${tail(v)}`);
+      fail(`a red-phase test passed before its code exists: the test is wrong or the feature already exists. Nothing was staged:\n${tail(v)}`,
+        `RESULT=not-committed\nVERIFY_UNEXPECTED_PASS=${cmd}\n`);
     }
   }
-  const status = red ? 'red' : 'pass';
+  let partialFailed = false;
+  for (const cmd of opts.partial) {
+    const v = sh(cmd);
+    if (v.status !== 0) {
+      partialFailed = true;
+      process.stdout.write(`PARTIAL_FAILED=${cmd}\n`);
+    }
+  }
+  const status = red ? 'red' : partialFailed ? 'partial' : 'pass';
+  if (status !== 'pass' && opts.lines.some((l) => /BUILD_STATUS=pass/.test(l))) {
+    usage(`this commit is ${status}: write BUILD_STATUS={STATUS}, never pass. Nothing was staged`);
+  }
 
   const base = git(['rev-parse', 'HEAD']);
   if (base.status !== 0) fail(`git rev-parse HEAD failed: ${base.stderr}`);
@@ -191,8 +247,9 @@ function run(argv) {
   if (head.status !== 0) fail(`git rev-parse HEAD failed after the commit: ${head.stderr}`);
 
   const contract = `VERIFIED=${opts.verify.length + opts.red.length}\nSTATUS=${status}\nBASE=${base.stdout}\nHEAD=${head.stdout}\nSTAGED=${present.length}\nSKIPPED=${skipped}\n`;
+  const outcome = `STATUS=${status}\nRESULT=committed\n`;
   if (opts.lines.length === 0) {
-    process.stdout.write(contract);
+    process.stdout.write(contract + outcome);
     process.exit(0);
   }
 
@@ -202,9 +259,10 @@ function run(argv) {
     encoding: 'utf8',
   });
   if (ledger.status !== 0) {
-    fail(`the commit landed but build-ledger.cjs exited ${ledger.status}: ${(ledger.stderr || '').trim()}`, contract);
+    fail(`the commit landed but build-ledger.cjs exited ${ledger.status}: ${(ledger.stderr || '').trim()}`,
+      `${contract}STATUS=${status}\nRESULT=committed-ledger-refused\n`);
   }
-  process.stdout.write(contract + (ledger.stdout || ''));
+  process.stdout.write(contract + (ledger.stdout || '') + outcome);
   process.exit(0);
 }
 
@@ -212,4 +270,4 @@ if (require.main === module) {
   run(process.argv);
 }
 
-module.exports = { parse, projectRoot };
+module.exports = { parse, projectRoot, taskVerify };

@@ -219,3 +219,43 @@ test('batch-commit#009 run from inside .codeadd/docs, it works from the project 
     r.cleanup();
   }
 });
+
+test('batch-commit#010 --tasks requires the task\'s own Verify; a later-task dependency is recorded as partial', () => {
+  const r = h.makeRepo();
+  try {
+    const own = 'node -e "process.exit(1)"';
+    write(r.repo, 'tasks.md', `## Execution\n- [ ] T02 add tags\n  - Files: src/a.js\n  - Verify: \`${own}\`\n- [ ] T03 other\n  - Verify: browser check\n`);
+    write(r.repo, 'src/a.js', 'a\n');
+    const base = ['--feature-id', 'F', '--task-id', 'T02', '--subject', 's', '--tasks', 'tasks.md'];
+    const filtered = run(r.repo, [...OK, ...base, '--files', 'src/a.js']);
+    assert.equal(filtered.status, 2, 'a verify that is not the task\'s own is refused');
+    assert.ok(filtered.stderr.includes('own Verify'), filtered.stderr);
+    const claim = run(r.repo, [...OK, ...base, '--partial', own, '--ledger', LEDGER, '--line', 'T02: complete (BUILD_STATUS=pass)', '--files', 'src/a.js']);
+    assert.equal(claim.status, 2, 'a partial commit cannot claim pass');
+    assert.equal(r.git('status', '--porcelain').stdout.includes('A '), false, 'nothing staged');
+    const res = run(r.repo, [...OK, ...base, '--partial', own, '--ledger', LEDGER,
+      '--line', 'T02: complete (commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})', '--files', 'src/a.js']);
+    assert.equal(res.status, 0, res.output);
+    const kv = h.parseKV(res.stdout);
+    assert.equal(kv.STATUS, 'partial');
+    assert.ok(h.read(path.join(r.repo, LEDGER)).includes('BUILD_STATUS=partial'));
+    const missing = run(r.repo, [...OK, '--feature-id', 'F', '--task-id', 'T09', '--subject', 's', '--tasks', 'tasks.md', '--files', 'src/a.js']);
+    assert.equal(missing.status, 2, 'a task absent from tasks.md is refused');
+  } finally {
+    r.cleanup();
+  }
+});
+
+test('batch-commit#011 the outcome is the last thing on stdout, success or failure', () => {
+  const r = h.makeRepo();
+  try {
+    write(r.repo, 'a.js', 'a\n');
+    const last = (out) => out.trim().split('\n').slice(-2).join('\n');
+    const bad = run(r.repo, ['--verify', 'node -e "process.exit(4)"', '--feature-id', 'F', '--subject', 's', '--files', 'a.js']);
+    assert.match(last(bad.stdout), /^VERIFY_FAILED=.*\nEXIT=4$/);
+    const good = run(r.repo, [...OK, '--feature-id', 'F', '--subject', 's', '--ledger', LEDGER, '--line', 'x: done', '--files', 'a.js']);
+    assert.equal(last(good.stdout), 'STATUS=pass\nRESULT=committed');
+  } finally {
+    r.cleanup();
+  }
+});

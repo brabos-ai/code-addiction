@@ -18,7 +18,7 @@ OVERRIDE execution with TDD ordering:
    b. Implement DATABASE tasks
    c. Implement BACKEND tasks → run tests as gate (not just build)
    d. Implement FRONTEND tasks → run tests as gate
-   e. IF tests fail after implementation: iterate until tests pass (max 3 attempts)
+   e. IF tests fail after implementation: iterate until tests pass (max 3 attempts); a task whose own tests still need a later task commits them as `--partial`
 <!-- /section:tasks-flow -->
 
 <!-- section:gate -->

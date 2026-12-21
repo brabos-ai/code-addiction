@@ -38,7 +38,7 @@ You are a frontend implementation specialist. Your role is to implement client-s
 
 ## Constraints
 
-- Write and edit files with the file tools, never through the shell (`cat >`, `>>`, a heredoc, `sed -i`, `python -`), and run every command from the repository root: a headless run denies the rest.
+- Run one literal command per call from the repository root: no shell variable, `$(...)`, `{a,b}`, `cd`, or commands joined with `&&`, `;` or `|`. Write files with the file tools, never `cat >`, `>>`, a heredoc, `sed -i` or `python -`. A headless run denies the rest.
 - Use the project's component library (as recorded in conventions / the design-system inventory) — never add new UI libraries
 - Follow existing state management pattern (as recorded in conventions)
 - Match existing code style: naming, exports, file structure

@@ -48,7 +48,7 @@ You are a database specialist. Your role is to design schemas, create migrations
 
 ## Constraints
 
-- Write and edit files with the file tools, never through the shell (`cat >`, `>>`, a heredoc, `sed -i`, `python -`), and run every command from the repository root: a headless run denies the rest.
+- Run one literal command per call from the repository root: no shell variable, `$(...)`, `{a,b}`, `cd`, or commands joined with `&&`, `;` or `|`. Write files with the file tools, never `cat >`, `>>`, a heredoc, `sed -i` or `python -`. A headless run denies the rest.
 - Use the project's established migration tool — never introduce a new one
 - Match existing naming conventions exactly
 - Tenancy pattern as recorded; never introduce it
