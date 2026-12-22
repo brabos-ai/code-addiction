@@ -1140,7 +1140,7 @@ Walk the run and confirm one line exists for each of:
 | Event | Ledger line shape |
 |---|---|
 | pre-flight scan | `Preflight: <row>` — one per pair and per task, plus a `Ruling:` per conflict |
-| task completed | `T0N: complete (commits BASE..HEAD, BUILD_STATUS=pass, review clean)`, `red` for a TDD test task — in TASKS MODE the tail reads `validation at area end` |
+| task completed | `T0N: complete (commits BASE..HEAD, BUILD_STATUS=pass, review clean)`, `T-TEST-NN` and `red` for a TDD test task, the status always written as `{STATUS}` — in TASKS MODE the tail reads `validation at area end` |
 | TASKS MODE: area validated | `<area>: validated (commits AREA_BASE..HEAD, N violations, SPEC_STATUS=<value>)` — once per area, after its last task |
 | fix round | `T0N: fix round N/3 (X addressed, Y open; commits FIX_BASE..HEAD)` |
 | fix round, build-only (`E2E` in place of `T0N` for an e2e wave) | `T0N: fix round N/3 (build-only — build green, tests green; commits FIX_BASE..HEAD)` |

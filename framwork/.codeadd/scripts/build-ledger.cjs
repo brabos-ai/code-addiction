@@ -33,7 +33,8 @@
  * names a different NNN is refused: it would cite a review that does not exist,
  * or hide one that does.
  *
- * A TASK'S `complete` LINE IS PROVED BY ITS COMMITS: `T0N: complete (commits BASE..HEAD, …)`
+ * A TASK'S `complete` LINE IS PROVED BY ITS COMMITS: `T0N: complete (commits BASE..HEAD, …)`,
+ * or `T-TEST-NN: complete (…)` for a TDD contract test,
  * is appended only when BASE..HEAD holds at least one commit and every commit in it carries the
  * trailer `Task-Id: T0N`, as batch-commit.cjs writes it. A line naming another task's commits,
  * an empty range or a hash git does not know exits 2 and writes nothing: a task cannot be
@@ -171,7 +172,7 @@ function checkLine(line, ledgerDir) {
   return line;
 }
 
-const COMPLETE_LINE = /^(T\d+): complete \(commits ([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})\b/;
+const COMPLETE_LINE = /^(T\d+|T-TEST-\d+): complete \(commits ([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})\b/;
 
 /** A task's complete line must name a range whose every commit carries that task's Task-Id. */
 function checkComplete(line) {

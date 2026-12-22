@@ -470,6 +470,9 @@ test('build-ledger#024 a task\'s complete line needs commits that carry its Task
       assert.ok(res.stderr.includes('Only batch-commit.cjs closes a task'), res.stderr);
       assert.equal(fs.existsSync(abs(r.repo, LEDGER)), false, 'nothing written, not even the other line');
     }
+    const test = h.runScript('build-ledger', [LEDGER, `T-TEST-01: complete (commits ${base}..${head}, BUILD_STATUS=red)`], { cwd: r.repo });
+    assert.equal(test.status, 2, 'a TDD test task\'s complete line is checked too');
+    assert.ok(test.stderr.includes('Task-Id: T-TEST-01'), test.stderr);
     const ok = h.runScript('build-ledger', [LEDGER, `T02: complete (commits ${base}..${head}, BUILD_STATUS=pass)`], { cwd: r.repo });
     assert.equal(ok.status, 0, ok.output);
     assert.ok(ledgerLines(r.repo).includes(`T02: complete (commits ${base}..${head}, BUILD_STATUS=pass)`));
