@@ -1,0 +1,40 @@
+---
+import { getCompactEpisodesForSection, type DocsSectionId } from "../data/videos";
+import { useT, localeHref } from "../i18n";
+
+interface Props {
+  sectionId: DocsSectionId;
+}
+
+const { sectionId } = Astro.props;
+const locale = Astro.currentLocale ?? "en";
+const t = useT(locale);
+const compactEpisodes = getCompactEpisodesForSection(sectionId);
+const episodeCopy = t<{ title: string; desc: string }[]>("videos.episodes");
+---
+
+{compactEpisodes.length > 0 && (
+  <div class="mt-6 flex flex-wrap gap-3">
+    {compactEpisodes.map((ep) => {
+      const copy = episodeCopy[ep.ep - 1];
+      const label = t("docs.videos.compactLabel")
+        .replace("{ep}", String(ep.ep))
+        .replace("{title}", copy.title)
+        .replace("{duration}", ep.duration);
+      return (
+        <a
+          href={localeHref(locale, `videos#ep-${ep.ep}`)}
+          class="inline-flex items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.02] px-3.5 py-2 text-xs sm:text-sm text-muted-light hover:border-accent/30 hover:text-foreground transition-colors"
+        >
+          <svg class="w-4 h-4 text-accent shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+          <span>{label}</span>
+          <svg class="w-3.5 h-3.5 text-accent shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+          </svg>
+        </a>
+      );
+    })}
+  </div>
+)}

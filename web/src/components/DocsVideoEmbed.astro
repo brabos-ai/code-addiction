@@ -1,0 +1,55 @@
+---
+import YouTubeFacade from "./YouTubeFacade.astro";
+import { getPrimaryEpisodesForSection, type DocsSectionId } from "../data/videos";
+import { useT, localeHref } from "../i18n";
+
+interface Props {
+  sectionId: DocsSectionId;
+}
+
+const { sectionId } = Astro.props;
+const locale = Astro.currentLocale ?? "en";
+const t = useT(locale);
+const sectionEpisodes = getPrimaryEpisodesForSection(sectionId);
+const episodeCopy = t<{ title: string; desc: string }[]>("videos.episodes");
+---
+
+{sectionEpisodes.length > 0 && (
+  <div class="mt-8 rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+      <p class="font-mono text-accent text-xs tracking-widest uppercase flex items-center gap-2">
+        <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+        {t("docs.videos.embedEyebrow")}
+      </p>
+      <a
+        href={localeHref(locale, `videos#ep-${sectionEpisodes[0].ep}`)}
+        class="text-xs font-mono text-accent underline underline-offset-2 hover:text-accent-dim transition-colors"
+      >
+        {t("docs.videos.watchOnVideos")}
+      </a>
+    </div>
+
+    <div class:list={["grid gap-5", sectionEpisodes.length > 1 ? "sm:grid-cols-2" : "max-w-xl"]}>
+      {sectionEpisodes.map((ep) => {
+        const copy = episodeCopy[ep.ep - 1];
+        return (
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <a
+                href={localeHref(locale, `videos#ep-${ep.ep}`)}
+                class="font-display font-semibold text-sm sm:text-base text-foreground hover:text-accent transition-colors"
+              >
+                <span class="font-mono text-xs text-accent mr-1.5">{t("docs.videos.epPrefix")} {ep.ep}</span>
+                {copy.title}
+              </a>
+              <span class="font-mono text-xs text-muted-light shrink-0">{ep.duration}</span>
+            </div>
+            <YouTubeFacade id={ep.id} title={copy.title} duration={ep.duration} />
+          </div>
+        );
+      })}
+    </div>
+  </div>
+)}

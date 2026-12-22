@@ -29,6 +29,7 @@ export const en = {
       why: "Why",
       getStarted: "Get started",
       docs: "Docs",
+      videos: "Videos",
       github: "GitHub",
     },
     hero: {
@@ -94,6 +95,7 @@ export const en = {
       search: "Search",
       searchAria: "Search the docs",
       home: "Home",
+      videos: "Videos",
       github: "GitHub",
     },
     sidebar: {
@@ -534,6 +536,77 @@ export const en = {
       searchSuggestion: "No results for [SEARCH_TERM]. Try one of the following searches:",
       searching: "Searching for [SEARCH_TERM]...",
     },
+    videos: {
+      embedEyebrow: "Video walkthrough",
+      epPrefix: "Ep.",
+      watchOnVideos: "Open in Videos",
+      compactLabel: "Watch Ep. {ep}: {title} ({duration})",
+    },
+  },
+  videos: {
+    title: "Videos — Code Addiction",
+    description:
+      "8 short walkthrough videos (~13 min total) covering Code Addiction from installation and planning flows to optional features, plugins, and Agent Mode.",
+    nav: {
+      toggleMenu: "Toggle menu",
+      home: "Home",
+      docs: "Docs",
+      videos: "Videos",
+      github: "GitHub",
+    },
+    hero: {
+      eyebrow: "Video Documentation Series",
+      heading: 'Code Addiction in <span class="text-accent glow">8 Episodes</span>',
+      intro: "Short, practical walkthroughs from first install to autonomous Agent Mode. Watch in order or jump directly to the workflow you need.",
+      playlistCta: "Open full YouTube playlist",
+      statsEpisodes: "{count} episodes",
+      statsDuration: "~{minutes} min total ({duration})",
+      statsLanguage: "English (en-US) · Captions available",
+      languageNotice: "Videos are narrated in English (en-US) with YouTube captions (CC) available.",
+    },
+    player: {
+      playAria: "Play video: {title}",
+    },
+    episode: {
+      epPrefix: "Ep.",
+      watchOnYoutube: "Watch on YouTube",
+      readSection: "Docs section",
+      relatedSections: "Also covered in",
+    },
+    episodes: [
+      {
+        title: "What is Code Addiction and why use it",
+        desc: "An introduction to Code Addiction, the spec-driven framework for AI coding assistants, and how structured workflows take features from idea to delivery.",
+      },
+      {
+        title: "Install & First Setup in 2 Minutes",
+        desc: "Install Code Addiction with a single command, inspect what gets added to your project, and run /add-setup across supported providers.",
+      },
+      {
+        title: "From Idea to Plan",
+        desc: "See how /add-brainstorm, /add-new, and /add-plan turn an initial idea into specs, UX contracts, and an actionable implementation plan.",
+      },
+      {
+        title: "Build, Review & Ship",
+        desc: "Follow /add-build, /add-review, and /add-done through subagent-driven implementation, quality gates, and final delivery.",
+      },
+      {
+        title: "Daily Workflows & Hotfixes",
+        desc: "Choose between Complete, Standard, Lean, and Emergency flows with /add-hotfix and everyday slash commands.",
+      },
+      {
+        title: "Optional Features & Plugins",
+        desc: "Toggle optional pipeline features like TDD, QA, and docs pruning, and connect external plugins like GitNexus, Playwright, and Design.",
+      },
+      {
+        title: "Agent Mode: PM, Tech Lead & Coding Agent",
+        desc: "Understand how Agent Mode splits work between the Technical PM, Tech Lead, and headless coding agents in isolated worktrees.",
+      },
+      {
+        title: "Configuring Agents in Practice",
+        desc: "Enable agent-mode, choose autonomy levels, and configure headless runs with batched questions and clear completion statuses.",
+      },
+    ],
   },
 };
 

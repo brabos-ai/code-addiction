@@ -1,0 +1,273 @@
+---
+import Layout from "../layouts/Layout.astro";
+import LanguageToggle from "../components/LanguageToggle.astro";
+import YouTubeFacade from "../components/YouTubeFacade.astro";
+import {
+  PLAYLIST_URL,
+  SERIES_META,
+  episodes,
+  getEpisodeYouTubeUrl,
+  type DocsSectionId,
+} from "../data/videos";
+import { useT, localeHref, type Locale } from "../i18n";
+import "../styles/global.css";
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale = Astro.props.locale ?? (Astro.currentLocale === "pt-br" ? "pt-br" : "en");
+const t = useT(locale);
+const episodeCopy = t<{ title: string; desc: string }[]>("videos.episodes");
+
+const sectionLabelKey: Record<DocsSectionId, string> = {
+  about: "docs.sidebar.items.about",
+  install: "docs.sidebar.items.install",
+  setup: "docs.sidebar.items.setup",
+  commands: "docs.sidebar.items.commands",
+  flows: "docs.sidebar.items.flows",
+  scenarios: "docs.sidebar.items.scenarios",
+  features: "docs.sidebar.items.features",
+  "agent-mode": "docs.sidebar.items.agentMode",
+  plugins: "docs.sidebar.items.plugins",
+  providers: "docs.sidebar.items.providers",
+};
+
+const statsEpisodes = t("videos.hero.statsEpisodes").replace("{count}", String(SERIES_META.episodeCount));
+const statsDuration = t("videos.hero.statsDuration")
+  .replace("{minutes}", String(SERIES_META.approxMinutes))
+  .replace("{duration}", SERIES_META.totalDuration);
+---
+
+<Layout title={t("videos.title")} description={t("videos.description")}>
+  <!-- Nav -->
+  <nav transition:name="site-nav" class="fixed top-0 w-full z-50 backdrop-blur-md bg-surface/80 border-b border-white/5">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <button id="videos-mobile-toggle" class="md:hidden p-1 -ml-1 text-muted-light hover:text-foreground" aria-label={t("videos.nav.toggleMenu")} aria-controls="videos-mobile-menu" aria-expanded="false">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <a href={localeHref(locale, "")} class="font-display font-bold text-foreground tracking-tight text-lg">
+          <span class="text-accent">+</span> code addiction
+        </a>
+      </div>
+      <div class="hidden md:flex items-center gap-6">
+        <a href={localeHref(locale, "")} class="text-sm text-muted-light hover:text-accent transition-colors">{t("videos.nav.home")}</a>
+        <a href={localeHref(locale, "docs")} class="text-sm text-muted-light hover:text-accent transition-colors">{t("videos.nav.docs")}</a>
+        <a href={localeHref(locale, "videos")} aria-current="page" class="text-sm text-accent font-medium">{t("videos.nav.videos")}</a>
+        <LanguageToggle />
+        <a href="https://github.com/brabos-ai/code-addiction" target="_blank" rel="noopener" class="text-sm text-surface bg-accent hover:bg-accent-dim font-mono font-medium px-4 py-1.5 rounded-md transition-colors">
+          {t("videos.nav.github")}
+        </a>
+      </div>
+      <div class="flex md:hidden items-center">
+        <a href="https://github.com/brabos-ai/code-addiction" target="_blank" rel="noopener" class="text-sm text-surface bg-accent hover:bg-accent-dim font-mono font-medium px-3 py-1.5 rounded-md transition-colors">
+          {t("videos.nav.github")}
+        </a>
+      </div>
+    </div>
+
+    <!-- Mobile Menu Overlay -->
+    <div id="videos-mobile-menu" class="hidden md:hidden border-t border-white/5 bg-surface/95 backdrop-blur-md absolute w-full top-14 left-0 shadow-xl">
+      <div class="flex flex-col px-6 py-4 space-y-4">
+        <a href={localeHref(locale, "")} class="videos-mobile-link text-base font-medium text-muted-light hover:text-accent">{t("videos.nav.home")}</a>
+        <a href={localeHref(locale, "docs")} class="videos-mobile-link text-base font-medium text-muted-light hover:text-accent">{t("videos.nav.docs")}</a>
+        <a href={localeHref(locale, "videos")} aria-current="page" class="videos-mobile-link text-base font-medium text-accent">{t("videos.nav.videos")}</a>
+        <LanguageToggle class="text-sm" />
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl mx-auto px-6 pt-28 pb-20" data-pagefind-body>
+    <!-- Header -->
+    <header class="mb-12">
+      <p class="font-mono text-accent text-xs tracking-widest uppercase mb-4">{t("videos.hero.eyebrow")}</p>
+      <h1 class="font-display font-extrabold text-4xl sm:text-5xl mb-6" set:html={t("videos.hero.heading")} />
+      <p class="text-muted-light text-lg leading-relaxed max-w-3xl mb-6">{t("videos.hero.intro")}</p>
+
+      <!-- Series metadata & playlist CTA -->
+      <div class="flex flex-wrap items-center gap-3 mb-6">
+        <span class="font-mono text-xs px-3 py-1.5 rounded-lg border border-white/10 bg-white/[0.02] text-foreground">{statsEpisodes}</span>
+        <span class="font-mono text-xs px-3 py-1.5 rounded-lg border border-white/10 bg-white/[0.02] text-foreground">{statsDuration}</span>
+        <span class="font-mono text-xs px-3 py-1.5 rounded-lg border border-white/10 bg-white/[0.02] text-muted-light">{t("videos.hero.statsLanguage")}</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-4">
+        <a
+          href={PLAYLIST_URL}
+          target="_blank"
+          rel="noopener"
+          class="inline-flex items-center gap-2.5 bg-accent text-surface font-medium px-5 py-2.5 rounded-lg hover:bg-accent-dim transition-colors text-sm"
+        >
+          <svg class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+          </svg>
+          {t("videos.hero.playlistCta")}
+        </a>
+
+        <a
+          href={localeHref(locale, "docs")}
+          class="inline-flex items-center gap-2 text-accent border border-accent/30 hover:bg-accent/10 font-medium px-5 py-2.5 rounded-lg transition-colors text-sm"
+        >
+          {t("home.start.readDocs")}
+        </a>
+      </div>
+
+      {locale === "pt-br" && (
+        <div role="note" class="mt-6 rounded-xl border border-accent/30 bg-accent/[0.06] px-4 py-3 text-sm text-foreground flex items-start gap-3">
+          <span class="font-mono text-xs uppercase tracking-wider text-accent border border-accent/40 rounded px-1.5 py-0.5 shrink-0 mt-0.5">CC</span>
+          <p class="text-muted-light">{t("videos.hero.languageNotice")}</p>
+        </div>
+      )}
+    </header>
+
+    <!-- Episodes -->
+    <div class="space-y-8">
+      {episodes.map((ep) => {
+        const copy = episodeCopy[ep.ep - 1];
+        const ytUrl = getEpisodeYouTubeUrl(ep);
+        const primaryDocUrl = localeHref(locale, `docs#${ep.primarySection}`);
+        const primaryDocLabel = t(sectionLabelKey[ep.primarySection]);
+        return (
+          <article id={`ep-${ep.ep}`} class="scroll-mt-20 rounded-2xl border border-white/10 bg-white/[0.02] p-5 sm:p-6 hover:border-accent/20 transition-colors">
+            <div class="grid lg:grid-cols-12 gap-6 items-start">
+              <div class="lg:col-span-6">
+                <YouTubeFacade id={ep.id} title={copy.title} duration={ep.duration} />
+              </div>
+
+              <div class="lg:col-span-6 flex flex-col justify-between space-y-4">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2.5 mb-3">
+                    <span class="font-mono text-xs px-2.5 py-0.5 rounded bg-accent/10 border border-accent/25 text-accent">
+                      {t("videos.episode.epPrefix")} {ep.ep}
+                    </span>
+                    <span class="font-mono text-xs px-2.5 py-0.5 rounded border border-white/10 text-muted-light">
+                      {ep.duration}
+                    </span>
+                  </div>
+
+                  <h2 class="font-display font-bold text-xl sm:text-2xl text-foreground mb-2">
+                    {copy.title}
+                  </h2>
+                  <p class="text-muted-light text-sm sm:text-base leading-relaxed">
+                    {copy.desc}
+                  </p>
+                </div>
+
+                <div class="pt-2 border-t border-white/5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm">
+                  <a
+                    href={ytUrl}
+                    target="_blank"
+                    rel="noopener"
+                    class="inline-flex items-center gap-1.5 text-accent underline underline-offset-2 hover:text-accent-dim transition-colors font-mono"
+                  >
+                    {t("videos.episode.watchOnYoutube")}
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5h5v5M10 14L19 5M19 14v5H5V5h5" />
+                    </svg>
+                  </a>
+
+                  <a
+                    href={primaryDocUrl}
+                    class="inline-flex items-center gap-1.5 text-muted-light underline underline-offset-2 hover:text-foreground transition-colors"
+                  >
+                    <span>{t("videos.episode.readSection")}: {primaryDocLabel}</span>
+                  </a>
+
+                  {ep.compactSections.length > 0 && (
+                    <span class="text-muted-light">
+                      {t("videos.episode.relatedSections")}:{" "}
+                      {ep.compactSections.map((sec, idx) => (
+                        <>
+                          {idx > 0 && ", "}
+                          <a
+                            href={localeHref(locale, `docs#${sec}`)}
+                            class="text-muted-light underline underline-offset-2 hover:text-foreground transition-colors"
+                          >
+                            {t(sectionLabelKey[sec])}
+                          </a>
+                        </>
+                      ))}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/5 py-12 px-6">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
+      <div class="flex items-center gap-2">
+        <span class="font-display font-bold text-foreground"><span class="text-accent">+</span> code addiction</span>
+        <span class="text-muted text-sm ml-2">{t("home.footer.by")}</span>
+      </div>
+
+      <div class="flex items-center gap-6">
+        <a
+          href="https://github.com/brabos-ai/code-addiction"
+          target="_blank"
+          rel="noopener"
+          class="text-muted hover:text-accent transition-colors"
+          aria-label={t("home.footer.github")}
+        >
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+        </a>
+        <a
+          href="https://www.linkedin.com/in/maiconmatsubara/"
+          target="_blank"
+          rel="noopener"
+          class="text-muted hover:text-accent transition-colors"
+          aria-label={t("home.footer.linkedin")}
+        >
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+        </a>
+        <a
+          href="https://www.npmjs.com/package/codeadd"
+          target="_blank"
+          rel="noopener"
+          class="text-muted hover:text-accent transition-colors"
+          aria-label={t("home.footer.npm")}
+        >
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M1.763 0C.786 0 0 .786 0 1.763v20.474C0 23.214.786 24 1.763 24h20.474c.977 0 1.763-.786 1.763-1.763V1.763C24 .786 23.214 0 22.237 0zM5.13 5.323l13.837.019-.009 13.836h-3.464l.01-10.382h-3.456L12.04 19.17H5.113z"/></svg>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <script is:inline>
+    function initVideosNav() {
+      const toggle = document.getElementById('videos-mobile-toggle');
+      const menu = document.getElementById('videos-mobile-menu');
+      if (!toggle || !menu) return;
+
+      const pageAbort = new AbortController();
+      document.addEventListener('astro:before-swap', () => pageAbort.abort(), { once: true });
+
+      function setMenu(open) {
+        menu.classList.toggle('hidden', !open);
+        toggle.setAttribute('aria-expanded', String(open));
+      }
+
+      toggle.addEventListener('click', () => {
+        setMenu(menu.classList.contains('hidden'));
+      }, { signal: pageAbort.signal });
+
+      menu.querySelectorAll('.videos-mobile-link').forEach((link) => {
+        link.addEventListener('click', () => setMenu(false), { signal: pageAbort.signal });
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !menu.classList.contains('hidden')) {
+          setMenu(false);
+          toggle.focus();
+        }
+      }, { signal: pageAbort.signal });
+    }
+    document.addEventListener('astro:page-load', initVideosNav);
+  </script>
+</Layout>
