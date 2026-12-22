@@ -338,6 +338,7 @@ Write your full report to REPORT_FILE. Return inline ONLY:
 3. TESTS: [one line]
 4. CONCERNS: [if any]
 
+⛔ DO NOT write files through the shell (`cat >`, `>>`, a heredoc, `sed -i`): use the file tools.
 ⛔ DO NOT run git add, git commit or git tag. You leave your work in the tree;
    the coordinator commits it after the validator returns and the build passes.
 
