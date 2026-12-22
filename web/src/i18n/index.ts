@@ -38,6 +38,11 @@ export const SAME_IN_BOTH: string[] = [
   "docs.flows.nodes.brainstorm",
   "docs.flows.nodes.hotfix",
   "docs.scenarios.items.*.steps.*.cmd",
+  // videos: shared technical abbreviations and brand names
+  "docs.videos.epPrefix",
+  "videos.nav.docs",
+  "videos.nav.github",
+  "videos.episode.epPrefix",
 ];
 
 function leaves(node: unknown, prefix: string, out: Map<string, string>): Map<string, string> {
