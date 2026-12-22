@@ -112,6 +112,7 @@ STEP add-build.complete: Completion                  → Inform user based on mo
 - **COMMIT CONTRACT:** **One semantic commit per batch.** In TASKS MODE a batch is one `tasks.md` task (`T01`, `T02`, …); in DEVELOPMENT and CORRECTION MODE a batch is one area dispatch, because there are no task ids to commit against. Message follows `{{skill:add--commit/SKILL.md}}`, with the task id and the feature id as **trailers** (`Task-Id: T02`, `Feature-Id: ${FEATURE_ID}`) so the ledger, the commit and `tasks.md` can be joined later. ⛔ **In DEVELOPMENT and CORRECTION MODE the commit lands ONLY after the area validator returned AND the build passed** — a commit that lands before validation there is a commit of unvalidated code. **In TASKS MODE the commit gate is the build** plus the task's own `Verify` command; the area validator then runs once, after the area's last task, over the committed range, and what it finds goes to a fix round. STEP add-build.commit is the single place any commit happens
 - **LEDGER:** `${FEATURE_DIR}/build-ledger.md` (or `${SF_DIR}/build-ledger.md` on an epic) is read on entry and appended after **every** task, fix round, deferred minor, parked finding and ruling — always through `node .codeadd/scripts/build-ledger.cjs`, never by hand, one `--lines` call per step. A task carrying a `complete` line is NEVER re-dispatched
 - **FILE WRITES:** you write every file, tests included, with the Write and Edit tools, never `cat >`, `>>`, a heredoc or `sed -i`: a headless run denies them
+- **THE LEDGER IS APPEND-ONLY:** lines go in only through `build-ledger.cjs` and `batch-commit.cjs`. Never Write or Edit it; a wrong line is answered by a new line, never removed
 - **BRANCH SETUP FIRST:** build-setup.cjs MUST have exited 0 before any implementation step
 
 ---
@@ -1250,9 +1251,12 @@ separate.
 | Otherwise, the user says yes | `git push -u origin <branch>`, then write the PR body with the file-write tool to `.codeadd/.temp/<random-slug>.md`, run `gh pr create --body-file <file>` and delete the file, as in the publish recipe of `/add-pull-request`. Report the URL | `Publish: pr-opened <url>` |
 | Otherwise, the user says no | Nothing is pushed | `Publish: declined — local merge` |
 
-Append it through the script, like every other ledger event:
+The question is recorded before it is asked, in its own call, and the answer only after the user
+replies. The script refuses an answer with no question before it:
 
 ```bash
+node .codeadd/scripts/build-ledger.cjs "${LEDGER_FILE}" "Publish asked: push <branch> and open a PR"
+# ask, and WAIT; then, in a later turn:
 node .codeadd/scripts/build-ledger.cjs "${LEDGER_FILE}" "Publish: declined — local merge"
 ```
 

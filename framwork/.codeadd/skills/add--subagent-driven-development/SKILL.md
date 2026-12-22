@@ -161,6 +161,7 @@ backend: validated (commits a1b2c3d..f9a8b7c, 2 violations, SPEC_STATUS=complete
 T05: fix round 1/3 (build-only — build green, tests green; commits 0a1b2c3..1b2c3d4)
 Final review: passed (after review-000)
 Final review head: 1b2c3d4e5f60718293a4b5c6d7e8f901234567a
+Publish asked: push feat/F0003 and open a PR
 Publish: pr-opened https://github.com/org/repo/pull/42
 ```
 

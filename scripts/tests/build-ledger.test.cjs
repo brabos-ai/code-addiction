@@ -480,3 +480,30 @@ test('build-ledger#024 a task\'s complete line needs commits that carry its Task
     r.cleanup();
   }
 });
+
+test('build-ledger#025 a Publish answer needs an earlier Publish asked line, never in the same call', () => {
+  const r = h.makeRepo();
+  try {
+    const at = (args) => h.runScript('build-ledger', [LEDGER, ...args], { cwd: r.repo });
+    const early = at(['Publish: declined — local merge']);
+    assert.equal(early.status, 2, 'an answer with no question is refused');
+    assert.ok(early.stderr.includes('Publish asked:'), early.stderr);
+    assert.equal(fs.existsSync(abs(r.repo, LEDGER)), false, 'nothing written');
+    const both = at(['--lines', 'Publish asked: push feat/x and open a PR', 'Publish: declined — local merge']);
+    assert.equal(both.status, 2, 'question and answer in one call are refused');
+    assert.equal(fs.existsSync(abs(r.repo, LEDGER)), false, 'nothing written');
+    assert.equal(at(['Publish: on-main — nothing offered']).status, 0, 'on-main asks nothing');
+    assert.equal(at(['Publish asked: push feat/x and open a PR']).status, 0);
+    assert.equal(at(['Publish: declined — local merge']).status, 0, 'the answer after its question lands');
+    assert.equal(at(['Publish: pr-opened https://example.com/pull/1']).status, 2, 'a second answer needs a new question');
+    assert.equal(at(['Publish: pr-updated https://example.com/pull/1']).status, 0, 'pr-updated asks nothing');
+    assert.deepEqual(ledgerLines(r.repo).filter((l) => l.startsWith('Publish')), [
+      'Publish: on-main — nothing offered',
+      'Publish asked: push feat/x and open a PR',
+      'Publish: declined — local merge',
+      'Publish: pr-updated https://example.com/pull/1',
+    ]);
+  } finally {
+    r.cleanup();
+  }
+});

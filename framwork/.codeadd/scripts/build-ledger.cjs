@@ -40,6 +40,9 @@
  * an empty range or a hash git does not know exits 2 and writes nothing: a task cannot be
  * marked done by hand on top of a commit that was not its own.
  *
+ * A PUBLISH ANSWER NEEDS ITS QUESTION: `Publish: declined|pr-opened|no-gh` is appended only after
+ * an earlier call wrote `Publish asked: <offer>` with no answer since. Both in one call exit 2.
+ *
  * IT IS A LOG, NOT A SET: the same line twice appends twice. De-duplicating
  * would erase "fix round 1" followed by "fix round 2" of the same finding, and
  * would hide that a task was re-entered after a crash.
@@ -191,6 +194,34 @@ function checkComplete(line) {
   }
 }
 
+// THE PUBLISH ANSWER FOLLOWS ITS QUESTION: `Publish: declined|pr-opened|no-gh` records what the
+// user answered, so it needs a `Publish asked: <offer>` line already in the ledger, from an
+// earlier call, with no answer after it. The two never go in one call. `on-main` and `pr-updated`
+// ask nothing. The script cannot see the answer itself: it only refuses an answer with no question.
+const PUBLISH_ANSWER = /^Publish: (declined|pr-opened|no-gh)\b/;
+const PUBLISH_ASKED = /^Publish asked: \S/;
+
+function checkPublish(lines, ledgerFile) {
+  if (!lines.some((l) => PUBLISH_ANSWER.test(l))) return;
+  if (lines.some((l) => PUBLISH_ASKED.test(l))) {
+    process.stderr.write('Publish asked: and its answer never go in one call: append the question, ask, then append the answer.\n');
+    usage();
+  }
+  let pending = false;
+  try {
+    for (const l of fs.readFileSync(ledgerFile, 'utf8').split(/\r?\n/)) {
+      if (PUBLISH_ASKED.test(l)) pending = true;
+      else if (PUBLISH_ANSWER.test(l)) pending = false;
+    }
+  } catch {
+    pending = false;
+  }
+  if (!pending) {
+    process.stderr.write('A Publish: answer needs the question first: append "Publish asked: <what you offer>", ask the user, and append the answer only after they reply.\n');
+    usage();
+  }
+}
+
 function run(argv) {
   const args = argv.slice(2);
   const batch = args.length >= 2 && args[1] === '--lines';
@@ -208,6 +239,7 @@ function run(argv) {
   const LEDGER_DIR = posixDirname(LEDGER_FILE);
   const LINES = (batch ? args.slice(2) : [args[1]]).map((line) => checkLine(line, LEDGER_DIR));
   for (const line of LINES) checkComplete(line);
+  checkPublish(LINES, LEDGER_FILE);
 
   // mkdir -p, then fail loudly if the directory still cannot exist.
   try {
