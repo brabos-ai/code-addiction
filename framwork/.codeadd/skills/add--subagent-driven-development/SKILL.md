@@ -130,11 +130,13 @@ packages — lives in `${FEATURE_DIR}/_build/`, which ignores itself and never r
 **Append with the script, never by hand:**
 
 ```bash
-node .codeadd/scripts/build-ledger.cjs "${FEATURE_DIR}/build-ledger.md" "T01: complete (commits a1b2c3d..a1b2c3d, review clean)"
+node .codeadd/scripts/build-ledger.cjs "${FEATURE_DIR}/build-ledger.md" --lines \
+  "T01: complete (commits a1b2c3d..a1b2c3d, review clean)" \
+  "T01: minor (deferred): magic number in retry backoff"
 ```
 
-It creates the file with its identity header when absent and appends otherwise, printing `LEDGER=`,
-`CREATED=` and `LINES=`. It is a **log, not a set** — the same line twice appends twice, because
+A step's lines go in one `--lines` call; one bad line writes none. It creates the file with its
+identity header when absent, never rewrites it, and prints `LEDGER=`, `CREATED=` and `LINES=`. It is a **log, not a set** — the same line twice appends twice, because
 de-duplicating would erase "fix round 1" followed by "fix round 2" of the same finding.
 
 ### Canonical format
@@ -158,9 +160,6 @@ Final review: passed (after review-000)
 Final review head: 1b2c3d4e5f60718293a4b5c6d7e8f901234567a
 Publish: pr-opened https://github.com/org/repo/pull/42
 ```
-
-**The identity first line is written once, on creation.** A ledger whose identity changes mid-build is a
-ledger that cannot be trusted, so the header is never rewritten.
 
 **Every line that records work records its hash bracket** — `BASE..HEAD`, where `BASE` is
 `git rev-parse HEAD` taken *before* the dispatch and `HEAD` is taken *after* the agent's commits land.
@@ -200,7 +199,7 @@ Two kinds of row, and both are required:
    `Files` cover its `Produces`, its `Deps` cover the tasks its `Consumes` names).
 
 **The output is a table, not a verdict.** Writing "the scan is clean" without the rows is not a scan that
-ran — it is a claim that one did. Append the rows to the ledger with `build-ledger.cjs`, one line each.
+ran — it is a claim that one did. Append the rows to the ledger with `build-ledger.cjs`, one line per row, in one call.
 
 **Every conflict is ruled on before Task 1 is dispatched**, with the `Ruling:` recorded beside its row.
 A conflict carried into execution becomes two subagents building against two different names, discovered
@@ -649,7 +648,7 @@ Coordinator must confirm before reporting completion:
 
 **Reference scripts:**
 - `node .codeadd/scripts/status.cjs` — get feature context
-- `node .codeadd/scripts/build-ledger.cjs` — append one ledger line
+- `node .codeadd/scripts/build-ledger.cjs` — append ledger lines, one call per step
 - `node .codeadd/scripts/task-brief.cjs` — extract one task's block to its own file
 - `node .codeadd/scripts/review-package.cjs` — write the scoped diff for a range
 

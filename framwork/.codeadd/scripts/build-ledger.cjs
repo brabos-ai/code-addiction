@@ -1,15 +1,23 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * build-ledger.cjs — Append ONE line to a feature's build ledger, creating the
+ * build-ledger.cjs — Append lines to a feature's build ledger, creating the
  * file with its identity header when absent.
  *
  * Native port of build-ledger.sh (F10, product layer). Dependencies: Node
  * built-ins only. No shell, no git.
  *
  * Usage: node .codeadd/scripts/build-ledger.cjs <LEDGER_FILE> <LINE> [FEATURE_ID] [PLAN_PATH]
+ *        node .codeadd/scripts/build-ledger.cjs <LEDGER_FILE> --lines <LINE> [<LINE>...]
  * Output: KEY=VALUE lines — LEDGER=<path exactly as given>, CREATED=true|false,
- *         LINES=<entries after the header>.
+ *         LINES=<entries after the header>. The --lines form adds APPENDED=<n>.
+ *
+ * THE --lines FORM writes every line a step produced in ONE call (a task's
+ * `complete` line with its deferred minors, the pre-flight rows, the final
+ * review with its head). Each line passes the same checks as the single form,
+ * and ALL are checked before anything is written: one bad line writes none.
+ * The identity header, when this call creates the file, is derived from the
+ * ledger's directory. `--lines` is only an option in the second position.
  * Exit:   0 on success. 2 ONLY on CLI misuse — including a LINE that starts with
  *         `Final review:` and is outside the grammar `Final review: passed|ruled N|
  *         blocked N (after review-NNN)`, or that names a NNN other than the highest
@@ -81,6 +89,8 @@ const USAGE = [
   '  LINE         one event, one line — must not be empty and must not contain a newline',
   '  FEATURE_ID   optional; defaults to the ledger directory\'s name',
   '  PLAN_PATH    optional; defaults to <ledger directory>/plan.md',
+  '   or: build-ledger.cjs <LEDGER_FILE> --lines <LINE> [<LINE>...]',
+  '  --lines      every line a step produced, in one call; one bad line writes none',
 ];
 
 /** Misuse: print usage to stderr and exit 2. No success contract is printed. */
@@ -123,36 +133,25 @@ function countEntries(content) {
   return n;
 }
 
-function run(argv) {
-  const args = argv.slice(2);
-
-  // [ "$#" -ge 2 ] && [ "$#" -le 4 ] || usage
-  if (args.length < 2 || args.length > 4) usage();
-
-  const LEDGER_FILE = args[0];
-  let LINE = args[1];
-  const FEATURE_ID = args[2] !== undefined ? args[2] : '';
-  const PLAN_PATH = args[3] !== undefined ? args[3] : '';
-
-  // An empty ledger path is not a target, and an empty line is not an event:
-  // appending it would put a blank row in an append-only log.
-  if (LEDGER_FILE === '') usage();
-  if (LINE === '') usage();
+/**
+ * One event, checked: returns the line as it will be written, or exits 2.
+ * Every check runs BEFORE any directory or file is touched.
+ */
+function checkLine(line, ledgerDir) {
+  // An empty line is not an event: appending it would put a blank row in an append-only log.
+  if (line === '') usage();
 
   // One line per event is the whole shape. A multi-line LINE would break every
-  // reader that counts entries or resumes from the last one — misuse, refused
-  // BEFORE any directory or file is touched.
-  if (LINE.includes('\n')) usage();
+  // reader that counts entries or resumes from the last one.
+  if (line.includes('\n')) usage();
 
   // A `Final review:` verdict outside the grammar lands silently and breaks
   // converge-gates much later, at /add-done. Refused here, before any write.
   // `Final review head:` does not start with `Final review:`, so it passes.
-  const LEDGER_DIR = posixDirname(LEDGER_FILE);
-
-  if (LINE.startsWith('Final review:')) {
-    const nnn = highestReview(reviewRoot(LEDGER_DIR));
-    if (FINAL_REVIEW_BARE.test(LINE)) LINE = `${LINE} (after review-${nnn})`;
-    const m = FINAL_REVIEW_LINE.exec(LINE);
+  if (line.startsWith('Final review:')) {
+    const nnn = highestReview(reviewRoot(ledgerDir));
+    if (FINAL_REVIEW_BARE.test(line)) line = `${line} (after review-${nnn})`;
+    const m = FINAL_REVIEW_LINE.exec(line);
     if (!m) {
       process.stderr.write(`Expected ${FINAL_REVIEW_GRAMMAR}\n`);
       usage();
@@ -162,6 +161,25 @@ function run(argv) {
       usage();
     }
   }
+  return line;
+}
+
+function run(argv) {
+  const args = argv.slice(2);
+  const batch = args.length >= 2 && args[1] === '--lines';
+
+  // [ "$#" -ge 2 ] && [ "$#" -le 4 ] || usage — the --lines form takes one line or more.
+  if (batch ? args.length < 3 : args.length < 2 || args.length > 4) usage();
+
+  const LEDGER_FILE = args[0];
+  const FEATURE_ID = !batch && args[2] !== undefined ? args[2] : '';
+  const PLAN_PATH = !batch && args[3] !== undefined ? args[3] : '';
+
+  // An empty ledger path is not a target.
+  if (LEDGER_FILE === '') usage();
+
+  const LEDGER_DIR = posixDirname(LEDGER_FILE);
+  const LINES = (batch ? args.slice(2) : [args[1]]).map((line) => checkLine(line, LEDGER_DIR));
 
   // mkdir -p, then fail loudly if the directory still cannot exist.
   try {
@@ -191,8 +209,9 @@ function run(argv) {
 
   // appendFileSync never builds a format string from the line: a ruling reads
   // "100% of `UserDto.name` uses %s", and the line is content byte-for-byte.
+  // One append for the whole batch, so a step's lines land together.
   try {
-    fs.appendFileSync(LEDGER_FILE, `${LINE}\n`);
+    fs.appendFileSync(LEDGER_FILE, LINES.map((line) => `${line}\n`).join(''));
   } catch (err) {
     fail(`Cannot append to ${LEDGER_FILE}`);
   }
@@ -205,7 +224,7 @@ function run(argv) {
   }
 
   process.stdout.write(
-    `LEDGER=${LEDGER_FILE}\nCREATED=${created ? 'true' : 'false'}\nLINES=${lines}\n`,
+    `LEDGER=${LEDGER_FILE}\nCREATED=${created ? 'true' : 'false'}\nLINES=${lines}\n${batch ? `APPENDED=${LINES.length}\n` : ''}`,
   );
   process.exit(0);
 }
