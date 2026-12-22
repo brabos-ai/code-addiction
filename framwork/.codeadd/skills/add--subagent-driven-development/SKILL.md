@@ -22,6 +22,7 @@ description: Use when executing implementation plans via dispatched subagents wi
 - agent: frontend-agent
 - agent: reviewer-agent
 - script: build-ledger.cjs
+- mention: batch-commit.cjs
 - script: hotfix-gates.cjs
 - script: review-package.cjs
 - script: status.cjs
@@ -131,9 +132,11 @@ packages — lives in `${FEATURE_DIR}/_build/`, which ignores itself and never r
 
 ```bash
 node .codeadd/scripts/build-ledger.cjs "${FEATURE_DIR}/build-ledger.md" --lines \
-  "T01: complete (commits a1b2c3d..a1b2c3d, review clean)" \
-  "T01: minor (deferred): magic number in retry backoff"
+  "T01: minor (deferred): magic number in retry backoff" \
+  "Ruling: keep T02's name — costs a rename in T05"
 ```
+
+A task's `complete` line comes from batch-commit.cjs alone.
 
 A step's lines go in one `--lines` call; one bad line writes none. It creates the file with its
 identity header when absent, never rewrites it, and prints `LEDGER=`, `CREATED=` and `LINES=`. It is a **log, not a set** — the same line twice appends twice, because

@@ -41,7 +41,7 @@ test('build-ledger#001 L2.1: a missing ledger is created with its identity heade
   try {
     const res = h.runScript(
       'build-ledger',
-      [LEDGER, 'T01: complete (commits a1b2c3d..a1b2c3d, review clean)', FEATURE_ID, PLAN_PATH],
+      [LEDGER, 'T01: fix round 1/3 (2 addressed, 0 open; commits a1b2c3d..a1b2c3d)', FEATURE_ID, PLAN_PATH],
       { cwd: repo },
     );
     assert.equal(res.status, 0, res.output);
@@ -52,7 +52,7 @@ test('build-ledger#001 L2.1: a missing ledger is created with its identity heade
     const lines = ledgerLines(repo);
     assert.equal(lines[0], HEADER, 'line 1 is the identity header');
     assert.equal(lines[1], '', 'line 2 is the blank line under the header');
-    assert.equal(lines[2], 'T01: complete (commits a1b2c3d..a1b2c3d, review clean)');
+    assert.equal(lines[2], 'T01: fix round 1/3 (2 addressed, 0 open; commits a1b2c3d..a1b2c3d)');
   } finally {
     cleanup();
   }
@@ -398,7 +398,7 @@ test('build-ledger#021 --lines appends every line of a step in one call, in orde
   const { repo, cleanup } = h.makeRepo();
   try {
     const lines = [
-      'T01: complete (commits a1b2c3d..b2c3d4e, BUILD_STATUS=pass, review clean)',
+      'T01: fix round 1/3 (1 addressed, 0 open; commits a1b2c3d..b2c3d4e)',
       'T01: minor (deferred): magic number in retry loop',
       '-n T01: minor (deferred): a leading dash is still an entry',
     ];
@@ -449,5 +449,31 @@ test('build-ledger#023 --lines completes a bare Final review and keeps its head 
     assert.deepEqual(body.slice(2, 4), ['Final review: ruled 1 (after review-002)', 'Final review head: abc123']);
   } finally {
     cleanup();
+  }
+});
+
+test('build-ledger#024 a task\'s complete line needs commits that carry its Task-Id', () => {
+  const r = h.makeRepo();
+  try {
+    const base = r.git('rev-parse', 'HEAD').stdout.trim();
+    fs.writeFileSync(path.join(r.repo, 'a.js'), 'a\n');
+    r.git('add', 'a.js');
+    r.git('commit', '-q', '-m', 'feat: a', '-m', 'Task-Id: T02', '-m', 'Feature-Id: F');
+    const head = r.git('rev-parse', 'HEAD').stdout.trim();
+    for (const line of [
+      `T03: complete (commits ${base}..${head}, BUILD_STATUS=pass)`,
+      `T02: complete (commits ${head}..${head}, BUILD_STATUS=pass)`,
+      'T02: complete (commits 1234567..89abcde, BUILD_STATUS=pass)',
+    ]) {
+      const res = h.runScript('build-ledger', [LEDGER, '--lines', 'Ruling: x', line], { cwd: r.repo });
+      assert.equal(res.status, 2, `${line}\n${res.output}`);
+      assert.ok(res.stderr.includes('Only batch-commit.cjs closes a task'), res.stderr);
+      assert.equal(fs.existsSync(abs(r.repo, LEDGER)), false, 'nothing written, not even the other line');
+    }
+    const ok = h.runScript('build-ledger', [LEDGER, `T02: complete (commits ${base}..${head}, BUILD_STATUS=pass)`], { cwd: r.repo });
+    assert.equal(ok.status, 0, ok.output);
+    assert.ok(ledgerLines(r.repo).includes(`T02: complete (commits ${base}..${head}, BUILD_STATUS=pass)`));
+  } finally {
+    r.cleanup();
   }
 });

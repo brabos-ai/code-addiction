@@ -5,7 +5,7 @@
  * file with its identity header when absent.
  *
  * Native port of build-ledger.sh (F10, product layer). Dependencies: Node
- * built-ins only. No shell, no git.
+ * built-ins only. No shell; git only to check a task's complete line.
  *
  * Usage: node .codeadd/scripts/build-ledger.cjs <LEDGER_FILE> <LINE> [FEATURE_ID] [PLAN_PATH]
  *        node .codeadd/scripts/build-ledger.cjs <LEDGER_FILE> --lines <LINE> [<LINE>...]
@@ -33,6 +33,12 @@
  * names a different NNN is refused: it would cite a review that does not exist,
  * or hide one that does.
  *
+ * A TASK'S `complete` LINE IS PROVED BY ITS COMMITS: `T0N: complete (commits BASE..HEAD, …)`
+ * is appended only when BASE..HEAD holds at least one commit and every commit in it carries the
+ * trailer `Task-Id: T0N`, as batch-commit.cjs writes it. A line naming another task's commits,
+ * an empty range or a hash git does not know exits 2 and writes nothing: a task cannot be
+ * marked done by hand on top of a commit that was not its own.
+ *
  * IT IS A LOG, NOT A SET: the same line twice appends twice. De-duplicating
  * would erase "fix round 1" followed by "fix round 2" of the same finding, and
  * would hide that a task was re-entered after a crash.
@@ -55,6 +61,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const { DOC_SCHEMA_VERSION } = require('./docs-root.cjs');
 
 const FINAL_REVIEW_GRAMMAR = 'Final review: passed|ruled N|blocked N (after review-NNN)';
@@ -164,6 +171,25 @@ function checkLine(line, ledgerDir) {
   return line;
 }
 
+const COMPLETE_LINE = /^(T\d+): complete \(commits ([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})\b/;
+
+/** A task's complete line must name a range whose every commit carries that task's Task-Id. */
+function checkComplete(line) {
+  const m = COMPLETE_LINE.exec(line);
+  if (!m) return;
+  const [, id, base, head] = m;
+  const log = spawnSync('git', ['log', '--format=%B%x00', `${base}..${head}`], { encoding: 'utf8' });
+  const bodies = log.status === 0 ? log.stdout.split('\0').map((b) => b.trim()).filter(Boolean) : [];
+  const trailer = new RegExp(`^Task-Id:\\s*${id}\\s*$`, 'm');
+  if (bodies.length === 0 || !bodies.every((b) => trailer.test(b))) {
+    process.stderr.write(
+      `${id}: complete names ${base}..${head}, which is not a range of commits carrying Task-Id: ${id}. ` +
+        'Only batch-commit.cjs closes a task: commit the task through it.\n',
+    );
+    usage();
+  }
+}
+
 function run(argv) {
   const args = argv.slice(2);
   const batch = args.length >= 2 && args[1] === '--lines';
@@ -180,6 +206,7 @@ function run(argv) {
 
   const LEDGER_DIR = posixDirname(LEDGER_FILE);
   const LINES = (batch ? args.slice(2) : [args[1]]).map((line) => checkLine(line, LEDGER_DIR));
+  for (const line of LINES) checkComplete(line);
 
   // mkdir -p, then fail loudly if the directory still cannot exist.
   try {

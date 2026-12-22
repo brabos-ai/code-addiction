@@ -132,6 +132,10 @@ function parse(args) {
   const opts = { lines: [], verify: [], red: [], partial: [], files: null };
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
+    if (a === '--help' || a === '-h') {
+      process.stdout.write(USAGE.join('\n') + '\n');
+      process.exit(0);
+    }
     if (a === '--files') {
       opts.files = args.slice(i + 1);
       break;
@@ -171,6 +175,7 @@ function run(argv) {
   const red = opts.red.length > 0;
   for (const line of opts.lines) {
     const id = /^(T\d+):/.exec(line);
+    if (id && !opts.taskId) usage(`--line "${line}" is a task's: pass --task-id ${id[1]}, so the commit carries its Task-Id`);
     if (id && opts.taskId && id[1] !== opts.taskId) usage(`--line "${line}" is another task's: one commit per task`);
     if (red && /BUILD_STATUS=pass/.test(line)) usage('--expect-red commits a red phase: write BUILD_STATUS={STATUS}, never pass');
   }

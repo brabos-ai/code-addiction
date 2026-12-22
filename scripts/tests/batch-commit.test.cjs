@@ -275,3 +275,17 @@ test('batch-commit#012 a --partial stands alone, and a load-only command is no v
     r.cleanup();
   }
 });
+
+test('batch-commit#013 --help prints the usage and exits 0; a task line needs --task-id', () => {
+  const r = h.makeRepo();
+  try {
+    const help = run(r.repo, ['--help']);
+    assert.equal(help.status, 0, help.output);
+    assert.match(help.stdout, /^Usage: batch-commit\.cjs/);
+    write(r.repo, 'a.js', 'a\n');
+    const noId = run(r.repo, [...OK, '--feature-id', 'F', '--subject', 's', '--ledger', LEDGER, '--line', 'T02: complete (commits {BASE}..{HEAD})', '--files', 'a.js']);
+    assert.equal(noId.status, 2, noId.output);
+  } finally {
+    r.cleanup();
+  }
+});
