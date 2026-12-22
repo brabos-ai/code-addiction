@@ -262,6 +262,7 @@ body::before {
 
 /* Anchors land below the fixed nav */
 section[id],
+article[id],
 h1[id],
 h2[id] {
   scroll-margin-top: 4.5rem;

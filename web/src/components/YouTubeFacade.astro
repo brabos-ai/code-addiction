@@ -1,0 +1,83 @@
+---
+import { getEpisodeThumbnailUrl } from "../data/videos";
+import { useT } from "../i18n";
+
+interface Props {
+  id: string;
+  title: string;
+  duration?: string;
+  class?: string;
+}
+
+const { id, title, duration, class: extra = "" } = Astro.props;
+const locale = Astro.currentLocale ?? "en";
+const t = useT(locale);
+const playLabel = t("videos.player.playAria").replace("{title}", title);
+const thumbUrl = getEpisodeThumbnailUrl(id);
+---
+
+<div class:list={["yt-facade relative aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-[#0a0a0f]", extra]}>
+  <button
+    type="button"
+    data-yt-id={id}
+    data-yt-title={title}
+    aria-label={playLabel}
+    class="yt-facade-btn group relative block w-full h-full cursor-pointer text-left"
+  >
+    <img
+      src={thumbUrl}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+    />
+    <span
+      aria-hidden="true"
+      class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/20 group-hover:via-black/15 transition-colors"
+    ></span>
+    <span
+      aria-hidden="true"
+      class="absolute inset-0 flex items-center justify-center"
+    >
+      <span class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-surface/90 border border-accent/60 group-hover:border-accent group-hover:scale-105 transition-all flex items-center justify-center shadow-lg shadow-black/50">
+        <svg class="w-6 h-6 sm:w-7 sm:h-7 text-accent translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+      </span>
+    </span>
+    {duration && (
+      <span
+        aria-hidden="true"
+        class="absolute bottom-2.5 right-2.5 font-mono text-xs bg-black/85 text-foreground px-2 py-0.5 rounded border border-white/10"
+      >
+        {duration}
+      </span>
+    )}
+  </button>
+</div>
+
+<script>
+  import { getEpisodeEmbedUrl } from "../data/videos";
+
+  const bound = window as unknown as { __ytFacadeBound?: boolean };
+  if (!bound.__ytFacadeBound) {
+    bound.__ytFacadeBound = true;
+    document.addEventListener("click", (event) => {
+      const btn = (event.target as Element | null)?.closest<HTMLButtonElement>("[data-yt-id]");
+      if (!btn) return;
+      const container = btn.closest<HTMLElement>(".yt-facade");
+      const id = btn.dataset.ytId;
+      if (!container || !id) return;
+
+      const iframe = document.createElement("iframe");
+      iframe.src = getEpisodeEmbedUrl(id);
+      iframe.title = btn.dataset.ytTitle ?? "YouTube video player";
+      iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+      iframe.allowFullscreen = true;
+      iframe.referrerPolicy = "strict-origin-when-cross-origin";
+      iframe.className = "w-full h-full border-0";
+      container.replaceChildren(iframe);
+      iframe.focus();
+    });
+  }
+</script>

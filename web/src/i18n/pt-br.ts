@@ -30,6 +30,7 @@ export const ptBr: Strings = {
       why: "Por quê",
       getStarted: "Começar",
       docs: "Docs",
+      videos: "Vídeos",
       github: "GitHub",
     },
     hero: {
@@ -95,6 +96,7 @@ export const ptBr: Strings = {
       search: "Buscar",
       searchAria: "Buscar na documentação",
       home: "Início",
+      videos: "Vídeos",
       github: "GitHub",
     },
     sidebar: {
@@ -535,5 +537,76 @@ export const ptBr: Strings = {
       searchSuggestion: "Nenhum resultado para [SEARCH_TERM]. Tente uma destas buscas:",
       searching: "Buscando por [SEARCH_TERM]...",
     },
+    videos: {
+      embedEyebrow: "Vídeo explicativo",
+      epPrefix: "Ep.",
+      watchOnVideos: "Abrir em Vídeos",
+      compactLabel: "Assista ao Ep. {ep}: {title} ({duration})",
+    },
+  },
+  videos: {
+    title: "Vídeos — Code Addiction",
+    description:
+      "8 vídeos curtos (~13 min no total) cobrindo o Code Addiction da instalação e dos fluxos de planejamento às features opcionais, plugins e Agent Mode.",
+    nav: {
+      toggleMenu: "Abrir ou fechar o menu",
+      home: "Início",
+      docs: "Docs",
+      videos: "Vídeos",
+      github: "GitHub",
+    },
+    hero: {
+      eyebrow: "Série de Documentação em Vídeo",
+      heading: 'Code Addiction em <span class="text-accent glow">8 Episódios</span>',
+      intro: "Guias curtos e práticos da primeira instalação ao Agent Mode autônomo. Assista na ordem ou vá direto para o fluxo que você precisa.",
+      playlistCta: "Abrir playlist completa no YouTube",
+      statsEpisodes: "{count} episódios",
+      statsDuration: "~{minutes} min no total ({duration})",
+      statsLanguage: "Inglês (en-US) · Legendas disponíveis",
+      languageNotice: "Aviso: os vídeos são narrados em inglês (en-US) com legendas (CC) disponíveis no YouTube — ative as legendas no player se preferir.",
+    },
+    player: {
+      playAria: "Reproduzir vídeo: {title}",
+    },
+    episode: {
+      epPrefix: "Ep.",
+      watchOnYoutube: "Assistir no YouTube",
+      readSection: "Seção na documentação",
+      relatedSections: "Também abordado em",
+    },
+    episodes: [
+      {
+        title: "O que é o Code Addiction e por que usar",
+        desc: "Uma introdução ao Code Addiction, o framework orientado a especificações para assistentes de código com IA, e como fluxos estruturados levam features da ideia à entrega.",
+      },
+      {
+        title: "Instalação e primeiro setup em 2 minutos",
+        desc: "Instale o Code Addiction com um único comando, veja o que é adicionado ao projeto e rode o /add-setup nos providers suportados.",
+      },
+      {
+        title: "Da ideia ao plano",
+        desc: "Veja como /add-brainstorm, /add-new e /add-plan transformam uma ideia inicial em especificações, contratos de UX e um plano de implementação pronto para executar.",
+      },
+      {
+        title: "Construir, revisar e entregar",
+        desc: "Acompanhe /add-build, /add-review e /add-done pela implementação guiada por subagents, gates de qualidade e entrega final.",
+      },
+      {
+        title: "Fluxos do dia a dia e hotfixes",
+        desc: "Escolha entre os fluxos Completo, Padrão, Enxuto e de Emergência com o /add-hotfix e os slash commands usados no dia a dia.",
+      },
+      {
+        title: "Features opcionais e plugins",
+        desc: "Ative ou desative features opcionais como TDD, QA e limpeza de docs, e conecte plugins externos como GitNexus, Playwright e Design.",
+      },
+      {
+        title: "Agent Mode: PM, Tech Lead e Coding Agent",
+        desc: "Entenda como o Agent Mode divide o trabalho entre PM Técnico, Tech Lead e coding agents headless em worktrees isolados.",
+      },
+      {
+        title: "Configurando agents na prática",
+        desc: "Ative o agent-mode, escolha níveis de autonomia e configure execuções headless com perguntas em lote e status claros de conclusão.",
+      },
+    ],
   },
 };

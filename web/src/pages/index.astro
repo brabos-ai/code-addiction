@@ -27,6 +27,7 @@ const t = useT(locale);
         <a href="#why" class="text-sm text-muted-light hover:text-accent transition-colors">{t("home.nav.why")}</a>
         <a href="#start" class="text-sm text-muted-light hover:text-accent transition-colors">{t("home.nav.getStarted")}</a>
         <a href={localeHref(locale, "docs")} class="text-sm text-muted-light hover:text-accent transition-colors">{t("home.nav.docs")}</a>
+        <a href={localeHref(locale, "videos")} class="text-sm text-muted-light hover:text-accent transition-colors">{t("home.nav.videos")}</a>
         <LanguageToggle />
         <a href="https://github.com/brabos-ai/code-addiction" target="_blank" rel="noopener" class="text-sm text-surface bg-accent hover:bg-accent-dim font-mono font-medium px-4 py-1.5 rounded-md transition-colors">
           {t("home.nav.github")}
@@ -46,6 +47,7 @@ const t = useT(locale);
         <a href="#why" class="mobile-link text-base font-medium text-muted-light hover:text-accent">{t("home.nav.why")}</a>
         <a href="#start" class="mobile-link text-base font-medium text-muted-light hover:text-accent">{t("home.nav.getStarted")}</a>
         <a href={localeHref(locale, "docs")} class="mobile-link text-base font-medium text-muted-light hover:text-accent">{t("home.nav.docs")}</a>
+        <a href={localeHref(locale, "videos")} class="mobile-link text-base font-medium text-muted-light hover:text-accent">{t("home.nav.videos")}</a>
         <LanguageToggle class="text-sm" />
       </div>
     </div>
