@@ -28,7 +28,10 @@ describe('the owner skill', () => {
   });
 
   it('the Schema Version section states the legacy-0 rule, the bump rule and the JSONL v', () => {
-    const s = section(SKILL, 'Schema Version');
+    // SKILL.md keeps the writer's core; the full section is in references/maintaining.md.
+    expect(section(SKILL, 'Schema Version')).toMatch(/schema `0`, legacy/);
+    expect(section(SKILL, 'Schema Version')).toContain('references/maintaining.md');
+    const s = section(read('skills', 'add--doc-schemas', 'references', 'maintaining.md'), 'Schema Version');
     expect(s).not.toBe('');
     expect(s).toMatch(/schema `0` — legacy/);
     expect(s).toMatch(/only when the doc format changes/);
