@@ -26,6 +26,7 @@ test('agent mode never reports done over a skipped gate and never chains shell c
   assert.match(closing, /every validation gate and every `DISPATCH AGENT` step the run passed through/);
   assert.match(closing, /done inline while the engine can dispatch, runs now/);
   assert.match(closing, /the closing is an error stop that names it, never a finished run/);
+  assert.match(closing, /A budget, a turn limit or the cost of a step is never a reason to skip it or do it inline/);
   const never = text.split('NEVER:')[1];
   assert.ok(never, 'the NEVER list exists');
   assert.match(never, /shell variable, a `\$\(\.\.\.\)`, or commands chained with `&&`, `;` or `\|`/);
@@ -40,3 +41,13 @@ test('the script checks the Final review number, and fills it in when it is left
   const discipline = read('skills/add--review-discipline/SKILL.md');
   assert.match(discipline.replace(/\s+/g, ' '), /`build-ledger\.cjs` refuses any other number, and fills it in when the verdict is written without it/);
 });
+
+test('the plan gates run as scripts, and a single-area plan skips only the area agent', () => {
+  const plan = read('commands/add-plan.md');
+  assert.match(plan, /node \.codeadd\/scripts\/interface-check\.cjs/);
+  assert.match(plan, /\*\*One specialist selected:\*\* write its `plan-\[area\]\.md` yourself/);
+  assert.match(plan, /the plan review and the readback still run as written/);
+  const schemas = read('skills/add--doc-schemas/SKILL.md');
+  assert.match(schemas, /node \.codeadd\/scripts\/doc-gate\.cjs <doc path> <SCHEMA>/);
+});
+

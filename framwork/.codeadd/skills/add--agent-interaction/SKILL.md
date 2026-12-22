@@ -137,7 +137,8 @@ is lost.
 **Before the closing, look back at every validation gate and every `DISPATCH AGENT` step the run passed
 through.** One that was skipped, or done inline while the engine can dispatch, runs now. If it cannot
 run, the closing is an error stop that names it, never a finished run. Saying it was skipped is not
-running it.
+running it. A budget, a turn limit or the cost of a step is never a reason to skip it or do it inline:
+a step the budget cannot cover is that error stop.
 
 On an `automatic` delivery the command follows the next command in the same session, as
 `{{skill:add--delivery-mode/SKILL.md}}` says; this order is for a closing that ends the call.

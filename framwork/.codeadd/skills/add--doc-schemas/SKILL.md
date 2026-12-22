@@ -23,6 +23,7 @@ description: Source of truth for ADD doc rules, depth floors, IDs, refs, validat
 - command: /add-pull-request
 - script: build-setup.cjs
 - script: docs-branch.cjs
+- script: doc-gate.cjs
 - script: docs-root.cjs
 - script: status.cjs
 - skill: add--doc-schemas/references/delivery-index.md
@@ -341,12 +342,16 @@ Schemas are grouped by **doc purpose**, not by producing command. Each category 
 
 Every generator command MUST paste the following block as **the final STEP that operates on the doc** — i.e. after every step that writes, edits, or transforms the doc, and before any post-doc step (completion summary, fresh-reader review via `add--plan-review` then the comprehension readback via `add--feature-readback`, next-step routing, merge execution, iteration logging). Steps that do not modify the gated doc may follow the gate. The block is self-contained and imperative. Replace `<SCHEMA>` with the schema type in use.
 
+Its first step runs `doc-gate.cjs`.
+
 **Known gap — generators with no fresh-reader review.** Only `add-new` and `add-plan` run the fresh-reader review, and only `add-plan` runs the readback. Every other generator that writes a schema-gated doc (`add-hotfix`, `add-wiki`, `add-audit`, `add-diagnose`) passes the validation gate and stops there. An earlier version of this line routed those "other generators" to a question-only reviewer, but no command ever implemented that step and the agent it named was deleted in plan 0076. The route is not restored here: pointing at a reviewer nobody dispatches is what produced the confusion in the first place. Giving those commands a real review step is open work, not a documented behaviour.
 
 ```markdown
 ## STEP N: Validation Gate (add--doc-schemas)
 
 Run these checks against the doc you just wrote. DO NOT skip. DO NOT mark the command complete until every check passes or warns.
+
+**Run the script first:** `node .codeadd/scripts/doc-gate.cjs <doc path> <SCHEMA>`. `doc-gate.cjs` checks the frontmatter, `type:`, `schema:`, the feature `branch:` and each `## Relations` line, and prints `GATE=pass|fail`. Its `FAIL` is a FAIL here; reading does not replace the run.
 
 ⛔ **A schema that explicitly narrows a Universal Document Requirement is exempt from the check that enforces it.** Universal Document Requirements says the rules bind "unless the schema explicitly relaxes them", and this is where that sentence takes effect: a frontmatter field the schema's own **Frontmatter** line does not name, and a `## TL;DR` or TOC the schema's **Sections** list does not name, are not missing — they were declared out. Checks 1, 2, 3 and 9 all read this rule. A schema that is merely silent narrows nothing; the narrowing has to be written down in the schema.
 
@@ -370,9 +375,9 @@ Run these checks against the doc you just wrote. DO NOT skip. DO NOT mark the co
 
 6. **Doc refs resolve.** For every `{{doc:<ID>}}` in the doc, run reverse grep: `rg "^id: <ID>$" .codeadd/docs/`. Each ref MUST return ≥1 hit. Unresolved refs = WARNING (not error); print them in the command output for the user to fix.
 
-7. **`## Relations` lines are well-formed, and every target resolves.** For each line under `## Relations`, confirm it matches `- <type> [[<id>]]` with an optional ` — <why>` tail, that `<type>` is one of `caused_by`, `depends_on`, `part_of`, `links_to`, and that `<id>` resolves with the same reverse grep as check 6. Any of the three failing = **FAIL**, not a warning: STOP, fix the line, re-run this gate.
+7. **`## Relations` lines are well-formed, and every target resolves.** For each line under `## Relations`, confirm it matches `- <type> [[<id>]]` with an optional ` — <why>` tail, that `<type>` is one of `caused_by`, `depends_on`, `part_of`, `links_to`, and that `<id>` resolves with the same reverse grep as check 6. `None` alone passes; an empty section fails. Any failing = **FAIL**, not a warning: STOP, fix the line, re-run this gate.
 
-   **This is deliberately stricter than check 6, and the difference is what the two are for.** A `{{doc:}}` reference is prose that names another document, so a stale one costs a reader one dead link. A `## Relations` line is an edge in a graph other commands query, so a stale one returns a hit nobody can open and is indistinguishable from a real one at the point it is read. A relation whose target genuinely no longer exists is deleted, never left dangling.
+   It is stricter than check 6: a `## Relations` line is a graph edge; a stale one reads as a real hit.
 
 8. **Hard bans absent.** Confirm none of the schema's "Hard bans" items are present (emojis in headers, ASCII art where forbidden, aspirational language, abstractive paraphrase, forbidden content types).
 
