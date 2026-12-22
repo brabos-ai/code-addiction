@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { withSchemas } from './helpers/with-chapters.js';
 
 /**
  * Plan 2026-09-12T104012 — Docs Knowledge Graph MCP.
@@ -22,7 +23,7 @@ const SKILLS = path.join(CODEADD, 'skills');
 const read = (p) => fs.readFileSync(p, 'utf8');
 
 const DOC_SCHEMAS = read(path.join(SKILLS, 'add--doc-schemas', 'SKILL.md'));
-const NEW_FEATURE = read(path.join(SKILLS, 'add--doc-schemas', 'references', 'new-feature.md'));
+const NEW_FEATURE = withSchemas(read(path.join(SKILLS, 'add--doc-schemas', 'references', 'new-feature.md')));
 const HISTORY = read(path.join(SKILLS, 'add--doc-schemas', 'references', 'history.md'));
 const FIX = read(path.join(SKILLS, 'add--doc-schemas', 'references', 'fix.md'));
 

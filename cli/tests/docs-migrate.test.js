@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { docsMigrate, collectLegacy, migrateQaSettings, STAMP_SCHEMA_TYPES, STAMP_ID_RULES, STAMP_FIELDS } from '../src/docs-migrate.js';
 import { MIGRATIONS, runMigrations } from '../src/migrations.js';
 import { installDocsRoot } from './helpers/brownfield-fixture.js';
+import { withSchemas } from './helpers/with-chapters.js';
 
 // Every child process the migrate module starts is recorded by name.
 const spawned = vi.hoisted(() => []);
@@ -754,7 +755,7 @@ describe('decision 5 — stamp what the checks prove, report the rest, never inv
     expect(STAMP_ID_RULES['qa-validation'].test('0042F-qa-validation-001')).toBe(true);
     expect(skill).toContain('`<feature-id>-qa-validation-NNN`');
     const review = fs.readFileSync(path.join(ROOT, 'framwork', '.codeadd', 'skills', 'add--doc-schemas', 'references', 'review.md'), 'utf8');
-    const design = fs.readFileSync(path.join(ROOT, 'framwork', '.codeadd', 'skills', 'add--doc-schemas', 'references', 'new-feature.md'), 'utf8');
+    const design = withSchemas(fs.readFileSync(path.join(ROOT, 'framwork', '.codeadd', 'skills', 'add--doc-schemas', 'references', 'new-feature.md'), 'utf8'));
     for (const f of STAMP_FIELDS.qaValidation) expect(review).toContain(`\`${f}:`);
     expect(design).toContain(`${STAMP_FIELDS.designHash}: sha256:`);
   });

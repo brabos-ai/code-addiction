@@ -5,7 +5,8 @@
 - skill: add--qa
 - skill: add--qa/references/coordinator.md
 - skill: add--doc-schemas
-- skill: add--doc-schemas/references/new-feature.md
+- skill: add--doc-schemas/references/new-feature.md (conditional)
+- skill: add--doc-schemas/references/schemas/feature-design.md
 - command: /add-qa-setup
 - command: /add-plan
 - command: /add-build
@@ -133,7 +134,7 @@ to a step that ships conditionally. What this step adds is the reconciliation
 with `qa-evidence.cjs`'s per-scope shape, nothing more.
 
 SET `DESIGN_FILE` per `SCOPE_DIR` using the `feature-design` **Location** rule in
-`{{skill:add--doc-schemas/references/new-feature.md}}` (SF-level first,
+`{{skill:add--doc-schemas/references/schemas/feature-design.md}}` (SF-level first,
 feature-level fallback) — the same rule STEP add-review.baseline already applies.
 
 ### STEP qa-pipeline.phase-b Phase B — feature-scoped probes + consolidated diagnosis

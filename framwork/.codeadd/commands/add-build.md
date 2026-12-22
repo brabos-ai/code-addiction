@@ -16,7 +16,8 @@
 - skill: add--subagent-driven-development
 - skill: add--tasks-checklist
 - skill: add--ux-design
-- skill: add--doc-schemas/references/new-feature.md
+- skill: add--doc-schemas/references/new-feature.md (conditional)
+- skill: add--doc-schemas/references/schemas/feature-design.md
 - skill: add--subagent-driven-development/references/dispatch-rules.md
 - skill: add--subagent-driven-development/references/add-build-correction-mode.md
 - skill: add--subagent-driven-development/references/add-build-development-mode.md
@@ -175,7 +176,7 @@ line on an epic (`EPIC_DELIVERY` = `automatic` | `semi-automatic` | absent). No 
 7. ASSEMBLE `TASK_DOCUMENTS`:
    - `.codeadd/docs/features/${FEATURE_ID}/subfeatures/${EPIC_CURRENT_SF}-*/about.md`
    - `.codeadd/docs/features/${FEATURE_ID}/discovery.md`
-   - `design.md` (if `HAS_DESIGN`) — resolved per the `feature-design` **Location** rule in `{{skill:add--doc-schemas/references/new-feature.md}}` (SF-level first, feature-level fallback)
+   - `design.md` (if `HAS_DESIGN`) — resolved per the `feature-design` **Location** rule in `{{skill:add--doc-schemas/references/schemas/feature-design.md}}` (SF-level first, feature-level fallback)
    - `${SF_DIR}/plan.md` (if exists)
    - `${SF_DIR}/tasks.md` (if `HAS_TASKS=true`)
 
@@ -288,7 +289,7 @@ Starting...
 
 Read all relevant feature docs based on status.cjs flags:
 - `plan.md` (if HAS_PLAN=true) — use as primary source
-- `design.md` (if HAS_DESIGN=true) — follow mobile-first layouts, component specs, design tokens. Resolve it per the `feature-design` **Location** rule in `{{skill:add--doc-schemas/references/new-feature.md}}` (SF-level first, feature-level fallback)
+- `design.md` (if HAS_DESIGN=true) — follow mobile-first layouts, component specs, design tokens. Resolve it per the `feature-design` **Location** rule in `{{skill:add--doc-schemas/references/schemas/feature-design.md}}` (SF-level first, feature-level fallback)
 - `about.md` — ALWAYS
 - `discovery.md` — ALWAYS
 - `${ARCHITECTURE_REF}` — from script output

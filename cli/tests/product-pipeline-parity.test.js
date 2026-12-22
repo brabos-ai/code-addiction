@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { withFallbacks } from './helpers/with-fallbacks.js';
-import { withChapters } from './helpers/with-chapters.js';
+import { withChapters, withSchemas } from './helpers/with-chapters.js';
 
 /**
  * Plan 2026-09-16T205633 — product pipeline parity.
@@ -52,7 +52,7 @@ function walk(dir, out = []) {
 
 /** The body of the `### <name>` schema section in new-feature.md. */
 function schema(name) {
-  const text = read(P.schemas).replace(/\r\n/g, '\n');
+  const text = withSchemas(read(P.schemas)).replace(/\r\n/g, '\n');
   const start = text.indexOf(`### ${name}\n`);
   expect(start, `schema ${name} exists`).toBeGreaterThan(-1);
   const next = text.indexOf('\n### ', start + 5);

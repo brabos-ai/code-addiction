@@ -2,52 +2,52 @@
   "description": "Context budget per product command, in bytes. See the header of scripts/context-budget.cjs. Raise a limit only by hand, in the PR that grows the command; slim a command, then run node scripts/context-budget.cjs --lower.",
   "commands": {
     "add-audit": {
-      "start": 55383,
-      "referenced": 121730
+      "start": 55267,
+      "referenced": 121614
     },
     "add-brainstorm": {
-      "start": 76571,
-      "referenced": 163585
+      "start": 76455,
+      "referenced": 163469
     },
     "add-build": {
-      "start": 166737,
-      "referenced": 268626
+      "start": 166643,
+      "referenced": 245745
     },
     "add-diagnose": {
-      "start": 60918,
-      "referenced": 178490
+      "start": 60802,
+      "referenced": 178374
     },
     "add-done": {
-      "start": 104947,
-      "referenced": 222709
+      "start": 104831,
+      "referenced": 222593
     },
     "add-help": {
-      "start": 44552,
-      "referenced": 44552
+      "start": 44436,
+      "referenced": 44436
     },
     "add-hotfix": {
-      "start": 73144,
-      "referenced": 179363
+      "start": 73028,
+      "referenced": 179247
     },
     "add-new": {
-      "start": 34152,
-      "referenced": 177964
+      "start": 34143,
+      "referenced": 153669
     },
     "add-plan": {
-      "start": 108191,
-      "referenced": 237026
+      "start": 108098,
+      "referenced": 218652
     },
     "add-pull-request": {
-      "start": 67743,
-      "referenced": 124787
+      "start": 67627,
+      "referenced": 124671
     },
     "add-qa-setup": {
-      "start": 144834,
-      "referenced": 175141
+      "start": 144718,
+      "referenced": 175025
     },
     "add-review": {
-      "start": 94868,
-      "referenced": 202752
+      "start": 94862,
+      "referenced": 179842
     },
     "add-setup": {
       "start": 17467,
@@ -58,8 +58,8 @@
       "referenced": 2734
     },
     "add-wiki": {
-      "start": 90377,
-      "referenced": 161200
+      "start": 90261,
+      "referenced": 161084
     }
   }
 }

@@ -74,7 +74,7 @@ BLOCKED naming each gate that is not `ok`: no row flip, no commit, no tag. STEP 
    Subfeatures table, set this subfeature's `status` cell to `done` and its
    `checkpoint` cell to `${FEATURE_ID}-${EPIC_CURRENT_SF}-done` — step 4's tag
    name minus its `checkpoint/` prefix, the exact shape the `epic` schema
-   specifies (`{{skill:add--doc-schemas/references/new-feature.md}}`). Resolve
+   specifies (`{{skill:add--doc-schemas/references/schemas/epic.md}}`). Resolve
    both columns **by header name**; add a `checkpoint` column to the header when
    the document carries none yet. This sequence is that cell's only writer.
 
