@@ -827,7 +827,9 @@ Run the four gates below **in this order**, and only reach step 4 if 1, 2 and 3 
    first and stages nothing when one fails; a syntax check (`node --check`) is refused. A TDD test task's tests,
    written before their code, go as `--expect-red` instead: they must fail, and the line records `red`. In TASKS
    MODE pass `--tasks "${TASKS_FILE}"`: the task's own `Verify` must be one of the commands, never a filter of older
-   tests; when it still needs a later task, pass it as `--partial`, alone if need be.
+   tests; when it still needs a later task, pass it as `--partial`, alone if need be. When that `Verify` runs only
+   the task's own layer, also pass the project's test command (AGENTS.md `validation_gates`) as `--partial`: a
+   red suite then records `partial`, never `pass`.
    ⛔ ON `VERIFY_FAILED=`: DO NOT commit another way, and never chain a test run before it or pipe it through `tail`. Dispatch `@fix-agent` per the **Correction Dispatch** contract and return to this
    gate afterwards. `BUILD_STATUS: pass` is a fact the script observed, never one you assumed.
 4. **NOW commit — and record the bracket.**

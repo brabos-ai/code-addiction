@@ -210,7 +210,7 @@ test('batch-commit#009 run from inside .codeadd/docs, it works from the project 
     fs.mkdirSync(deep, { recursive: true });
     write(r.repo, 'src/a.js', 'a\n');
     const res = h.runScript('batch-commit', [...OK, '--feature-id', 'F', '--task-id', 'T01', '--subject', 's',
-      '--ledger', '.codeadd/docs/features/0003F-signup/build-ledger.md', '--line', 'T01: complete (commits {BASE}..{HEAD})',
+      '--ledger', '.codeadd/docs/features/0003F-signup/build-ledger.md', '--line', 'T01: complete (commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})',
       '--files', 'src/a.js'], { cwd: deep });
     assert.equal(res.status, 0, res.output);
     assert.deepEqual(r.git('show', '--name-only', '--format=', 'HEAD').stdout.trim().split('\n'), ['src/a.js']);
@@ -333,6 +333,36 @@ test('batch-commit#015 a TDD contract test is one task: T-TEST-NN, its own test 
     assert.equal(kv.STATUS, 'red');
     assert.match(r.git('log', '-1', '--format=%B').stdout, /^Task-Id: T-TEST-01$/m);
     assert.ok(h.read(path.join(r.repo, LEDGER)).includes(`T-TEST-01: complete (commits ${kv.BASE}..${kv.HEAD}, BUILD_STATUS=red)`));
+  } finally {
+    r.cleanup();
+  }
+});
+
+test('batch-commit#016 a complete line carries BUILD_STATUS={STATUS} and no status word of its own', () => {
+  const r = h.makeRepo();
+  try {
+    write(r.repo, 'src/a.js', 'a\n');
+    const base = [...OK, '--feature-id', 'F', '--task-id', 'T02', '--subject', 's', '--ledger', LEDGER];
+    for (const line of ['T02: complete (commits {BASE}..{HEAD}, red)', 'T02: complete (commits {BASE}..{HEAD}, review clean)',
+      'T02: complete (commits {BASE}..{HEAD}, BUILD_STATUS={STATUS}, tests passing)']) {
+      const res = run(r.repo, [...base, '--line', line, '--files', 'src/a.js']);
+      assert.equal(res.status, 2, `${line}\n${res.output}`);
+    }
+    assert.equal(r.git('status', '--porcelain').stdout.includes('A '), false, 'nothing staged');
+    const ok = run(r.repo, [...base, '--line', 'T02: complete (commits {BASE}..{HEAD}, BUILD_STATUS={STATUS}, review clean)', '--files', 'src/a.js']);
+    assert.equal(ok.status, 0, ok.output);
+  } finally {
+    r.cleanup();
+  }
+});
+
+test('batch-commit#017 a flag with no value is refused, never fed the next flag', () => {
+  const r = h.makeRepo();
+  try {
+    write(r.repo, 'src/a.js', 'a\n');
+    const res = run(r.repo, [...OK, '--partial', '--feature-id', 'F', '--subject', 's', '--files', 'src/a.js']);
+    assert.equal(res.status, 2, res.output);
+    assert.ok(res.stderr.includes('--partial needs a value'), res.stderr);
   } finally {
     r.cleanup();
   }

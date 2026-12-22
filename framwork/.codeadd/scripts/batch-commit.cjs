@@ -40,6 +40,7 @@
 //
 // THE STATUS IS THE SCRIPT'S: a --line may only write BUILD_STATUS={STATUS}; any status typed
 // by hand (`BUILD_STATUS=pass`, `=partial`) is refused, so the ledger says what the script saw.
+// A task's `complete` line must carry BUILD_STATUS={STATUS} and no other status word (`red`).
 //
 // A TDD CONTRACT TEST IS A TASK TOO: --task-id T-TEST-01 is one test per commit, and with --tasks
 // the backticked test path on its `## TDD` line must appear in an --expect-red command.
@@ -72,6 +73,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+
+const FLAGS = ['--feature-id', '--subject', '--task-id', '--ledger', '--line', '--verify', '--expect-red', '--partial', '--tasks'];
 
 const USAGE = [
   'Usage: batch-commit.cjs --feature-id <ID> --subject "<message>" [--task-id <id>]',
@@ -159,8 +162,8 @@ function parse(args) {
       break;
     }
     const value = args[i + 1];
-    if (!['--feature-id', '--subject', '--task-id', '--ledger', '--line', '--verify', '--expect-red', '--partial', '--tasks'].includes(a)) usage(`Unknown argument: ${a}`);
-    if (value === undefined) usage(`${a} needs a value`);
+    if (!FLAGS.includes(a)) usage(`Unknown argument: ${a}`);
+    if (value === undefined || FLAGS.includes(value) || value === '--files' || value === '--help') usage(`${a} needs a value`);
     i += 1;
     if (a === '--line') opts.lines.push(value);
     else if (a === '--verify') opts.verify.push(value);
@@ -174,6 +177,11 @@ function parse(args) {
   }
   return opts;
 }
+
+// A task's complete line: its status is the script's, as BUILD_STATUS={STATUS}, and no other
+// status word (`red`, `passing`, `green`) is written beside it by hand.
+const COMPLETE = /^(T\d+|T-TEST-\d+): complete\b/;
+const STATUS_WORD = /\b(pass(es|ed|ing)?|red|partial|green|fail(s|ed|ing)?|broken)\b/i;
 
 function run(argv) {
   const opts = parse(argv.slice(2));
@@ -195,6 +203,10 @@ function run(argv) {
     if (id && !opts.taskId) usage(`--line "${line}" is a task's: pass --task-id ${id[1]}, so the commit carries its Task-Id`);
     if (id && opts.taskId && id[1] !== opts.taskId) usage(`--line "${line}" is another task's: one commit per task`);
     if (/BUILD_STATUS=(?!\{STATUS\})/.test(line)) usage(`--line "${line}" writes its own status: write BUILD_STATUS={STATUS}, which the script fills in`);
+    if (COMPLETE.test(line)) {
+      if (!line.includes('BUILD_STATUS={STATUS}')) usage(`--line "${line}" closes a task without BUILD_STATUS={STATUS}: the status is the script's`);
+      if (STATUS_WORD.test(line.replace('BUILD_STATUS={STATUS}', ''))) usage(`--line "${line}" writes a status by hand: BUILD_STATUS={STATUS} is the only status a complete line carries`);
+    }
   }
   for (const line of opts.lines) {
     if (line === '' || line.includes('\n')) usage('a --line must be one non-empty line');
