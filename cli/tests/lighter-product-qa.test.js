@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withChapters } from './helpers/with-chapters.js';
 
 /**
  * Plan 2026-10-09T114527 — lighter product QA (ticket 0035B).
@@ -33,7 +34,7 @@ const P = {
   umbrella: path.join(ROOT, 'cli', 'tests', 'qa-pipeline-umbrella.test.js'),
 };
 
-const read = (p) => fs.readFileSync(p, 'utf8');
+const read = (p) => withChapters(fs.readFileSync(p, 'utf8'));
 
 /** Text from the first `from` to the next `to` (or end of file). */
 function between(text, from, to) {

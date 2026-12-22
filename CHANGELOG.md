@@ -10,6 +10,9 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 - **Context budget for the framework itself:** `scripts/context-budget.cjs` measures, for every product command, the instruction text it loads before its first step and everything it names, and CI checks it against `scripts/context-budget.json`. Today `/add-build` loads about 177 KB at start. The limits only go down: a change that slims a command locks the gain with `--lower`, and growth needs a visible edit to the file.
 - **End-to-end benchmark (internal):** `scripts/bench/` builds the release from the checkout, installs it in a fixture project, drives `/add-new`, `/add-plan` and `/add-build` (or `/add-hotfix`) headless on Claude Code or Antigravity, and runs hidden acceptance tests. It records cost, turns, tokens and the framework files read, so a prompt change can be compared with `main` before it merges. It spends credit and never runs in CI.
 
+### Changed
+- **`/add-build` reads its mode-specific parts on demand:** DEVELOPMENT MODE, CORRECTION MODE, the `@fix-agent` Correction Dispatch and the epic close (DELTA pass, Checkpoint Sequence, epic-wide gate) moved into chapters under `add--subagent-driven-development/references/add-build-*.md`. The step that decides points at the chapter, so a run reads only the route it takes; the command is 15% smaller, and the text is unchanged.
+
 ### Added
 - **Plan gates as scripts:** `interface-check.cjs` compares every `Consumes` in `tasks.md` with the `Produces` of the earlier task it names, character for character, and `/add-plan` runs it instead of comparing by eye. `doc-gate.cjs` runs the mechanical part of the doc validation gate (frontmatter, `type:`, `schema:`, the feature `branch:`, every `## Relations` line and its target) for every command that writes a schema-gated doc. A single-area `/add-plan` writes that area's plan itself; the test spec, the task breakdown, the plan review and the readback still run.
 

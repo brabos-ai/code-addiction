@@ -8,6 +8,7 @@ const { readMap } = require('../../scripts/build.js');
 
 import { FEATURES } from '../src/features.js';
 import { TOTAL_POINTS } from './helpers/agent-mode-points.js';
+import { withChapters } from './helpers/with-chapters.js';
 
 /**
  * Plan 0070 — Development Loop Consolidation.
@@ -34,7 +35,7 @@ const SIDECAR = path.join(CODEADD, 'injection-points.json');
 const MAP = readMap();
 const CATALOG = JSON.parse(fs.readFileSync(path.join(ROOT, 'cli', 'src', 'plugins.json'), 'utf8'));
 
-const read = (p) => fs.readFileSync(p, 'utf8');
+const read = (p) => withChapters(fs.readFileSync(p, 'utf8'));
 const exists = (p) => fs.existsSync(p);
 const sidecarPoints = () => JSON.parse(read(SIDECAR)).points;
 

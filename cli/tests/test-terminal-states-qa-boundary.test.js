@@ -13,6 +13,7 @@ import { enablePlugin } from '../src/plugins.js';
 import { parseFragmentSections, resolvePlaceholders } from '../src/injection-core.js';
 import { PROVIDERS } from '../src/providers.js';
 import { treeFixture } from './helpers/tree-fixture.js';
+import { withChapters } from './helpers/with-chapters.js';
 
 /**
  * Validation matrix for
@@ -45,7 +46,7 @@ const CODEADD = path.join(ROOT, 'framwork', '.codeadd');
 const sidecarPoints = () =>
   JSON.parse(fs.readFileSync(path.join(CODEADD, 'injection-points.json'), 'utf8')).points;
 
-const read = (rel) => fs.readFileSync(path.join(CODEADD, rel), 'utf8').replace(/\r\n/g, '\n');
+const read = (rel) => withChapters(fs.readFileSync(path.join(CODEADD, rel), 'utf8').replace(/\r\n/g, '\n'));
 const lf = (s) => s.replace(/\r\n/g, '\n');
 
 const fixture = treeFixture({

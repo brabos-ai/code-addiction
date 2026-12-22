@@ -2,52 +2,52 @@
   "description": "Context budget per product command, in bytes. See the header of scripts/context-budget.cjs. Raise a limit only by hand, in the PR that grows the command; slim a command, then run node scripts/context-budget.cjs --lower.",
   "commands": {
     "add-audit": {
-      "start": 55632,
-      "referenced": 121979
+      "start": 55383,
+      "referenced": 121730
     },
     "add-brainstorm": {
-      "start": 76574,
-      "referenced": 163588
+      "start": 76571,
+      "referenced": 163585
     },
     "add-build": {
-      "start": 181396,
-      "referenced": 284418
+      "start": 166737,
+      "referenced": 268626
     },
     "add-diagnose": {
-      "start": 60921,
-      "referenced": 178739
+      "start": 60918,
+      "referenced": 178490
     },
     "add-done": {
-      "start": 104950,
-      "referenced": 222712
+      "start": 104947,
+      "referenced": 222709
     },
     "add-help": {
-      "start": 44555,
-      "referenced": 44555
+      "start": 44552,
+      "referenced": 44552
     },
     "add-hotfix": {
-      "start": 73147,
-      "referenced": 179612
+      "start": 73144,
+      "referenced": 179363
     },
     "add-new": {
       "start": 34152,
-      "referenced": 178129
+      "referenced": 177964
     },
     "add-plan": {
-      "start": 108263,
-      "referenced": 237260
+      "start": 108191,
+      "referenced": 237026
     },
     "add-pull-request": {
-      "start": 67746,
-      "referenced": 124790
+      "start": 67743,
+      "referenced": 124787
     },
     "add-qa-setup": {
-      "start": 144837,
-      "referenced": 175390
+      "start": 144834,
+      "referenced": 175141
     },
     "add-review": {
       "start": 94868,
-      "referenced": 203001
+      "referenced": 202752
     },
     "add-setup": {
       "start": 17467,
@@ -58,8 +58,8 @@
       "referenced": 2734
     },
     "add-wiki": {
-      "start": 90626,
-      "referenced": 161449
+      "start": 90377,
+      "referenced": 161200
     }
   }
 }
