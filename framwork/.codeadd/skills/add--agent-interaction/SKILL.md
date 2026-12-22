@@ -10,6 +10,7 @@ description: "Use when a command runs for a bot instead of a person — how to a
 - mention: add--delivery-mode
 - mention: add--human-interaction
 - mention: /add-qa-setup
+- script: docs-branch.cjs
 -->
 
 > **LANG:** Respond in user's native language (detect from input). Tech terms always in English. Short sentences, one idea each; the common word over the rare one; a technical term explained in one line the first time it appears.
@@ -122,6 +123,21 @@ of `/add-qa-setup` presents a command and waits for a yes, so it stays a decidin
 
 ## Closing
 
+**Publish the docs branch before the closing.** A bot often runs the next command in another clone
+or another session: a Claude Code session in the cloud starts from a fresh clone, and a commit to
+`codeadd-docs` that was never pushed does not reach it. The next session then finds no `about.md`,
+no `plan.md` and no build ledger. So when this run printed `DOCS_COMMIT=committed` and no
+`DOCS_PUSH=` line yet, run `docs-branch.cjs push` once, after the command's own docs commit:
+
+```bash
+node .codeadd/scripts/docs-branch.cjs push
+```
+
+This pushes `codeadd-docs` only. The code branch keeps its own publish stop, and nothing here
+replaces it. Report the `DOCS_PUSH=` line in the closing. `rejected`, `offline` or `failed` is not a
+stop: the documents stay committed locally. Say so in one line, and on a run whose status is `done`
+make it the result's `reason`, because the next session will not see those documents.
+
 Close in this order, and nothing after it:
 
 1. The seven blocks of `{{skill:add--final-report/SKILL.md}}`, then the command's own mandatory
@@ -159,6 +175,7 @@ ALWAYS:
 - End the turn at a deciding stop, with the batch as the last thing printed
 - Print a confirming stop's content in full, then continue
 - End the closing on the next command
+- Push `codeadd-docs` before the closing when the run committed to it and did not push it yet
 
 NEVER:
 - Call a structured-question tool or any tool that waits on a person

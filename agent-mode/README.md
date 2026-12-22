@@ -93,6 +93,10 @@ finished, `stopped` ended on purpose at a gate, `failed` hit an error nobody pla
 
 `/add-done` runs `git push` and `gh pr merge`, so a destructive-command hook used in autonomous runs must allow them for that step.
 
+On Claude Code, `/add-done` and `/add-pull-request` carry `disable-model-invocation: true`: Claude Code runs
+them only when the prompt itself names the command, never on the model's own initiative. A bot or a brief
+starts them by naming them (`claude -p "/add-done 0001F"`), not by describing the step.
+
 The guide does not list the stops of each command. They change with the commands. Read `reason`.
 
 ## 4. The main flows
@@ -231,8 +235,10 @@ Rules for the team, every time:
   (`.codeadd/docs/brainstorm/<timestamp>-<slug>-intent.md`) and the feature folder
   `.codeadd/docs/features/<id>-<slug>/`, both on `codeadd-docs`. Section 10 covers the case where the
   card is the intent.
-- Push `codeadd-docs` before the handoff: `/add-new` commits locally and pushes nothing, and another
-  worktree does not see a commit that was never pushed.
+- `codeadd-docs` must be pushed before the handoff, because another worktree or a fresh clone does not
+  see a commit that was never pushed. With the `agent-mode` feature on, `/add-new`, `/add-plan` and
+  `/add-build` push it at their close (`add--agent-interaction`, Closing) and report a `DOCS_PUSH=` line.
+  When that line is not `pushed`, run `node .codeadd/scripts/docs-branch.cjs push` before handing over.
 - `/add-review` is optional (section 4). Another coding session may run it in its own worktree.
 
 ## 10. Track work in Notion (optional)
