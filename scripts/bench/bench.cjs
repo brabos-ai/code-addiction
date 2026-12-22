@@ -239,7 +239,7 @@ function driveFlow(project, opts, task) {
     const r = run(provider.bin, lib.providerArgs({
       provider: opts.provider, prompt, session, schemaText, schemaPath, model: opts.model,
       maxTurns: opts['max-turns'], maxBudgetUsd: opts.provider === 'claude' ? opts['max-budget-usd'] : null,
-    }), { cwd: project, timeout: opts['call-timeout-min'] * 60 * 1000 });
+    }), { cwd: project, timeout: opts['call-timeout-min'] * 60 * 1000, env: { ...process.env, ...provider.env } });
     const envelope = parseEnvelope(r.stdout);
     const m = lib.envelopeMetrics(opts.provider, envelope);
     const deniedLines = String(r.stderr || '').split('\n').filter((l) => /denied|not allowed|permission/i.test(l)).length;

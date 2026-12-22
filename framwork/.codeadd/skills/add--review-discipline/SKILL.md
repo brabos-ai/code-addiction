@@ -191,8 +191,8 @@ writes is the one `converge-gates.cjs` reads when no newer review exists.
    Final review: blocked N (after review-NNN)
    ```
 
-   `NNN` is the highest `review-NNN.md` in the feature folder at this moment, `000` when there is
-   none. **Right after the verdict, write the commit it covers on its own line**, through the same script:
+   `NNN` is the highest `review-NNN.md` at the feature root, `000` when there is none. `build-ledger.cjs`
+   refuses any other number, and fills it in when the verdict is written without it. **Right after the verdict, write the commit it covers on its own line**, through the same script:
 
    ```
    Final review head: <sha>

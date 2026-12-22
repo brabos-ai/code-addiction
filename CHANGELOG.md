@@ -10,6 +10,9 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 - **Context budget for the framework itself:** `scripts/context-budget.cjs` measures, for every product command, the instruction text it loads before its first step and everything it names, and CI checks it against `scripts/context-budget.json`. Today `/add-build` loads about 177 KB at start. The limits only go down: a change that slims a command locks the gain with `--lower`, and growth needs a visible edit to the file.
 - **End-to-end benchmark (internal):** `scripts/bench/` builds the release from the checkout, installs it in a fixture project, drives `/add-new`, `/add-plan` and `/add-build` (or `/add-hotfix`) headless on Claude Code or Antigravity, and runs hidden acceptance tests. It records cost, turns, tokens and the framework files read, so a prompt change can be compared with `main` before it merges. It spends credit and never runs in CI.
 
+### Fixed
+- **Headless builds follow their own review rules (found by the benchmark):** a single-area `/add-build` (DIRECT) still dispatches the area validator before the commit; in agent mode a command never reports `done` over a skipped gate and runs one literal shell command per call, so an engine's safety check has nothing to hold for approval; a background agent is waited for inside the turn with the engine's own blocking wait. `build-ledger.cjs` now adds the `(after review-NNN)` suffix to a bare `Final review:` verdict and refuses a number other than the feature's highest `review-NNN.md`, so a build can no longer cite a review that does not exist.
+
 ## [1.13.0] - 2026-12-18
 
 ### Added

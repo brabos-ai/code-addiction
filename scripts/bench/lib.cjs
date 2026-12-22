@@ -16,8 +16,9 @@ const FLOWS = {
 const NEVER = new Set(['add-done', 'add-pull-request']);
 
 const PROVIDERS = {
-  claude: { bin: 'claude', installKey: 'claude', resumeFlag: '--resume', sessionField: 'session_id' },
-  antigrav: { bin: 'agy', installKey: 'antigrav', resumeFlag: '--conversation', sessionField: 'conversation_id' },
+  // In a -p run the end of a turn is the end of the run, so nothing may move to the background.
+  claude: { bin: 'claude', installKey: 'claude', resumeFlag: '--resume', sessionField: 'session_id', env: { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1' } },
+  antigrav: { bin: 'agy', installKey: 'antigrav', resumeFlag: '--conversation', sessionField: 'conversation_id', env: {} },
 };
 
 const PUBLISH_QUESTION = /\b(publish|push|pull request|open (?:a |the )?pr)\b/i;

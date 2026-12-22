@@ -12,9 +12,18 @@
  *         LINES=<entries after the header>.
  * Exit:   0 on success. 2 ONLY on CLI misuse — including a LINE that starts with
  *         `Final review:` and is outside the grammar `Final review: passed|ruled N|
- *         blocked N (after review-NNN)`. 1 only when the filesystem
+ *         blocked N (after review-NNN)`, or that names a NNN other than the highest
+ *         review-NNN.md of the feature. 1 only when the filesystem
  *         refuses the write — a ruling that silently fails to land is worse
  *         than a loud failure, so this one case does not exit 0.
+ *
+ * THE REVIEW NUMBER IS THE SCRIPT'S, NOT THE CALLER'S: a verdict written bare
+ * (`Final review: passed`) gets ` (after review-NNN)` appended, where NNN is the
+ * highest review-NNN.md at the feature root (`000` when there is none). The root
+ * is the ledger's directory, or the epic's directory when the ledger sits in
+ * `<epic>/subfeatures/<SF>/`, where /add-review writes its reports. A verdict that
+ * names a different NNN is refused: it would cite a review that does not exist,
+ * or hide one that does.
  *
  * IT IS A LOG, NOT A SET: the same line twice appends twice. De-duplicating
  * would erase "fix round 1" followed by "fix round 2" of the same finding, and
@@ -41,7 +50,30 @@ const path = require('node:path');
 const { DOC_SCHEMA_VERSION } = require('./docs-root.cjs');
 
 const FINAL_REVIEW_GRAMMAR = 'Final review: passed|ruled N|blocked N (after review-NNN)';
-const FINAL_REVIEW_LINE = /^Final review: (passed|ruled [0-9]+|blocked [0-9]+) \(after review-[0-9]{3}\)$/;
+const FINAL_REVIEW_LINE = /^Final review: (passed|ruled [0-9]+|blocked [0-9]+) \(after review-([0-9]{3})\)$/;
+const FINAL_REVIEW_BARE = /^Final review: (passed|ruled [0-9]+|blocked [0-9]+)$/;
+
+/** The feature root a ledger belongs to: its own directory, or the epic's for a subfeature ledger. */
+function reviewRoot(ledgerDir) {
+  const parent = posixDirname(ledgerDir);
+  return posixBasename(parent) === 'subfeatures' ? posixDirname(parent) : ledgerDir;
+}
+
+/** The highest review-NNN.md at a feature root, `000` when there is none or it cannot be read. */
+function highestReview(root) {
+  let best = 0;
+  let names = [];
+  try {
+    names = fs.readdirSync(root);
+  } catch {
+    names = [];
+  }
+  for (const name of names) {
+    const m = /^review-([0-9]{3})\.md$/.exec(name);
+    if (m && Number.parseInt(m[1], 10) > best) best = Number.parseInt(m[1], 10);
+  }
+  return String(best).padStart(3, '0');
+}
 
 const USAGE = [
   'Usage: build-ledger.cjs <LEDGER_FILE> <LINE> [FEATURE_ID] [PLAN_PATH]',
@@ -98,7 +130,7 @@ function run(argv) {
   if (args.length < 2 || args.length > 4) usage();
 
   const LEDGER_FILE = args[0];
-  const LINE = args[1];
+  let LINE = args[1];
   const FEATURE_ID = args[2] !== undefined ? args[2] : '';
   const PLAN_PATH = args[3] !== undefined ? args[3] : '';
 
@@ -115,12 +147,21 @@ function run(argv) {
   // A `Final review:` verdict outside the grammar lands silently and breaks
   // converge-gates much later, at /add-done. Refused here, before any write.
   // `Final review head:` does not start with `Final review:`, so it passes.
-  if (LINE.startsWith('Final review:') && !FINAL_REVIEW_LINE.test(LINE)) {
-    process.stderr.write(`Expected ${FINAL_REVIEW_GRAMMAR}\n`);
-    usage();
-  }
-
   const LEDGER_DIR = posixDirname(LEDGER_FILE);
+
+  if (LINE.startsWith('Final review:')) {
+    const nnn = highestReview(reviewRoot(LEDGER_DIR));
+    if (FINAL_REVIEW_BARE.test(LINE)) LINE = `${LINE} (after review-${nnn})`;
+    const m = FINAL_REVIEW_LINE.exec(LINE);
+    if (!m) {
+      process.stderr.write(`Expected ${FINAL_REVIEW_GRAMMAR}\n`);
+      usage();
+    }
+    if (m[2] !== nnn) {
+      process.stderr.write(`Expected (after review-${nnn}): the highest review-NNN.md of this feature is ${nnn}. Write the verdict bare and the number is added.\n`);
+      usage();
+    }
+  }
 
   // mkdir -p, then fail loudly if the directory still cannot exist.
   try {
@@ -173,4 +214,4 @@ if (require.main === module) {
   run(process.argv);
 }
 
-module.exports = { run, usage, fail, countEntries, posixDirname };
+module.exports = { run, usage, fail, countEntries, posixDirname, reviewRoot, highestReview };

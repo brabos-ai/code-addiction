@@ -344,10 +344,8 @@ Fallback for anything not covered: plan.md > design.md + about.md > about.md + d
 
 | Areas | Strategy | Action |
 |-------|----------|--------|
-| **1 area** (only Backend, only Frontend, only Database) | DIRECT | You implement everything |
-| **2+ areas** (Backend+Frontend, Database+Backend, etc) | SUBAGENTS | Dispatch via Task tool |
-
-**PROHIBITED:** Skip this decision. If "Execution Decision" does not appear in output, execution is WRONG.
+| **1 area** (only Backend, only Frontend, only Database) | DIRECT | You implement; the area validator (and `@test-agent` with `tdd-pipeline`) still runs before the commit |
+| **2+ areas** (Backend+Frontend, Database+Backend, etc) | SUBAGENTS | Dispatch each area as a subagent |
 
 ---
 
@@ -655,7 +653,7 @@ on each other's code, but they share one working tree: two writers in it at once
 tell its own build failure from its sibling's, and an agent that cannot tell reaches for a clean
 baseline — which is how `git stash` takes another agent's uncommitted work.
 
-Single area in scope: dispatch it directly, no subagents.
+Single area: nothing to sequence; DIRECT skips only the implementer agent.
 
 ⛔ **This holds whether or not the `tdd-pipeline` feature is on.** The multi-writer tree is a property
 of this command's base body, not of the feature that adds test generation to it.
