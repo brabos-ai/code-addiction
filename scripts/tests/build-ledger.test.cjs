@@ -280,14 +280,45 @@ test('build-ledger:EXTRA a refused write exits 1 with ERROR= and no LEDGER= cont
 });
 
 // Plan 0049B — a Final review: line outside the grammar is refused at the write.
-test('build-ledger#018 0049B L1.4: Final review without (after review-NNN) exits 2, names the grammar, creates nothing', () => {
+test('build-ledger#018 a bare Final review verdict gets the review number from the script', () => {
+  // The caller writes the verdict bare; the script names the highest review-NNN.md (000 when none),
+  // so a build cannot cite a review that does not exist.
   const { repo, cleanup } = h.makeRepo();
   try {
     const res = h.runScript('build-ledger', [LEDGER, 'Final review: passed', FEATURE_ID, PLAN_PATH], { cwd: repo });
+    assert.equal(res.status, 0, res.output);
+    assert.ok(ledgerLines(repo).includes('Final review: passed (after review-000)'), res.output);
+    fs.writeFileSync(abs(repo, F('0003F-signup/review-002.md')), '# review\n');
+    const again = h.runScript('build-ledger', [LEDGER, 'Final review: ruled 1', FEATURE_ID, PLAN_PATH], { cwd: repo });
+    assert.equal(again.status, 0, again.output);
+    assert.ok(ledgerLines(repo).includes('Final review: ruled 1 (after review-002)'), again.output);
+  } finally {
+    cleanup();
+  }
+});
+
+test('build-ledger#018b a verdict naming a review other than the highest exits 2 and writes nothing', () => {
+  const { repo, cleanup } = h.makeRepo();
+  try {
+    const res = h.runScript('build-ledger', [LEDGER, 'Final review: passed (after review-001)', FEATURE_ID, PLAN_PATH], { cwd: repo });
     assert.equal(res.status, 2, res.output);
-    assert.ok(res.stderr.includes('Final review: passed|ruled N|blocked N (after review-NNN)'), 'stderr names the grammar');
+    assert.ok(res.stderr.includes('Expected (after review-000)'), res.stderr);
     assert.equal(res.stdout.includes('LEDGER='), false, 'no success contract on a refused line');
     assert.equal(fs.existsSync(abs(repo, LEDGER)), false, 'the ledger file is not created');
+  } finally {
+    cleanup();
+  }
+});
+
+test('build-ledger#018c a subfeature ledger counts the reviews at the epic root', () => {
+  const { repo, cleanup } = h.makeRepo();
+  try {
+    const sfLedger = F('0010F-epic/subfeatures/SF01-auth/build-ledger.md');
+    fs.mkdirSync(abs(repo, F('0010F-epic/subfeatures/SF01-auth')), { recursive: true });
+    fs.writeFileSync(abs(repo, F('0010F-epic/review-004.md')), '# review\n');
+    const res = h.runScript('build-ledger', [sfLedger, 'Final review: passed'], { cwd: repo });
+    assert.equal(res.status, 0, res.output);
+    assert.ok(h.read(abs(repo, sfLedger)).includes('Final review: passed (after review-004)'));
   } finally {
     cleanup();
   }
@@ -308,12 +339,14 @@ test('build-ledger#019 0049B L1.5: a wrong verdict word or trailing text exits 2
 test('build-ledger#020 0049B L1.6: well-formed Final review lines and Final review head are appended', () => {
   const { repo, cleanup } = h.makeRepo();
   try {
-    for (const line of [
-      'Final review: passed (after review-000)',
-      'Final review: ruled 2 (after review-003)',
-      'Final review: blocked 1 (after review-012)',
-      'Final review head: abc123',
-    ]) {
+    const steps = [
+      ['Final review: passed (after review-000)', null],
+      ['Final review: ruled 2 (after review-003)', 'review-003.md'],
+      ['Final review: blocked 1 (after review-012)', 'review-012.md'],
+      ['Final review head: abc123', null],
+    ];
+    for (const [line, review] of steps) {
+      if (review) fs.writeFileSync(abs(repo, F(`0003F-signup/${review}`)), '# review\n');
       const res = h.runScript('build-ledger', [LEDGER, line, FEATURE_ID, PLAN_PATH], { cwd: repo });
       assert.equal(res.status, 0, `${line}\n${res.output}`);
       assert.ok(ledgerLines(repo).includes(line), `${line} appended`);
@@ -356,6 +389,64 @@ test('build-ledger#014 LINES counts entries only, frontmatter excluded', () => {
     h.runScript('build-ledger', [LEDGER, 'one', FEATURE_ID, PLAN_PATH], { cwd: repo });
     const res = h.runScript('build-ledger', [LEDGER, 'two', FEATURE_ID, PLAN_PATH], { cwd: repo });
     assert.equal(h.parseKV(res.stdout).LINES, '2');
+  } finally {
+    cleanup();
+  }
+});
+
+test('build-ledger#021 --lines appends every line of a step in one call, in order', () => {
+  const { repo, cleanup } = h.makeRepo();
+  try {
+    const lines = [
+      'T01: complete (commits a1b2c3d..b2c3d4e, BUILD_STATUS=pass, review clean)',
+      'T01: minor (deferred): magic number in retry loop',
+      '-n T01: minor (deferred): a leading dash is still an entry',
+    ];
+    const res = h.runScript('build-ledger', [LEDGER, '--lines', ...lines], { cwd: repo });
+    assert.equal(res.status, 0, res.output);
+    const kv = h.parseKV(res.stdout);
+    assert.equal(kv.LEDGER, LEDGER);
+    assert.equal(kv.CREATED, 'true');
+    assert.equal(kv.LINES, '3');
+    assert.equal(kv.APPENDED, '3');
+    const body = ledgerLines(repo);
+    assert.equal(body[0], `# Build ledger — feature: 0003F-signup — plan: ${F('0003F-signup')}/plan.md`, 'identity derived from the directory');
+    assert.deepEqual(body.slice(2, 5), lines);
+
+    const again = h.runScript('build-ledger', [LEDGER, '--lines', 'T02: complete'], { cwd: repo });
+    assert.equal(again.status, 0, again.output);
+    assert.equal(h.parseKV(again.stdout).CREATED, 'false');
+    assert.equal(h.parseKV(again.stdout).LINES, '4');
+  } finally {
+    cleanup();
+  }
+});
+
+test('build-ledger#022 --lines with one bad line exits 2 and writes none of them', () => {
+  const { repo, cleanup } = h.makeRepo();
+  try {
+    for (const bad of ['', 'two\nlines', 'Final review: ok', 'Final review: passed (after review-007)']) {
+      const res = h.runScript('build-ledger', [LEDGER, '--lines', 'T01: complete', bad, 'T02: complete'], { cwd: repo });
+      assert.equal(res.status, 2, `${JSON.stringify(bad)}\n${res.output}`);
+      assert.equal(res.stdout.includes('LEDGER='), false, 'no success contract');
+      assert.equal(fs.existsSync(abs(repo, LEDGER)), false, 'nothing written, not even the good lines');
+    }
+    const none = h.runScript('build-ledger', [LEDGER, '--lines'], { cwd: repo });
+    assert.equal(none.status, 2, '--lines with no line is misuse');
+  } finally {
+    cleanup();
+  }
+});
+
+test('build-ledger#023 --lines completes a bare Final review and keeps its head line after it', () => {
+  const { repo, cleanup } = h.makeRepo();
+  try {
+    fs.mkdirSync(abs(repo, F('0003F-signup')), { recursive: true });
+    fs.writeFileSync(abs(repo, F('0003F-signup/review-002.md')), '# review\n');
+    const res = h.runScript('build-ledger', [LEDGER, '--lines', 'Final review: ruled 1', 'Final review head: abc123'], { cwd: repo });
+    assert.equal(res.status, 0, res.output);
+    const body = ledgerLines(repo);
+    assert.deepEqual(body.slice(2, 4), ['Final review: ruled 1 (after review-002)', 'Final review head: abc123']);
   } finally {
     cleanup();
   }

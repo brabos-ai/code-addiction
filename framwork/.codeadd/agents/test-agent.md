@@ -221,6 +221,7 @@ test instead of the code.
 
 ## Constraints
 
+- Run one literal command per call from the repository root: no shell variable, `$(...)`, `{a,b}`, `cd`, or commands joined with `&&`, `;` or `|`. Write files with the file tools, never `cat >`, `>>`, a heredoc, `sed -i` or `python -`. A headless run denies the rest.
 - Read-write on **test files only** — never application source, config, or migrations.
 - Never modify source code to make a test pass, and never soften an assertion to get green. Report `BLOCKED` instead — that is what it is for.
 - Never decide your own retry budget. `ATTEMPT` and `MAX_ATTEMPTS` come from the caller.

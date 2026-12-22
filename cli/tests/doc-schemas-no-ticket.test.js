@@ -39,13 +39,15 @@ tags: [legacy]
 An old document that still carries the retired field.
 `;
 
+const SCHEMA_FILES = ['feature', 'feature-plan', 'feature-design', 'brainstorm', 'brainstorm-intent', 'epic'].map((n) => `schemas/${n}.md`);
+
 describe('F7 — add--doc-schemas drops the ticket field', () => {
-  it.each(['fix.md', 'new-feature.md'])('references/%s no longer lists a ticket: field', (file) => {
+  it.each(['fix.md', 'new-feature.md', ...SCHEMA_FILES])('references/%s no longer lists a ticket: field', (file) => {
     expect(read('references', file)).not.toMatch(/ticket:/);
   });
 
   it('references/fix.md and new-feature.md name no backlog skill or board id letter', () => {
-    for (const file of ['fix.md', 'new-feature.md']) {
+    for (const file of ['fix.md', 'new-feature.md', ...SCHEMA_FILES]) {
       const text = read('references', file);
       expect(text).not.toContain('add--backlog');
       expect(text).not.toMatch(/\[NNNN\]B/);

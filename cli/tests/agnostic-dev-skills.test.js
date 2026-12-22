@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withChapters } from './helpers/with-chapters.js';
 
 // Guard for plan 2026-10-24T184758-PLAN--agnostic-dev-skills (ticket 0063B).
 //
@@ -206,7 +207,7 @@ describe('agnostic dev skills (0063B)', () => {
   });
 
   it('L1.15 add-build area notes say barrels only if the project uses them', () => {
-    const notes = step(read('commands/add-build.md'), 'add-build.area-specific-notes');
+    const notes = step(withChapters(read('commands/add-build.md')), 'add-build.area-specific-notes');
     expect(notes).toContain('barrel exports (if the project uses them)');
   });
 });

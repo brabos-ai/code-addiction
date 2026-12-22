@@ -181,7 +181,7 @@ writes is the one `converge-gates.cjs` reads when no newer review exists.
 4. **One `@fix-agent` wave** carrying every accepted finding, then `/add-build` STEP add-build.re-review's scoped
    re-review of the fix diff only. There is no second wave.
 5. **Sort what is still open.**
-   - Not Critical → one `Ruling:` ledger line each; the delivery continues.
+   - Not Critical → one `Ruling:` ledger line each, in step 6's call; the delivery continues.
    - **Critical — a `blocker` — is never turned into a `Ruling:`.** It stops the delivery.
 6. **Write the verdict**, through `build-ledger.cjs`, exactly one of:
 
@@ -191,8 +191,8 @@ writes is the one `converge-gates.cjs` reads when no newer review exists.
    Final review: blocked N (after review-NNN)
    ```
 
-   `NNN` is the highest `review-NNN.md` in the feature folder at this moment, `000` when there is
-   none. **Right after the verdict, write the commit it covers on its own line**, through the same script:
+   `NNN` is the highest `review-NNN.md` at the feature root, `000` when there is none. `build-ledger.cjs`
+   refuses any other number, and fills it in when the verdict is written without it. **Right after the verdict, write the commit it covers on its own line**, in the same `--lines` call:
 
    ```
    Final review head: <sha>

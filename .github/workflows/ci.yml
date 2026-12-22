@@ -60,6 +60,12 @@ jobs:
       - name: Build workbench provider files
         run: node scripts/build-workbench.js
 
+      # How much instruction text each product command loads, against the limits in
+      # scripts/context-budget.json. Reads the source tree only. The framework suite
+      # asserts the same; this step prints the table so a PR shows the numbers.
+      - name: Context budget
+        run: node scripts/context-budget.cjs --check
+
       # The framework/test boundary rejects Bash on every host, hosted or local.
       # Bash is shadowed and Node subprocess calls are instrumented — Git and npm use `sh`/`cmd`, and the native
       # harness spawns process.execPath with `shell: false` — so transport is

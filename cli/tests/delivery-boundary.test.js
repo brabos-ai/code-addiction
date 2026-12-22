@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withChapters } from './helpers/with-chapters.js';
 
 /**
  * Plan 2026-10-17T083012 — deploy out of scope.
@@ -178,7 +179,7 @@ describe('F5/F6/F7 — examples stop naming a stack', () => {
   const BACKEND_CHECKLIST = /^ {2}## VALIDATION CHECKLIST\s*\n\s*\n {2}\*\*Patterns/m;
 
   it('L1.5 add-build Area-Specific Notes and Skills Reference carry no stack name', () => {
-    const text = read(P.addBuild);
+    const text = withChapters(read(P.addBuild));
     const notes = between(text, /^#### STEP add-build\.area-specific-notes /m, /^#### STEP add-build\.subagent-dispatch /m);
     expect(notes, 'STEP add-build.area-specific-notes').not.toBeNull();
     expect(notes).not.toMatch(STACK);
@@ -186,7 +187,7 @@ describe('F5/F6/F7 — examples stop naming a stack', () => {
 
   // GREEN by design: guards what must survive.
   it('L1.5 add-build keeps the MANDATORY frontend skill load and the three skill references', () => {
-    const text = read(P.addBuild);
+    const text = withChapters(read(P.addBuild));
     const notes = between(text, /^#### STEP add-build\.area-specific-notes /m, /^#### STEP add-build\.subagent-dispatch /m);
     expect(notes).toContain('MANDATORY: Load skill `add--frontend-development`');
     expect(notes).toContain('add--backend-development');

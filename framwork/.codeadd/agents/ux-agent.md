@@ -143,6 +143,7 @@ The QA fix wave routes every `design-spec` finding to you — `spec-gap`, `ux`/`
 
 ## Constraints (all modes)
 
+- Run one literal command per call from the repository root: no shell variable, `$(...)`, `{a,b}`, `cd`, or commands joined with `&&`, `;` or `|`. Write files with the file tools, never `cat >`, `>>`, a heredoc, `sed -i` or `python -`. A headless run denies the rest.
 - Propose solutions within the project's existing design system and component library
 - Prefer the project's existing components and styling over custom implementations
 - Mobile-first: every layout starts from smallest viewport

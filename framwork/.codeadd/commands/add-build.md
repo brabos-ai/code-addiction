@@ -4,7 +4,7 @@
 - skill: add--backend-development
 - skill: add--code-review
 - skill: add--commit
-- skill: add--cross-sf-consistency
+- skill: add--cross-sf-consistency (conditional)
 - skill: add--database-development
 - skill: add--delivery-mode
 - skill: add--human-interaction (conditional)
@@ -16,10 +16,15 @@
 - skill: add--subagent-driven-development
 - skill: add--tasks-checklist
 - skill: add--ux-design
-- skill: add--doc-schemas/references/new-feature.md
+- skill: add--doc-schemas/references/new-feature.md (conditional)
+- skill: add--doc-schemas/references/schemas/feature-design.md
 - skill: add--subagent-driven-development/references/dispatch-rules.md
+- skill: add--subagent-driven-development/references/add-build-correction-mode.md
+- skill: add--subagent-driven-development/references/add-build-development-mode.md
+- skill: add--subagent-driven-development/references/add-build-epic-close.md
+- skill: add--subagent-driven-development/references/add-build-fix-dispatch.md
 - agent: backend-agent
-- agent: consistency-agent
+- agent: consistency-agent (conditional)
 - agent: database-agent
 - agent: e2e-agent
 - agent: fix-agent
@@ -34,6 +39,7 @@
 - command: /add-review
 - command: /add-wiki
 - command: /add-plan
+- script: batch-commit.cjs
 - script: build-ledger.cjs
 - script: build-setup.cjs
 - script: converge-gates.cjs
@@ -104,7 +110,8 @@ STEP add-build.complete: Completion                  → Inform user based on mo
 - **IDEMPOTENCY:** Check file existence before writing. Never overwrite artefacts without reading first
 - **BUILD GATE:** Code MUST compile 100%. Fix errors before advancing
 - **COMMIT CONTRACT:** **One semantic commit per batch.** In TASKS MODE a batch is one `tasks.md` task (`T01`, `T02`, …); in DEVELOPMENT and CORRECTION MODE a batch is one area dispatch, because there are no task ids to commit against. Message follows `{{skill:add--commit/SKILL.md}}`, with the task id and the feature id as **trailers** (`Task-Id: T02`, `Feature-Id: ${FEATURE_ID}`) so the ledger, the commit and `tasks.md` can be joined later. ⛔ **In DEVELOPMENT and CORRECTION MODE the commit lands ONLY after the area validator returned AND the build passed** — a commit that lands before validation there is a commit of unvalidated code. **In TASKS MODE the commit gate is the build** plus the task's own `Verify` command; the area validator then runs once, after the area's last task, over the committed range, and what it finds goes to a fix round. STEP add-build.commit is the single place any commit happens
-- **LEDGER:** `${FEATURE_DIR}/build-ledger.md` (or `${SF_DIR}/build-ledger.md` on an epic) is read on entry and appended after **every** task, fix round, deferred minor, parked finding and ruling — always through `node .codeadd/scripts/build-ledger.cjs`, never by hand. A task carrying a `complete` line is NEVER re-dispatched
+- **LEDGER:** `${FEATURE_DIR}/build-ledger.md` (or `${SF_DIR}/build-ledger.md` on an epic) is read on entry and appended after **every** task, fix round, deferred minor, parked finding and ruling — always through `node .codeadd/scripts/build-ledger.cjs`, never by hand, one `--lines` call per step. A task carrying a `complete` line is NEVER re-dispatched
+- **FILE WRITES:** you write every file, tests included, with the Write and Edit tools, never `cat >`, `>>`, a heredoc or `sed -i`: a headless run denies them
 - **BRANCH SETUP FIRST:** build-setup.cjs MUST have exited 0 before any implementation step
 
 ---
@@ -152,7 +159,7 @@ line on an epic (`EPIC_DELIVERY` = `automatic` | `semi-automatic` | absent). No 
 **Runs the feature's recorded branch decision (from `about.md` `branch:`) — build executes, never decides the name.**
 
 1. Resolve target: explicit `F[NNNN]` arg > `FEATURE_ID` from status.cjs (branch) > ask-gate listing `PENDING:` features from status.cjs output. Normalize to the canonical `[NNNN][L]` ID the script expects.
-2. Run `node .codeadd/scripts/build-setup.cjs <FEATURE_ID> [--worktree]`.
+2. Run `node .codeadd/scripts/build-setup.cjs <FEATURE_ID> [--worktree]` alone: a non-zero exit shows with its stderr, so add no `echo $?`.
 3. On non-zero exit: STOP, show stderr verbatim, let the user decide (dirty tree, missing docs, invalid `branch:`) — NEVER auto-resolve. **Deciding**, in every state.
 4. If `WORKTREE:` in output: inform the path and instruct that implementation happens inside it (subsequent commands run in that directory). Read `COPIED=` only when the line is present: report what was copied; on `COPIED=none`, say the worktree has no installed framework, ask the user to run `npx codeadd install` inside it (or copy `.codeadd/` and the installed provider folders listed in the `.gitignore` ADD block), and WAIT — **Deciding**, in every state; do not run `status.cjs` there before. No line (in-place mode, or a worktree that already existed) means nothing to report.
 5. Then re-run `status.cjs` (now on the feature branch/worktree) and continue to STEP add-build.detect.
@@ -171,7 +178,7 @@ line on an epic (`EPIC_DELIVERY` = `automatic` | `semi-automatic` | absent). No 
 7. ASSEMBLE `TASK_DOCUMENTS`:
    - `.codeadd/docs/features/${FEATURE_ID}/subfeatures/${EPIC_CURRENT_SF}-*/about.md`
    - `.codeadd/docs/features/${FEATURE_ID}/discovery.md`
-   - `design.md` (if `HAS_DESIGN`) — resolved per the `feature-design` **Location** rule in `{{skill:add--doc-schemas/references/new-feature.md}}` (SF-level first, feature-level fallback)
+   - `design.md` (if `HAS_DESIGN`) — resolved per the `feature-design` **Location** rule in `{{skill:add--doc-schemas/references/schemas/feature-design.md}}` (SF-level first, feature-level fallback)
    - `${SF_DIR}/plan.md` (if exists)
    - `${SF_DIR}/tasks.md` (if `HAS_TASKS=true`)
 
@@ -284,7 +291,7 @@ Starting...
 
 Read all relevant feature docs based on status.cjs flags:
 - `plan.md` (if HAS_PLAN=true) — use as primary source
-- `design.md` (if HAS_DESIGN=true) — follow mobile-first layouts, component specs, design tokens. Resolve it per the `feature-design` **Location** rule in `{{skill:add--doc-schemas/references/new-feature.md}}` (SF-level first, feature-level fallback)
+- `design.md` (if HAS_DESIGN=true) — follow mobile-first layouts, component specs, design tokens. Resolve it per the `feature-design` **Location** rule in `{{skill:add--doc-schemas/references/schemas/feature-design.md}}` (SF-level first, feature-level fallback)
 - `about.md` — ALWAYS
 - `discovery.md` — ALWAYS
 - `${ARCHITECTURE_REF}` — from script output
@@ -344,10 +351,8 @@ Fallback for anything not covered: plan.md > design.md + about.md > about.md + d
 
 | Areas | Strategy | Action |
 |-------|----------|--------|
-| **1 area** (only Backend, only Frontend, only Database) | DIRECT | You implement everything |
-| **2+ areas** (Backend+Frontend, Database+Backend, etc) | SUBAGENTS | Dispatch via Task tool |
-
-**PROHIBITED:** Skip this decision. If "Execution Decision" does not appear in output, execution is WRONG.
+| **1 area** (only Backend, only Frontend, only Database) | DIRECT | You implement; the area validator (and `@test-agent` with `tdd-pipeline`) still runs before the commit |
+| **2+ areas** (Backend+Frontend, Database+Backend, etc) | SUBAGENTS | Dispatch each area as a subagent |
 
 ---
 
@@ -360,16 +365,15 @@ Fallback for anything not covered: plan.md > design.md + about.md > about.md + d
 <!-- /plugin:gitnexus:graph-build -->
 <!-- /slot:gitnexus.graph-build -->
 
-The three blocks below run **once, before the first subagent of this run is dispatched**. None is optional,
-and none is satisfied by asserting it happened.
+These three blocks run **once before the first subagent dispatch**; none is optional or satisfied by assertion.
 
-**Before any dispatch in this command:** read `{{skill:add--subagent-driven-development/references/dispatch-rules.md}}` — a fresh dispatch leaves the engine's resume and session fields empty; only an id an earlier dispatch returned is ever passed.
+**Before any dispatch in this command:** read `{{skill:add--subagent-driven-development/references/dispatch-rules.md}}` — agents run in the foreground and no turn ends with work pending; a background result that arrives later means continue, not stop; fresh dispatches leave resume/session fields empty (pass only an id an earlier dispatch returned).
 
 #### STEP add-build.pre-flight-scan Pre-Flight Scan (BEFORE Task 1) [HARD GATE]
 
 Read `TASKS_FILE` **once** and write a table to the ledger. Tasks carry six sub-bullets — Service, Files,
 Deps, Consumes, Produces, Verify (`{{skill:add--tasks-checklist/SKILL.md}}`) — and `Consumes` / `Produces`
-are what make the scan possible: they are the exact signatures each task calls and each task provides.
+enable the scan: they are the exact signatures each task calls and each task provides.
 
 Two kinds of row, **both required**:
 
@@ -379,10 +383,12 @@ Two kinds of row, **both required**:
 2. **One row per task, for self-consistency** — whether the task's own text agrees with itself (its
    `Files` cover its `Produces`; its `Deps` cover the tasks its `Consumes` names).
 
-Append every row to the ledger, one line each:
+Append every row to the ledger, one argument each, in one call:
 
 ```bash
-node .codeadd/scripts/build-ledger.cjs "${LEDGER_FILE}" "Preflight: T02 produces \`UserDto.fullName\`, T05 consumes \`UserDto.name\` — CONFLICT"
+node .codeadd/scripts/build-ledger.cjs "${LEDGER_FILE}" --lines \
+  "Preflight: T02 produces \`UserDto.fullName\`, T05 consumes \`UserDto.name\` — CONFLICT" \
+  "Preflight: T03 self-consistent"
 ```
 
 ⛔ **The output is a table, not a verdict.** Writing `Preflight: clean` without the rows is not a scan that
@@ -401,8 +407,7 @@ proceed. Silence is not the same as a recorded skip.
 
 #### STEP add-build.handoff-by-path Handoff by Path — what a dispatch carries
 
-The coordinator hands each agent **paths, not pasted content**. A pasted brief and an inline report stay
-resident in context and are re-read on every turn for the rest of the session.
+Hand each agent **paths, not pasted content** — pasted briefs and inline reports stay in context for the whole session.
 
 **Before each dispatch, in this order:**
 
@@ -559,69 +564,13 @@ directive in this command is self-sufficient inline for exactly that reason.
 
 ### Correction Dispatch (`@fix-agent`)
 
-Every correction in this command goes through `@fix-agent`. There is no
-anonymous fix subagent.
-
-**DISPATCH AGENT: `@fix-agent`** [full-access, standard] — **ONE dispatch for the whole wave**, never one per area.
-- **Inputs:** `AREAS` (every area the wave's rows touch), the wave's `ROUTED_ROWS` **in the table's own order**, `ATTEMPT`, `MAX_ATTEMPTS = 3`, `BUILD_ERRORS` verbatim.
-- **`ATTEMPT` is supplied by this command, never by the agent, and it counts WAVES.** A leaf agent cannot see its own history, so the cap lives here where the loop can see it.
-
-```
-IF THE WAVE'S ROUTED ROWS SPAN MORE THAN ONE AREA:
-  ⛔ DO NOT: Slice ROUTED_ROWS by area and dispatch one agent per slice
-  ⛔ DO NOT: Give each slice its own ATTEMPT counter
-  ✅ DO: Pass every row, in the table's order, to ONE dispatch with one ATTEMPT
-```
-
-⛔ **Slicing the table by area discards the two things it encodes.** It is sorted by severity first
-and area second, and it carries `Blocked by` — so a per-area agent works a minor row before another
-area's blocker, and cannot resolve a `Blocked by` that points outside its own slice at all.
-
-**`MAX_ATTEMPTS` is 3, and the model escalates at round 3 — not at round 2:**
-
-| Round | Model passed to `@fix-agent` |
-|---|---|
-| 1 | the agent's declared model — pass no `MODEL` |
-| 2 | the agent's declared model — pass no `MODEL` |
-| 3 | an explicit `MODEL`, **one tier above** the agent's declared model |
-
-Two rounds on the declared model is a fair trial. A loop that survives two rounds usually means the agent
-cannot see its own problem, and a third round on the same model buys nothing.
-
-**Every fix round that carries a reviewer-sourced row is re-reviewed** — record `FIX_BASE` before the dispatch and run
-the scoped re-review in STEP add-build.re-review after it returns. Append **one ledger line per round**, not one per area, naming the areas
-the wave spanned:
-`T02: fix round 1/3 (backend, frontend — 2 addressed, 0 open, 1 deferred; commits d4e5f6a..b7c8d9e)`.
-
-**A build-only round gets no re-review.** A round is build-only when EVERY row in its `ROUTED_ROWS` came from a
-build error, from a test-agent `BLOCKED` entry (STEP add-build.merge-ticks), or from a failing `@e2e-agent` spec
-assertion (`qa-pipeline`) — there is no reviewer judgement in it that a fix could misread. Its gate is the build
-green and the project's test command green (the build alone when the project has no test runner) — and, when the
-round carries e2e rows, the spec re-run green, run by you as a command and never by a second `@e2e-agent`. The
-Final Review reads that fix diff later, inside the unit's whole range. Its ledger line says so:
-`T02: fix round 1/3 (build-only — build green, tests green; commits d4e5f6a..b7c8d9e)`.
-⛔ One reviewer-sourced row — the area validator, the Final Review, `/add-review`'s `## Fix Routing` or the
-Compliance Gate's missing-requirement rows — puts the whole round back under re-review.
-
-⛔ IF `ATTEMPT` would exceed `MAX_ATTEMPTS`, stop dispatching — then split on what is still open:
-
-- **Open review findings → THE BREAKER: rule and continue. Do NOT stop the session.** Adjudicate each open
-  finding yourself and write one `Ruling:` line per finding to the ledger in the STEP add-build.ruling-format format. Then move
-  to the next task. A session parked on a question costs a day; a wrong ruling costs rework the human can
-  see and undo, and STEP add-build.complete puts every ruling in front of them.
-- **A red build → the BUILD GATE stands.** A failing build is not a finding to adjudicate. Report the
-  unresolved rows and the last `BUILD_ERRORS`, append the failure to the ledger, and STOP. ⛔ DO NOT
-  continue to the next STEP as if the build passed, and ⛔ DO NOT rule a compile error away.
+Every correction in this command goes through `@fix-agent`, **ONE dispatch for the whole wave**, at most `MAX_ATTEMPTS = 3` waves. There is no anonymous fix subagent. **Before the first fix dispatch of a run, read `{{skill:add--subagent-driven-development/references/add-build-fix-dispatch.md}}` and follow it**: the wave's inputs, the round-3 model, which rounds are re-reviewed, the ledger line per round, and the breaker past the cap.
 
 **Four things — and only these — stop the session and ask the human:** an irreversible or destructive
 operation; a security-sensitive action (credentials, auth, permissions, secrets); a side effect outside
 this working tree that norms say you ask about first (a merge, a push to a shared branch, a publish); and
 a plan so broken that every path forward is a guess. Everything else is a ruling. "I am not sure" is not a
 fifth stop.
-
-Rows the agent returns as `NOT_MINE` (`data-seed`, `env-boot`,
-capability-invalid, `@ux-agent` design-spec) are surfaced to the user as
-decisions — never silently re-dispatched.
 
 ### Subagent Dispatch Template
 
@@ -633,34 +582,6 @@ decisions — never silently re-dispatched.
 <!-- /slot:tdd-pipeline.test-dispatch -->
 
 ---
-
-### DEVELOPMENT MODE
-
-#### STEP add-build.dependency-order Dependency Order — ONE IMPLEMENTATION AGENT AT A TIME
-
-```
-Contract Tests (if exist) -> Database -> Backend API -> Workers -> Frontend
-```
-
-**Dispatch implementation agents SEQUENTIALLY, in that order, restricted to the in-scope areas.**
-Wait for each one to return before dispatching the next.
-
-```
-IF MORE THAN ONE AREA IS IN SCOPE:
-  ⛔ DO NOT: Send two implementation agents in one message
-  ⛔ DO NOT: Dispatch Workers and Frontend together because neither depends on the other
-  ✅ DO: Dispatch one, WAIT for its report, then dispatch the next
-```
-
-⛔ **Independence of two areas is not a licence to overlap them.** Workers and Frontend do not depend
-on each other's code, but they share one working tree: two writers in it at once means neither can
-tell its own build failure from its sibling's, and an agent that cannot tell reaches for a clean
-baseline — which is how `git stash` takes another agent's uncommitted work.
-
-Single area in scope: dispatch it directly, no subagents.
-
-⛔ **This holds whether or not the `tdd-pipeline` feature is on.** The multi-writer tree is a property
-of this command's base body, not of the feature that adds test generation to it.
 
 #### STEP add-build.universal-subagent-prompt Universal Subagent Prompt Template
 
@@ -727,52 +648,9 @@ the validator is a separate dispatch, so an implementer that committed its own w
 *upstream* of the only thing that validates it. A subagent that reports having committed anyway has broken
 the contract — record it as a ledger line and reconcile `BASE..HEAD` against `git log` before continuing.
 
-#### STEP add-build.area-specific-notes Area-Specific Notes
+### DEVELOPMENT MODE
 
-**Paths and build commands are project-specific. Consult AGENTS.md for exact locations and commands.**
-
-- **Database:** Entities, query types, migration file, Repository, barrel exports (if the project uses them)
-- **Backend:** Module structure, DTOs, Commands, Events, Controller, Service, registration per project DI convention
-- **Workers:** Worker, Processor, queue config, error handling, registration per project DI convention
-- **Frontend:** Pages, Components, state store, Hooks, mirror DTOs, API integration, forms
-  - MANDATORY: Load skill `add--frontend-development` first
-  - The frontend skill will check for design.md → if missing, auto-load ux-design/SKILL.md
-
-**Skills Reference (MANDATORY):**
-- Backend: skill `add--backend-development` (RESTful, DTOs, project conventions)
-- Database: skill `add--database-development` (Entities, Migrations, query types, Repositories)
-- Frontend: skill `add--frontend-development` (Types, Hooks, State, API, Forms, Routing + auto-loads ux-design)
-
-#### STEP add-build.subagent-dispatch Subagent Dispatch
-
-⛔ **One implementation dispatch per message, and the next one only after the previous returned.**
-Per STEP add-build.dependency-order: they share one working tree, so overlapping them is what makes a build failure
-unattributable.
-
-**DISPATCH AGENT: @${AREA}-agent** (see the Agent Roster in STEP add-build.implement)
-- **Prompt:** Use the Universal Subagent Prompt Template (STEP add-build.universal-subagent-prompt), filled from the paths STEP add-build.handoff-by-path resolved
-
-#### STEP add-build.coordination-flow Coordination Flow
-
-**One commit per area dispatch in this mode**, plus one for the fix wave — there are no task ids to
-commit against.
-
-```
-FOR EACH in-scope area, in the STEP add-build.dependency-order order, ONE AT A TIME:
-  Record BASE -> Dispatch the area agent -> Wait -> Validator (STEP add-build.validate) -> Verify build
-    -> COMMIT the area batch (STEP add-build.commit) -> ledger line with BASE..HEAD
-  (next area only after the line is written)
-THEN, once every area has landed:
-  Collect the wave's routed rows -> Record FIX_BASE
-    -> Dispatch ONE @fix-agent for the whole wave (Correction Dispatch)
-    -> COMMIT one cross-area batch (STEP add-build.commit) -> one ledger line
-Documentation -> DONE
-```
-
-On a failing build, collect the rows and dispatch `@fix-agent` per the **Correction
-Dispatch** contract above: **one dispatch for the whole wave**, `AREAS` and
-`ROUTED_ROWS` derived from the build errors and validator output, and the `ATTEMPT`
-counter tracked here. The cap is `MAX_ATTEMPTS = 3` per wave.
+**`DEVELOPMENT`: read `{{skill:add--subagent-driven-development/references/add-build-development-mode.md}}` now and follow it.** Implementation agents run one at a time, in dependency order, one commit per area after its validator.
 
 ---
 
@@ -780,21 +658,7 @@ counter tracked here. The cap is `MAX_ATTEMPTS = 3` per wave.
 
 > Activated when: Feature implemented + user describes problem/bug
 
-#### C1: Bug Investigation (Autonomous)
-
-1. **Extract** from user message: bug description, error messages, area (frontend/API/worker), repro steps
-   - If critical info missing: Ask ONE consolidated question
-2. **Load context**: about.md, discovery.md, plan.md (if HAS_PLAN), ARCHITECTURE_REF
-3. **Identify files** from plan.md and `CHANGED` output (STEP add-build.context) likely involved in the bug
-4. **Investigate root cause**: READ files → TRACE flow → COMPARE with contracts → CHECK business rules → IDENTIFY specific root cause
-
-#### C2: Fix Implementation
-
-- Fix root cause, not symptom. Follow existing code patterns. Add defensive checks if needed.
-- **Frontend fixes:** FIRST load skill `add--ux-design`, follow all patterns, Grep skill docs for relevant components/styling/animation. Read design-system.md if exists.
-- **CRITICAL:** Code MUST compile 100%. Fix errors before proceeding.
-- **One commit per area dispatch**, at STEP add-build.commit and not before — a correction has no task ids either.
-  Record `BASE` before the fix dispatch and the ledger line carries the `BASE..HEAD` bracket.
+**`CORRECTION`: read `{{skill:add--subagent-driven-development/references/add-build-correction-mode.md}}` now and follow it.** One commit per area dispatch, after the validator and a green build.
 
 ---
 
@@ -957,26 +821,31 @@ Run the four gates below **in this order**, and only reach step 4 if 1, 2 and 3 
    commit. Go back to STEP add-build.merge-ticks.
 2. **`SPEC_STATUS` is not `INCOMPLETE`** *(DEVELOPMENT and CORRECTION MODE)*. ⛔ IF it is: DO NOT commit.
    Implement the missing spec items or escalate, then re-validate.
-3. **The build PASSED** *(every mode; in TASKS MODE also the task's `Verify` command exits 0)*. Run the project
-   build command (AGENTS.md) and read its exit status in this session. ⛔ IF it is red: DO NOT commit.
-   Dispatch `@fix-agent` per the **Correction Dispatch** contract and return to this gate afterwards.
-   `BUILD_STATUS: pass` is a fact you observed, never one you assumed.
+3. **The build PASSED** *(every mode; in TASKS MODE also the task's `Verify` command exits 0)*. Pass the project
+   build command (AGENTS.md), and the task's `Verify` in TASKS MODE, as `--verify` below: the script runs them
+   first and stages nothing when one fails; a syntax check (`node --check`) is refused. A TDD test task's tests,
+   written before their code, go as `--expect-red` instead: they must fail, and the line records `red`. In TASKS
+   MODE pass `--tasks "${TASKS_FILE}"`: the task's own `Verify` must be one of the commands, never a filter of older
+   tests; when it still needs a later task, pass it as `--partial`, alone if need be.
+   ⛔ ON `VERIFY_FAILED=`: DO NOT commit another way, and never chain a test run before it or pipe it through `tail`. Dispatch `@fix-agent` per the **Correction Dispatch** contract and return to this
+   gate afterwards. `BUILD_STATUS: pass` is a fact the script observed, never one you assumed.
 4. **NOW commit — and record the bracket.**
 
+It runs each `--verify`, records `BATCH_BASE`, stages each given path (skipping an absent one), commits
+with the trailers, records `HEAD` and appends each `--line` with `{BASE}..{HEAD}` filled in.
+
 ```bash
-# BATCH_BASE is this batch's own anchor, taken immediately before ITS staging.
-# With one batch it equals the STEP add-build.handoff-by-path pre-dispatch BASE; with several it does not.
-BATCH_BASE=$(git rev-parse HEAD)
-# Stage THIS batch's files BY PATH — from the IMPLEMENTATION subagent's FILES_CREATED +
-# FILES_MODIFIED. Not the validator's: it is read-only and modifies nothing.
-for f in ${AREA_FILES}; do [ -e "$f" ] || continue; git add -- "$f" || exit 1; done
-# _build/ ignores itself, so briefs, reports and diff packages never enter the index.
-git commit -m "<type>(<scope>): <subject per add--commit>" \
-           -m "Task-Id: ${TASK_ID}" -m "Feature-Id: ${FEATURE_ID}"
-HEAD=$(git rev-parse HEAD)
-node .codeadd/scripts/build-ledger.cjs "${LEDGER_FILE}" \
-  "${TASK_ID}: complete (commits ${BATCH_BASE}..${HEAD}, BUILD_STATUS=pass, review clean)"
+# --files: THIS batch's paths, the IMPLEMENTATION subagent's FILES_CREATED + FILES_MODIFIED.
+# Not the validator's: it is read-only. _build/ ignores itself.
+node .codeadd/scripts/batch-commit.cjs --feature-id "${FEATURE_ID}" --task-id "${TASK_ID}" \
+  --verify "<build command>" --verify "<the task's Verify>" --tasks "${TASKS_FILE}" --subject "<type>(<scope>): <subject per add--commit>" --ledger "${LEDGER_FILE}" \
+  --line "${TASK_ID}: complete (commits {BASE}..{HEAD}, BUILD_STATUS={STATUS}, review clean)" \
+  --files ${AREA_FILES}
 ```
+
+With one batch, `BASE` equals the STEP add-build.handoff-by-path pre-dispatch `BASE`; with several
+it does not. Deferred minors are more `--line`s. `--task-id` is one task: the script refuses a range. Exit 1 after the commit is a refused ledger line: append it
+with `build-ledger.cjs` and the printed hashes.
 
 In TASKS MODE the tail reads `validation at area end` in place of `review clean`: the validator has not run
 yet, and the line must not claim it did. The area's own `<area>: validated (…)` line is what records it.
@@ -991,7 +860,7 @@ yet, and the line must not claim it did. The area's own `<area>: validated (…)
   `FILES_MODIFIED` and commit once. ⛔ DO NOT split a wave's diff into per-area commits — the areas
   were fixed together against one ordering, and `review-package.cjs` packages `FIX_BASE..HEAD` for
   STEP add-build.re-review as one range.
-- **The e2e batch (`qa-pipeline`) is the one batch outside an area dispatch.** After the `E2E Spec Authoring (qa-pipeline)` section's report, its authored spec paths and each `screens.json` are staged BY PATH and committed once. It carries `Feature-Id` and no `Task-Id`. Gates 1 and 2 count as held — every area validator returned before that dispatch — and the gate is the build green plus the specs green. Its ledger line is `e2e: complete (…; commits BATCH_BASE..HEAD)`, never a `T0N` line.
+- **The e2e batch (`qa-pipeline`) is the one batch outside an area dispatch.** After the `E2E Spec Authoring (qa-pipeline)` section's report, its authored spec paths and each `screens.json` are staged BY PATH and committed once, by `batch-commit.cjs` without `--task-id`. It carries `Feature-Id` and no `Task-Id`. Gates 1 and 2 count as held — every area validator returned before that dispatch — and the gate is the build green plus the specs green. Its ledger line is `e2e: complete (…; commits BATCH_BASE..HEAD)`, never a `T0N` line.
 - ⛔ **Never `git add -A` here, and never reuse one `BASE` across several commits.** Both break the same
   way, and only when more than one batch exists — the normal case, since STEP add-build.dependency-order dispatches each in-scope
   area in turn and each one commits. `git add -A` on the first area sweeps the second area's files into that commit,
@@ -1112,10 +981,10 @@ the fix diff only** and `DEFERRED_MINORS`. Deferred minors go to the ledger as
 `T0N: minor (deferred): <one line>` and **never extend the loop**; a re-review that grows new blocking
 findings every round is a loop that never ends.
 
-Append one ledger line per round, before the next round starts:
+Append one ledger line per round, before the next round starts, its deferred minors in the same call:
 
 ```bash
-node .codeadd/scripts/build-ledger.cjs "${LEDGER_FILE}" \
+node .codeadd/scripts/build-ledger.cjs "${LEDGER_FILE}" --lines \
   "${TASK_ID}: fix round ${ATTEMPT}/3 (${N_ADDRESSED} addressed, ${N_OPEN} open; commits ${FIX_BASE}..${HEAD})"
 ```
 
@@ -1161,7 +1030,7 @@ After the fix wave, append to the SAME `review-NNN.md` you consumed:
 **Runs once per delivery unit, after its last area and before STEP add-build.comply.** `add--review-discipline` owns
 it — **LOAD `{{skill:add--review-discipline/SKILL.md}}`** and follow **The Build's Final Review**: the
 `MODE: feature` dispatch, the conditional OWASP pass, one fix wave, and the `Final review:` ledger line with the
-`Final review head:` line after it. On the epic's last subfeature, run the **DELTA pass** below first; its findings join this review.
+`Final review head:` line after it. On the epic's last subfeature, run the **DELTA pass** from the epic chapter (`### Epic only`) first; its findings join this review.
 
 **After a CORRECTION run, dispatch nothing new — unless the scope check below fails.** STEP add-build.re-review's re-review is this run's review: write
 the verdict from it in the `Final review: <verdict> (after review-NNN)` grammar (`build-ledger.cjs` refuses any other), plus its `Final review head:` line — all `ADDRESSED` → `passed`, open non-blockers → `ruled N`, an open blocker →
@@ -1271,7 +1140,7 @@ Walk the run and confirm one line exists for each of:
 | Event | Ledger line shape |
 |---|---|
 | pre-flight scan | `Preflight: <row>` — one per pair and per task, plus a `Ruling:` per conflict |
-| task completed | `T0N: complete (commits BASE..HEAD, BUILD_STATUS=pass, review clean)` — in TASKS MODE the tail reads `validation at area end` |
+| task completed | `T0N: complete (commits BASE..HEAD, BUILD_STATUS=pass, review clean)`, `red` for a TDD test task — in TASKS MODE the tail reads `validation at area end` |
 | TASKS MODE: area validated | `<area>: validated (commits AREA_BASE..HEAD, N violations, SPEC_STATUS=<value>)` — once per area, after its last task |
 | fix round | `T0N: fix round N/3 (X addressed, Y open; commits FIX_BASE..HEAD)` |
 | fix round, build-only (`E2E` in place of `T0N` for an e2e wave) | `T0N: fix round N/3 (build-only — build green, tests green; commits FIX_BASE..HEAD)` |
@@ -1289,7 +1158,7 @@ script owns both, and a ledger whose identity changes mid-build cannot be truste
 **16.3 Checkpoint Tag — NOT created here (MANDATORY):**
 
 ⛔ DO NOT create a `checkpoint/*` tag in this step. **There is exactly ONE place a checkpoint tag is
-created: `## The Checkpoint Sequence` below, run from `## Loop End`.** The reason is ownership, not
+created: `## The Checkpoint Sequence` in the epic chapter, run from `## Loop End`.** The reason is ownership, not
 absence.
 
 `/add-build` commits per batch (STEP add-build.commit), so a tag created here would point at real work — that is
@@ -1324,7 +1193,7 @@ nothing and dispatches no implementer.
    present), then go to STEP add-build.publish, which prints them before its question. A simple feature has
    no checkpoint, and the script is a read-only diagnosis: it adds no ledger line.
 2. **Epic, and `SFxx` is the last subfeature whose row is not `done`** → run `## The Checkpoint
-   Sequence`, then the epic-wide gate below. The DELTA pass already ran, inside `## Final Review`.
+   Sequence`, then the epic-wide gate, both in the epic chapter (`### Epic only`). The DELTA pass already ran, inside `## Final Review`.
 3. **Epic, other rows still pending** → run `## The Checkpoint Sequence` only.
 4. **If the sequence exited BLOCKED** → go to STEP add-build.publish and print why before the question. The epic does
    not advance.
@@ -1337,134 +1206,9 @@ nothing and dispatches no implementer.
 
 6. **If no row is pending any more** → go to STEP add-build.publish.
 
-### DELTA pass — the epic's last subfeature only
+### Epic only: DELTA pass, Checkpoint Sequence, epic-wide gate
 
-**Run from `## Final Review`, on the epic's last subfeature, before its review dispatch.** Dispatch the
-cross-subfeature judge once more.
-
-**DISPATCH AGENT: @consistency-agent**
-- **Capability:** read-only
-- **Input:** `mode: DELTA`, the full resolved subfeature roster from `epic.md`, `HAS_DESIGN`, every
-  subfeature's `plan.md` / `about.md` / `design.md` (paths), the last `FULL`-pass verdict recorded for each
-  subfeature, and which of those documents changed since that verdict (from `git log` on their paths)
-
-**WAIT** for the report. It re-checks only the dimensions whose inputs changed since their last verdict,
-and says which it skipped and why. Its findings join `## Final Review`'s list, routed by
-`{{skill:add--cross-sf-consistency/SKILL.md}}`'s Routing Hints — same judgement, same fix wave.
-`informational` findings are reported, never blocking.
-
-⛔ **The ordering is the mechanism.** A judgement that runs after the thing it judges was committed and
-tagged cannot gate anything. Running it inside the final review lets an open `blocker` reach the
-`Final review: blocked N` line, which the Checkpoint Sequence refuses to pass.
-
-### Epic-wide gate — after the last checkpoint
-
-After the last subfeature's checkpoint has landed, run the gate script once with NO `SFxx` argument:
-
-```bash
-node .codeadd/scripts/converge-gates.cjs ".codeadd/docs/features/${FEATURE_ID}"
-```
-
-Require `GATE_EPIC=ok` — every row reads `done`, because each checkpoint flipped exactly one.
-
-```
-IF GATE_EPIC IS NOT ok:
-  ⛔ DO NOT: Report the epic as complete
-  ⛔ DO NOT: Flip the missing row now to make the gate pass
-  ✅ DO: Go to STEP add-build.publish, and print EPIC_PENDING before the question
-```
-
----
-
-## The Checkpoint Sequence
-
-**One definition, run only from `## Loop End`, on an epic.** A simple feature has no subfeature tag to
-name — `/add-done` owns that feature's commit. `EPIC_CURRENT_SF` below is the `SFxx` Loop End resolved.
-
-**Convergence first.** Run the scoped gate script and read its `KEY=VALUE` lines — never re-derive a gate
-by reading the documents yourself:
-
-```bash
-node .codeadd/scripts/converge-gates.cjs ".codeadd/docs/features/${FEATURE_ID}" "${EPIC_CURRENT_SF}"
-```
-
-`GATES_OK=5/5` → the subfeature **converged**, continue with step 0. Anything short of `5/5` → exit
-BLOCKED naming each gate that is not `ok`: no row flip, no commit, no tag. STEP add-build.publish prints them.
-
-0. **Pre-check — no unresolved `blocker` stands.** Read whichever verdict `REVIEW_SOURCE` names. `review` →
-   scan the highest `review-NNN.md`'s `## Fix Routing` for a `blocker` row not marked resolved.
-   `build` → the ledger's last `Final review:` line; `blocked N` is an unresolved blocker, and its
-   `Blocker suggestion:` lines are printed with the exit.
-
-   ```
-   IF AN UNRESOLVED blocker STANDS:
-     ⛔ DO NOT USE: Bash for git add, git commit or git tag
-     ⛔ DO NOT: Edit epic.md to flip the row
-     ✅ DO: Exit BLOCKED naming the subfeature, every blocker, and each suggestion
-   ```
-
-   This is what gives a `blocker` severity teeth. Without it the severity is a word no step reads.
-
-1. **Flip the row AND write the `checkpoint` cell — ONE edit.** In `epic.md`'s
-   Subfeatures table, set this subfeature's `status` cell to `done` and its
-   `checkpoint` cell to `${FEATURE_ID}-${EPIC_CURRENT_SF}-done` — step 4's tag
-   name minus its `checkpoint/` prefix, the exact shape the `epic` schema
-   specifies (`{{skill:add--doc-schemas/references/new-feature.md}}`). Resolve
-   both columns **by header name**; add a `checkpoint` column to the header when
-   the document carries none yet. This sequence is that cell's only writer.
-
-2. **Save the docs change, then verify it.** The row flip in `epic.md` and the
-   checkpoint's other docs (`review-NNN.md`, ledger files) are NOT staged in the
-   code commit — they live on `codeadd-docs`. Right before the code commit, run
-   `node .codeadd/scripts/docs-branch.cjs commit "<checkpoint message>"` and read
-   its `DOCS_COMMIT=` line: `committed` or `clean` goes on; `failed` stops the
-   checkpoint — exit BLOCKED and do NOT commit, or the epic silently never
-   progresses. The code commit then stages code only (`git add -A`) — every task
-   was already committed, so it carries nothing to stage: commit it with
-   `git commit --allow-empty`, because this commit exists to carry the gate lines
-   and the tag, not a diff.
-
-3. **Commit — gated on convergence.** A subfeature that did not converge
-   produces NO row flip, NO checkpoint commit and NO tag — and **the absence of
-   the checkpoint TAG is the signal, never the absence of a commit.**
-   ⛔ **Do not read commits as evidence of convergence.** This command commits
-   once per task, so a subfeature that failed every gate still leaves a branch
-   full of commits. The tag is the only artefact that exists solely on the
-   converged path. `status.cjs` derives `LAST_CHECKPOINT` from
-   `git tag -l "checkpoint/${FEATURE_ID}-*-done"` — read that.
-   Follow `add--commit`'s type and message conventions for the body.
-   **Gate lines:** the commit carries **the six gate lines** — `GATE_REVIEW`,
-   `GATE_QA_BASELINE`, `GATE_EPIC`, `GATE_COVERAGE`, `GATE_LEDGER`, `GATES_OK` —
-   **copied verbatim from `converge-gates.cjs`'s output** above, as **body
-   lines** beneath the Conventional Commits body, NOT as git trailers:
-   `GATE_REVIEW=ok` carries no `Key: value` colon, so `git interpret-trailers`
-   never sees it as a trailer, and calling it one invites someone to "fix" it
-   into a shape `git log --grep=GATES_OK` no longer finds. Copy those six, and
-   only those six.
-   ⛔ DO NOT reformat, summarise, re-word or author these lines. They are
-   copied, not written — `git log --grep=GATES_OK` reconstructs which
-   subfeatures converged and on what evidence.
-
-4. **Tag — ANNOTATED, not lightweight.**
-   `git tag -a "checkpoint/${FEATURE_ID}-${EPIC_CURRENT_SF}-done" -m "<subfeature> converged"`,
-   ON the commit just made.
-
-   ⛔ **A lightweight tag (`git tag <name>`, no `-a`) is NOT acceptable.**
-   `git push --follow-tags` pushes annotated tags only — it silently skips
-   lightweight ones, so a lightweight checkpoint never reaches the remote when
-   STEP add-build.publish publishes.
-
-5. **Do NOT push here.** The push is STEP add-build.publish's, and on a branch with no PR it
-   is the publish question — the one stop every delivery ends on. A checkpoint
-   pushed mid-delivery would publish work before the user answered it. The
-   local tag is enough for a resume on this machine; STEP add-build.publish pushes it with the
-   branch.
-
-   ```
-   IF A CHECKPOINT TAG HAS JUST BEEN CREATED:
-     ⛔ DO NOT USE: Bash for git push
-     ✅ DO: Return to ## Loop End — STEP add-build.publish publishes branch and tags together
-   ```
+**On an epic, read `{{skill:add--subagent-driven-development/references/add-build-epic-close.md}}` before `## Final Review` of the last subfeature and before `## The Checkpoint Sequence`, and follow it.** A simple feature never reads it.
 
 ---
 
@@ -1474,12 +1218,14 @@ BLOCKED naming each gate that is not `ok`: no row flip, no commit, no tag. STEP 
 
 **This step runs only from `## Loop End`**, after the final review, on every delivery mode.
 
-**Stop kind — decided by whether a PR exists, not by the marker** (`{{skill:add--delivery-mode/SKILL.md}}`):
+**Stop kind — decided by whether a PR exists, not by the marker** (`{{skill:add--delivery-mode/SKILL.md}}`). The
+ledger says it: a `Publish: pr-opened` or `pr-updated` line names this branch's PR. ⛔ Run no `gh` command before the
+question; a headless engine denies it.
 
 | State | Kind |
 |---|---|
-| No PR for this branch yet | **deciding**, in every state. On an automatic delivery this question is where the delivery ends |
-| A PR already exists | **confirming** — push and report the PR updated |
+| No `Publish: pr-…` line yet | **deciding**, in every state. On an automatic delivery this question is where the delivery ends |
+| The ledger names a PR | **confirming** — push and report the PR updated |
 
 **Before asking, print what is still open.** The ledger's last `Final review:` line with its
 `Blocker suggestion:` lines, and every `Ruling:` it left; when `/add-review` ran after it, the
@@ -1499,8 +1245,8 @@ separate.
 | Condition | Do | Ledger line |
 |---|---|---|
 | Current branch is `main` or `master` | Do NOT offer. Report that the work is committed and needs a branch | `Publish: on-main — nothing offered` |
-| `gh` absent or not authenticated | Ask only whether to push the branch. Never mention a PR | `Publish: no-gh — pushed` or `Publish: no-gh — local` |
-| A PR already exists for this branch | Do NOT ask. Push, and say the existing PR was updated | `Publish: pr-updated <url>` |
+| After a yes, `gh auth status` fails | Push the branch only, and say no PR was opened | `Publish: no-gh — pushed` or `Publish: no-gh — local` |
+| The ledger names a PR, or `gh pr create` says one exists | Do NOT ask. Push, and say the existing PR was updated | `Publish: pr-updated <url>` |
 | Otherwise, the user says yes | `git push -u origin <branch>`, then write the PR body with the file-write tool to `.codeadd/.temp/<random-slug>.md`, run `gh pr create --body-file <file>` and delete the file, as in the publish recipe of `/add-pull-request`. Report the URL | `Publish: pr-opened <url>` |
 | Otherwise, the user says no | Nothing is pushed | `Publish: declined — local merge` |
 

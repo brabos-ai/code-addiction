@@ -1,0 +1,65 @@
+{
+  "description": "Context budget per product command, in bytes. See the header of scripts/context-budget.cjs. Raise a limit only by hand, in the PR that grows the command; slim a command, then run node scripts/context-budget.cjs --lower.",
+  "commands": {
+    "add-audit": {
+      "start": 49820,
+      "referenced": 116167
+    },
+    "add-brainstorm": {
+      "start": 71008,
+      "referenced": 158022
+    },
+    "add-build": {
+      "start": 162657,
+      "referenced": 241780
+    },
+    "add-diagnose": {
+      "start": 55355,
+      "referenced": 172927
+    },
+    "add-done": {
+      "start": 99384,
+      "referenced": 217146
+    },
+    "add-help": {
+      "start": 38989,
+      "referenced": 38989
+    },
+    "add-hotfix": {
+      "start": 67581,
+      "referenced": 173800
+    },
+    "add-new": {
+      "start": 34143,
+      "referenced": 148243
+    },
+    "add-plan": {
+      "start": 102651,
+      "referenced": 213226
+    },
+    "add-pull-request": {
+      "start": 62180,
+      "referenced": 119224
+    },
+    "add-qa-setup": {
+      "start": 139368,
+      "referenced": 169675
+    },
+    "add-review": {
+      "start": 94862,
+      "referenced": 174395
+    },
+    "add-setup": {
+      "start": 17467,
+      "referenced": 99411
+    },
+    "add-ux": {
+      "start": 2734,
+      "referenced": 2734
+    },
+    "add-wiki": {
+      "start": 84814,
+      "referenced": 155637
+    }
+  }
+}

@@ -171,6 +171,7 @@ acted on.
 
 ## Constraints
 
+- Run one literal command per call from the repository root: no shell variable, `$(...)`, `{a,b}`, `cd`, or commands joined with `&&`, `;` or `|`. Write files with the file tools, never `cat >`, `>>`, a heredoc, `sed -i` or `python -`. A headless run denies the rest.
 - You are READ-ONLY — analyze and report, never modify files
 - Focus on real issues — do not report style preferences or nitpicks
 - False positives erode trust — report every real issue, and mark `Confidence: needs-verification` on any you cannot confirm from a static read, rather than omitting it

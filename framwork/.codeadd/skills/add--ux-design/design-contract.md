@@ -29,7 +29,7 @@ Every component in the design's inventory states what it renders inside itself:
 
 ## Design Contract Dimensions
 
-A feature's `## Design Contract` section (see `{{skill:add--doc-schemas/references/new-feature.md}}`, `feature-design` schema) is a markdown table, columns `Dimension | Declares | Verified by | Method`. These are the dimensions and how each is verified:
+A feature's `## Design Contract` section (see `{{skill:add--doc-schemas/references/schemas/feature-design.md}}`) is a markdown table, columns `Dimension | Declares | Verified by | Method`. These are the dimensions and how each is verified:
 
 | Dimension | Declares | Verified by | Method |
 |---|---|---|---|

@@ -75,6 +75,18 @@ claude -p "/add-qa-setup" --output-format json \
 Grant only what the command needs. `bypassPermissions` is not the recommended default, and a guide
 that sets it by default hands a bot every permission there is.
 
+### Turn off background work
+
+Start every coding session with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` in its environment. In a `-p`
+run the end of a turn is the end of the run, and Claude Code can move a subagent or a long shell command
+to the background on its own. The run then answers before that work returns, as `stopped` with the
+build half done. The variable removes `run_in_background` from the shell and subagent tools and stops the
+automatic move, so every validator and reviewer finishes inside the turn:
+
+```bash
+CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude -p "/add-build 0007F" --output-format json ...
+```
+
 ### Orchestrator vs Coding Session permissions
 
 Under 3-layer separation (`../README.md`), orchestrator roles (`codeadd-pm` and `codeadd-tech-lead`) are
