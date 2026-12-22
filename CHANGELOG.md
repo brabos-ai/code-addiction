@@ -6,6 +6,10 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+### Added
+- **Context budget for the framework itself:** `scripts/context-budget.cjs` measures, for every product command, the instruction text it loads before its first step and everything it names, and CI checks it against `scripts/context-budget.json`. Today `/add-build` loads about 177 KB at start. The limits only go down: a change that slims a command locks the gain with `--lower`, and growth needs a visible edit to the file.
+- **End-to-end benchmark (internal):** `scripts/bench/` builds the release from the checkout, installs it in a fixture project, drives `/add-new`, `/add-plan` and `/add-build` (or `/add-hotfix`) headless on Claude Code or Antigravity, and runs hidden acceptance tests. It records cost, turns, tokens and the framework files read, so a prompt change can be compared with `main` before it merges. It spends credit and never runs in CI.
+
 ## [1.13.0] - 2026-12-18
 
 ### Added

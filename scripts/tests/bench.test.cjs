@@ -1,0 +1,143 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const root = path.resolve(__dirname, '../..');
+const lib = require(path.join(root, 'scripts', 'bench', 'lib.cjs'));
+const benchScript = path.join(root, 'scripts', 'bench', 'bench.cjs');
+const fixture = path.join(root, 'scripts', 'bench', 'fixtures', 'notes-api');
+// A nested `node --test` reports to its parent runner instead of printing TAP unless this is unset.
+const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== 'NODE_TEST_CONTEXT'));
+
+test('the release packaging list is read from release.yml and covers the core and the Claude tree', () => {
+  const { dirs, files } = lib.parseReleasePackaging(fs.readFileSync(path.join(root, '.github', 'workflows', 'release.yml'), 'utf8'));
+  for (const d of ['.codeadd/scripts', '.codeadd/agent-mode', '.claude', '.agents', '.antigravity']) assert.ok(dirs.includes(d), d);
+  assert.ok(files.includes('.codeadd/injection-points.json'));
+  assert.throws(() => lib.parseReleasePackaging('no loop here'), /packaging loop/);
+});
+
+test('a done stage moves to the next command of the flow, by its next_step or by the work id', () => {
+  const viaNext = lib.nextAction({ flow: 'standard', stageIndex: 0, answers: 0, maxAnswers: 6, result: { status: 'done', next_step: '/add-plan 0003F' } });
+  assert.deepEqual(viaNext, { kind: 'command', prompt: '/add-plan 0003F', stageIndex: 1 });
+  const viaId = lib.nextAction({ flow: 'lean', stageIndex: 0, answers: 0, maxAnswers: 6, result: { status: 'done', next_step: '/add-plan 0003F', branch: 'feature/0003F-tags' } });
+  assert.deepEqual(viaId, { kind: 'command', prompt: '/add-build 0003F', stageIndex: 1 });
+  const noId = lib.nextAction({ flow: 'standard', stageIndex: 0, answers: 0, maxAnswers: 6, result: { status: 'done', next_step: 'nothing' } });
+  assert.deepEqual(noId, { kind: 'end', outcome: 'no-work-id' });
+});
+
+test('questions are answered with "recommended" until the cap, and the run ends at the publish question', () => {
+  const ask = { status: 'needs-approval', reason: 'two open questions', next_step: '1. pick a store' };
+  assert.deepEqual(lib.nextAction({ flow: 'standard', stageIndex: 1, answers: 0, maxAnswers: 2, result: ask }), { kind: 'answer', prompt: 'recommended' });
+  assert.deepEqual(lib.nextAction({ flow: 'standard', stageIndex: 1, answers: 2, maxAnswers: 2, result: ask }), { kind: 'end', outcome: 'too-many-questions' });
+  const publish = { status: 'needs-approval', reason: 'publish the branch and open the PR?', next_step: '1. push' };
+  assert.deepEqual(lib.nextAction({ flow: 'standard', stageIndex: 2, answers: 0, maxAnswers: 6, result: publish }), { kind: 'end', outcome: 'reached-publish' });
+});
+
+test('the benchmark never runs /add-done or /add-pull-request, and stops on stopped, failed or a missing result', () => {
+  const done = { status: 'done', next_step: '/add-done 0003F' };
+  assert.deepEqual(lib.nextAction({ flow: 'standard', stageIndex: 2, answers: 0, maxAnswers: 6, result: done }), { kind: 'end', outcome: 'done' });
+  assert.deepEqual(lib.nextAction({ flow: 'standard', stageIndex: 0, answers: 0, maxAnswers: 6, result: { status: 'done', next_step: '/add-pull-request' } }), { kind: 'end', outcome: 'done' });
+  assert.deepEqual(lib.nextAction({ flow: 'hotfix', stageIndex: 0, answers: 0, maxAnswers: 6, result: { status: 'stopped' } }), { kind: 'end', outcome: 'stopped' });
+  assert.deepEqual(lib.nextAction({ flow: 'hotfix', stageIndex: 0, answers: 0, maxAnswers: 6, result: null }), { kind: 'end', outcome: 'no-result' });
+  assert.ok(lib.NEVER.has('add-done') && lib.NEVER.has('add-pull-request'));
+});
+
+test('a resumed Claude session is counted once, by its last call', () => {
+  const steps = [
+    { session: 's1', cost_usd: 1, turns: 10, duration_ms: 5, input_tokens: 100, cache_read_tokens: null, output_tokens: 7 },
+    { session: 's1', cost_usd: 1.5, turns: 2, duration_ms: 5, input_tokens: 50, cache_read_tokens: null, output_tokens: 3 },
+    { session: 's2', cost_usd: 2, turns: 4, duration_ms: 5, input_tokens: 10, cache_read_tokens: null, output_tokens: 1 },
+  ];
+  const t = lib.totals(steps);
+  assert.equal(t.cost_usd, 3.5);
+  assert.equal(t.turns, 16);
+  assert.equal(t.sessions, 2);
+  assert.equal(t.cache_read_tokens, null);
+});
+
+test('envelope metrics read each provider\'s session field and leave unreported numbers null', () => {
+  const c = lib.envelopeMetrics('claude', { session_id: 'abc', total_cost_usd: 0.4, num_turns: 3, usage: { input_tokens: 9 }, structured_output: { status: 'done' } });
+  assert.equal(c.session, 'abc');
+  assert.equal(c.cost_usd, 0.4);
+  assert.equal(c.output_tokens, null);
+  const a = lib.envelopeMetrics('antigrav', { conversation_id: 'conv', structured_output: { status: 'done' } });
+  assert.equal(a.session, 'conv');
+  assert.equal(a.cost_usd, null);
+});
+
+test('provider arguments: Claude takes the schema text and a spend cap, Antigravity the schema path', () => {
+  const base = { prompt: '/add-new x', schemaText: '{"a":1}', schemaPath: '/p/schema.json', model: null, maxTurns: 50 };
+  const c = lib.providerArgs({ ...base, provider: 'claude', session: 's1', maxBudgetUsd: 5 });
+  assert.equal(c[c.indexOf('--json-schema') + 1], '{"a":1}');
+  assert.equal(c[c.indexOf('--max-budget-usd') + 1], '5');
+  assert.equal(c[c.indexOf('--resume') + 1], 's1');
+  assert.ok(!c.includes('--continue') && !c.includes('-c'), 'never resumes by recency');
+  assert.ok(!c.some((a) => /bypassPermissions|dangerously/.test(a)));
+  const a = lib.providerArgs({ ...base, provider: 'antigrav', session: 'conv', maxBudgetUsd: null });
+  assert.equal(a[a.indexOf('--json-schema') + 1], '/p/schema.json');
+  assert.equal(a[a.indexOf('--conversation') + 1], 'conv');
+  assert.throws(() => lib.providerArgs({ ...base, provider: 'nope' }), /Unknown provider/);
+});
+
+test('node --test summaries parse, and a missing summary is null', () => {
+  assert.deepEqual(lib.tapSummary('ok 1\n# tests 3\n# pass 2\n# fail 1\n'), { pass: 2, fail: 1 });
+  assert.deepEqual(lib.tapSummary('crashed'), { pass: null, fail: null });
+  // The spec reporter, the default on newer Node (26 prints this when no reporter is forced).
+  assert.deepEqual(lib.tapSummary('\u2714 a (1ms)\n\u2139 tests 7\n\u2139 pass 5\n\u2139 fail 2\n'), { pass: 5, fail: 2 });
+});
+
+test('the fixture: tasks name acceptance files that exist, and the unchanged project fails the feature acceptance', () => {
+  const { tasks } = JSON.parse(fs.readFileSync(path.join(fixture, 'tasks.json'), 'utf8'));
+  for (const [id, task] of Object.entries(tasks)) {
+    for (const f of task.acceptance) assert.ok(fs.existsSync(path.join(fixture, 'acceptance', f)), `${id}: ${f}`);
+    for (const flow of task.flows) assert.ok(lib.FLOWS[flow], `${id}: ${flow}`);
+  }
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', 'feature-tags.accept.cjs', 'bug-404.accept.cjs'], {
+    cwd: path.join(fixture, 'acceptance'),
+    env: { ...cleanEnv(), BENCH_PROJECT_DIR: path.join(fixture, 'project') },
+    encoding: 'utf8',
+  });
+  const { pass, fail } = lib.tapSummary(r.stdout);
+  assert.ok(fail > 0, 'the baseline project must not already satisfy the tasks');
+  assert.ok(pass > 0, 'the regression checks pass on the baseline');
+});
+
+test('--dry-run prints the plan and the spend ceiling and runs nothing', () => {
+  const r = spawnSync(process.execPath, [benchScript, '--dry-run', '--flow', 'lean', '--runs', '2', '--max-budget-usd', '1', '--max-answers', '1'], { cwd: root, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /BENCH_PLAN provider=claude fixture=notes-api task=tags flow=lean runs=2/);
+  assert.match(r.stdout, /spend ceiling US\$ 8\.00/);
+  const bad = spawnSync(process.execPath, [benchScript, '--flow', 'nope'], { cwd: root, encoding: 'utf8' });
+  assert.equal(bad.status, 2);
+});
+
+test('a refused call and a failed Bash call are both visible after a run', () => {
+  const m = lib.envelopeMetrics('claude', { session_id: 's', permission_denials: [{ tool_name: 'Bash', tool_input: { command: 'node .codeadd/scripts/build-ledger.cjs "$L" "Preflight: x"' } }] });
+  assert.deepEqual(m.denied, ['Bash: node .codeadd/scripts/build-ledger.cjs "$L" "Preflight: x"']);
+  assert.deepEqual(lib.envelopeMetrics('claude', { session_id: 's' }).denied, []);
+
+  const entries = [
+    { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'node a.cjs' } }] } },
+    { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', is_error: true, content: [{ type: 'text', text: 'Usage: a.cjs\n  LINE' }] }] } },
+    { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't2', name: 'Read', input: { file_path: '/x' } }, { type: 'tool_use', id: 't3', name: 'Bash', input: { command: 'git status' } }] } },
+    { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't3', content: 'clean' }] } },
+    { type: 'assistant', message: { content: [{ type: 'text', text: 'Stopping: the ledger write failed.' }] } },
+  ];
+  assert.deepEqual(lib.bashTrail(entries), [
+    { command: 'node a.cjs', error: true, output: 'Usage: a.cjs LINE' },
+    { command: 'git status', error: false, output: 'clean' },
+  ]);
+  assert.equal(lib.lastAssistantText(entries), 'Stopping: the ledger write failed.');
+});
+
+test('transcript.cjs refuses a missing session id and reports a session it cannot find', () => {
+  const script = path.join(root, 'scripts', 'bench', 'transcript.cjs');
+  assert.equal(spawnSync(process.execPath, [script], { encoding: 'utf8' }).status, 2);
+  const home = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'bench-home-'));
+  const r = spawnSync(process.execPath, [script, 'nope'], { encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home } });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /No transcript for session nope/);
+});
+
