@@ -152,6 +152,12 @@ function taskTestFile(text, id) {
   return ticks.length ? ticks[ticks.length - 1][1].trim() : '';
 }
 
+/** The spec case ids (C01…) on a T-TEST line of tasks.md. */
+function taskCases(text, id) {
+  const line = String(text).split(/\r?\n/).find((l) => new RegExp(`^- \\[[ xX!]\\] ${id}\\b`).test(l)) || '';
+  return [...line.replace(/`[^`]*`/g, '').matchAll(/\bC\d+\b/g)].map((m) => m[0]);
+}
+
 function git(args) {
   const r = spawnSync('git', args, { encoding: 'utf8' });
   return { status: r.status, stdout: (r.stdout || '').trim(), stderr: (r.stderr || '').trim() };
@@ -225,7 +231,6 @@ function run(argv) {
     if (id && opts.taskId && id[1] !== opts.taskId) usage(`--line "${line}" is another task's: one commit per task`);
     if (/BUILD_STATUS=(?!\{STATUS\})/.test(line)) usage(`--line "${line}" writes its own status: write BUILD_STATUS={STATUS}, which the script fills in`);
     if (/^[a-z][a-z-]*: tests \(/.test(line)) {
-      if (!line.includes('{ADDED} added')) usage(`--line "${line}" counts its tests by hand: write {ADDED} added, which the script counts from the staged test files`);
       if (opts.noChange) usage(`--line "${line}" records an area's tests: commit the test files @test-agent wrote, never --no-change`);
       if (!opts.files || !opts.files.some((f) => TEST_FILE.test(f))) usage(`--line "${line}" records an area's tests, but no --files path is a test file`);
     }
@@ -251,6 +256,22 @@ function run(argv) {
       if (file === undefined) usage(`${opts.taskId} is not a task of ${opts.tasks}`);
       if (file && !opts.red.some((c) => c.includes(file))) {
         usage(`${opts.taskId}'s test is \`${file}\`: pass a command that runs it as --expect-red`);
+      }
+      // Its spec cases: every C-id on the task's line must name a test in its file.
+      const ids = taskCases(text, opts.taskId);
+      if (file && ids.length) {
+        let body = '';
+        try {
+          body = fs.readFileSync(path.resolve(projectRoot(process.cwd()), file), 'utf8');
+        } catch {
+          body = '';
+        }
+        // One test per case: a test-case line names exactly one case id, so one test cannot claim several.
+        const named = body.split(/\r?\n/).filter((l) => TEST_CASE.test(`+${l}`)).map((l) => l.match(/\bC\d+\b/g) || []);
+        const crowded = named.filter((found) => found.length > 1).map((found) => found.join('+'));
+        if (crowded.length) usage(`\`${file}\` names several cases in one test (${crowded.join(', ')}): one test per case`);
+        const absent = ids.filter((id) => !named.some((found) => found.includes(id)));
+        if (absent.length) usage(`${opts.taskId} covers ${ids.join(', ')}, but \`${file}\` has no test named ${absent.join(', ')}: one test per case, its name starting with the case id`);
       }
     } else {
       const own = taskVerify(text, opts.taskId);
@@ -337,7 +358,8 @@ function run(argv) {
   }
 
   const lines = opts.lines.map((l) =>
-    l.split('{BASE}').join(base.stdout).split('{HEAD}').join(head.stdout).split('{STATUS}').join(status).split('{ADDED}').join(String(added)));
+    l.split('{BASE}').join(base.stdout).split('{HEAD}').join(head.stdout).split('{STATUS}').join(status).split('{ADDED}').join(String(added))
+      .replace(/^([a-z][a-z-]*: tests \()\d+ added/, `$1${added} added`));
   const ledger = spawnSync(process.execPath, [path.join(__dirname, 'build-ledger.cjs'), opts.ledger, '--lines', ...lines], {
     encoding: 'utf8',
   });
@@ -353,4 +375,4 @@ if (require.main === module) {
   run(process.argv);
 }
 
-module.exports = { parse, projectRoot, taskVerify, taskTestFile };
+module.exports = { parse, projectRoot, taskVerify, taskTestFile, taskCases };

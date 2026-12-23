@@ -31,8 +31,13 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-/** The TDD order problems of a tasks.md text: [] when the tests come first. */
-function tddOrder(text) {
+/** The spec's case ids (C01…) in plan.md's test-spec table rows. */
+function specCases(planText) {
+  return [...new Set([...String(planText || '').matchAll(/^\|\s*(C\d+)\s*\|/gm)].map((m) => m[1]))];
+}
+
+/** The TDD order problems of a tasks.md text: [] when the tests come first and cover the spec. */
+function tddOrder(text, planText) {
   const lines = String(text).split(/\r?\n/);
   const tdd = lines.findIndex((l) => /^## TDD\s*$/.test(l));
   const exec = lines.findIndex((l) => /^## Execution\s*$/.test(l));
@@ -42,6 +47,29 @@ function tddOrder(text) {
     let n = 0;
     for (let i = tdd + 1; i < lines.length && !/^## /.test(lines[i]); i += 1) if (/^- \[[ xX!]\] T-TEST-\d+\b/.test(lines[i])) n += 1;
     if (n === 0) problems.push('## TDD holds no T-TEST-NN task');
+    const covered = new Set();
+    for (let i = tdd + 1; i < lines.length && !/^## /.test(lines[i]); i += 1) {
+      const t = /^- \[[ xX!]\] (T-TEST-\d+)\b(.*)$/.exec(lines[i]);
+      if (!t) continue;
+      const ids = [...t[2].matchAll(/\bC\d+\b/g)].map((m) => m[0]);
+      if (ids.length === 0) problems.push(`${t[1]} names no spec case: list its case ids, as (C01, C02)`);
+      ids.forEach((id) => covered.add(id));
+    }
+    const missing = specCases(planText).filter((id) => !covered.has(id));
+    if (missing.length) problems.push(`spec cases with no T-TEST task: ${missing.join(', ')}`);
+    const testFiles = new Set();
+    for (let i = tdd + 1; i < lines.length && !/^## /.test(lines[i]); i += 1) {
+      if (/^- \[[ xX!]\] T-TEST-\d+\b/.test(lines[i])) for (const m of lines[i].matchAll(/`([^`]+)`/g)) testFiles.add(m[1].trim());
+    }
+    let task = null;
+    for (let i = exec + 1; exec !== -1 && i < lines.length && !/^## /.test(lines[i]); i += 1) {
+      const t = TASK_LINE.exec(lines[i]);
+      if (t) task = t[1];
+      const files = /^\s+- Files:\s*(.*)$/.exec(lines[i]);
+      if (!files || !task) continue;
+      const dup = [...files[1].matchAll(/`([^`]+)`/g)].map((m) => m[1].trim()).filter((f) => testFiles.has(f));
+      if (dup.length) problems.push(`${task} writes ${dup.join(', ')}, a T-TEST file: the contract tests live in ## TDD only`);
+    }
     if (exec !== -1 && tdd > exec) problems.push('## TDD comes after ## Execution: the tests would run after the code');
   }
   let code = null;
@@ -52,9 +80,18 @@ function tddOrder(text) {
     const svc = /^\s+- Service:\s*(\S+)/.exec(lines[i]);
     if (!svc || !current) continue;
     if (svc[1].toLowerCase() !== 'test') code = code || current;
-    else if (code) problems.push(`${current} is a test task after ${code}, a code task: in TDD the tests come first`);
+    else problems.push(`${current} is a Service: test task in ## Execution: in a TDD plan the tests are T-TEST lines in ## TDD`);
   }
   return problems;
+}
+
+/** The plan.md beside the tasks file, or '' when there is none. */
+function planOf(file) {
+  try {
+    return fs.readFileSync(path.join(path.dirname(file), 'plan.md'), 'utf8');
+  } catch {
+    return '';
+  }
 }
 
 /** True when the plan carries a test specification, or tasks.md already has TDD tasks. */
@@ -158,7 +195,7 @@ function main(argv) {
     return 2;
   }
   const { pairs, misses } = check(tasks);
-  const order = isTdd(file, text) ? tddOrder(text) : null;
+  const order = isTdd(file, text) ? tddOrder(text, planOf(file)) : null;
   const lines = [`INTERFACE=${misses.length ? 'fail' : 'pass'}`, `PAIRS=${pairs}`];
   lines.push(`TDD_ORDER=${order === null ? 'skip' : order.length ? 'fail' : 'pass'}`);
   for (const problem of order || []) lines.push(`TDD ORDER — ${problem}`);
