@@ -847,7 +847,8 @@ node .codeadd/scripts/batch-commit.cjs --feature-id "${FEATURE_ID}" --task-id "$
 ```
 
 With one batch, `BASE` equals the STEP add-build.handoff-by-path pre-dispatch `BASE`; with several
-it does not. Deferred minors are more `--line`s. `--task-id` is one task: the script refuses a range. Exit 1 after the commit is a refused ledger line: append it
+it does not. A task that changes no file (validation only) passes `--no-change` and no `--files`: an empty
+commit with the trailers. Never edit a file to have a diff. Deferred minors are more `--line`s. `--task-id` is one task: the script refuses a range. Exit 1 after the commit is a refused ledger line: append it
 with `build-ledger.cjs` and the printed hashes.
 
 In TASKS MODE the tail reads `validation at area end` in place of `review clean`: the validator has not run

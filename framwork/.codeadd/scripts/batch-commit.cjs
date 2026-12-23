@@ -65,7 +65,12 @@
 //
 // BY PATH, NEVER -A: only the paths given are staged; a path absent from the tree is
 // skipped and counted, as the old `[ -e "$f" ] || continue` did. Nothing staged is a
-// failure, not an empty commit. No shell is involved: git gets an argument array, so a
+// failure, not an empty commit, unless --no-change says so.
+//
+// A TASK THAT CHANGES NO FILE: a validation-only task passes --no-change and no --files. Its
+// verify still runs first, nothing is staged, and the commit is empty, carrying the trailers,
+// so its `complete` line has a range the ledger can check. A staged change or --expect-red
+// beside --no-change is refused: never edit a file only to have something to commit. No shell is involved: git gets an argument array, so a
 // subject with quotes, `$` or backticks is committed verbatim.
 //
 // NO IMPORT-TIME I/O OR EXIT: every side effect lives inside run().
@@ -78,7 +83,7 @@ const FLAGS = ['--feature-id', '--subject', '--task-id', '--ledger', '--line', '
 
 const USAGE = [
   'Usage: batch-commit.cjs --feature-id <ID> --subject "<message>" [--task-id <id>]',
-  '         --verify "<command>"... [--ledger <LEDGER_FILE> --line "<line>"...] --files <path>...',
+  '         --verify "<command>"... [--ledger <LEDGER_FILE> --line "<line>"...] --files <path>... | --no-change',
   '  --verify a build or test command; each must exit 0 before anything is staged',
   '  --expect-red a test written before its code; each must exit non-zero (TDD red phase)',
   '  --partial the task\'s own tests that still need a later task; a failure records partial',
@@ -87,6 +92,8 @@ const USAGE = [
   '  --line   a ledger line; {BASE}, {HEAD} and {STATUS} are filled in. Needs --ledger.',
   '           Write BUILD_STATUS={STATUS}: a status written by hand is refused.',
   '  --files  the batch\'s files, staged by path; must come last',
+  '  --no-change a task that changes no file (validation only): no --files, an empty commit',
+  '  Each command runs in a shell: quote any part that holds ( ) * ? or spaces, e.g. a test-name pattern.',
 ];
 
 function usage(reason) {
@@ -157,6 +164,10 @@ function parse(args) {
       process.stdout.write(USAGE.join('\n') + '\n');
       process.exit(0);
     }
+    if (a === '--no-change') {
+      opts.noChange = true;
+      continue;
+    }
     if (a === '--files') {
       opts.files = args.slice(i + 1);
       break;
@@ -188,8 +199,14 @@ function run(argv) {
   if (!opts.featureId) usage('--feature-id is required');
   if (!opts.subject || opts.subject.trim() === '') usage('--subject is required');
   if (opts.taskId !== undefined && opts.taskId === '') usage('--task-id must not be empty');
-  if (!opts.files || opts.files.length === 0) usage('--files needs at least one path');
-  if (opts.files.some((f) => f === '')) usage('--files must not hold an empty path');
+  if (opts.noChange) {
+    if (opts.files) usage('--no-change takes no --files: it commits a task that changes no file');
+    if (opts.red.length > 0) usage('--no-change cannot be a red phase: tests written first are files');
+    opts.files = [];
+  } else {
+    if (!opts.files || opts.files.length === 0) usage('--files needs at least one path, or --no-change for a task that changes no file');
+    if (opts.files.some((f) => f === '')) usage('--files must not hold an empty path');
+  }
   if (opts.lines.length > 0 && !opts.ledger) usage('--line needs --ledger');
   if (opts.ledger !== undefined && opts.ledger === '') usage('--ledger must not be empty');
   const commands = [...opts.verify, ...opts.red, ...opts.partial];
@@ -270,15 +287,21 @@ function run(argv) {
 
   const present = opts.files.filter((f) => fs.existsSync(f));
   const skipped = opts.files.length - present.length;
-  if (present.length === 0) fail('none of the --files exists in the tree; nothing to commit');
+  if (!opts.noChange && present.length === 0) fail('none of the --files exists in the tree; nothing to commit');
 
-  const add = git(['add', '--', ...present]);
-  if (add.status !== 0) fail(`git add failed: ${add.stderr}`);
+  if (present.length > 0) {
+    const add = git(['add', '--', ...present]);
+    if (add.status !== 0) fail(`git add failed: ${add.stderr}`);
+  }
 
   const staged = git(['diff', '--cached', '--quiet']);
-  if (staged.status === 0) fail('nothing staged: the files carry no change');
+  if (opts.noChange && staged.status !== 0) fail('--no-change, but the index holds staged changes: commit them with --files');
+  if (!opts.noChange && staged.status === 0) {
+    fail('nothing staged: the files carry no change. A task that changes no file passes --no-change and no --files; never edit a file only to commit it');
+  }
 
   const message = ['commit', '-q', '-m', opts.subject];
+  if (opts.noChange) message.push('--allow-empty');
   if (opts.taskId) message.push('-m', `Task-Id: ${opts.taskId}`);
   message.push('-m', `Feature-Id: ${opts.featureId}`);
   const commit = git(message);

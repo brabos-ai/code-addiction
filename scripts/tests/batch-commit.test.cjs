@@ -367,3 +367,34 @@ test('batch-commit#017 a flag with no value is refused, never fed the next flag'
     r.cleanup();
   }
 });
+
+test('batch-commit#018 --no-change closes a task that changes no file with an empty commit, never a made-up edit', () => {
+  const r = h.makeRepo();
+  try {
+    const base = [...OK, '--feature-id', 'F', '--task-id', 'T04', '--subject', 'chore: validate', '--ledger', LEDGER,
+      '--line', 'T04: complete (commits {BASE}..{HEAD}, BUILD_STATUS={STATUS}, review clean)'];
+    write(r.repo, 'a.js', 'a\n');
+    r.git('add', 'a.js');
+    r.git('commit', '-q', '-m', 'seed');
+    const none = run(r.repo, [...base, '--files', 'a.js']);
+    assert.equal(none.status, 1, none.output);
+    assert.ok(none.stderr.includes('--no-change'), 'nothing staged points to --no-change');
+    const withFiles = run(r.repo, [...base, '--no-change', '--files', 'a.js']);
+    assert.equal(withFiles.status, 2, '--no-change takes no --files');
+    const red = run(r.repo, [...base, '--no-change', '--expect-red', 'node -e "process.exit(1)"']);
+    assert.equal(red.status, 2, '--no-change is no red phase');
+    write(r.repo, 'b.js', 'b\n');
+    r.git('add', 'b.js');
+    const dirty = run(r.repo, [...base, '--no-change']);
+    assert.equal(dirty.status, 1, 'a staged change beside --no-change is refused');
+    r.git('reset', '-q');
+    const res = run(r.repo, [...base, '--no-change']);
+    assert.equal(res.status, 0, res.output);
+    const kv = h.parseKV(res.stdout);
+    assert.equal(r.git('show', '--name-only', '--format=', 'HEAD').stdout.trim(), '', 'the commit is empty');
+    assert.match(r.git('log', '-1', '--format=%B').stdout, /^Task-Id: T04$/m);
+    assert.ok(h.read(path.join(r.repo, LEDGER)).includes(`T04: complete (commits ${kv.BASE}..${kv.HEAD}, BUILD_STATUS=pass, review clean)`));
+  } finally {
+    r.cleanup();
+  }
+});
