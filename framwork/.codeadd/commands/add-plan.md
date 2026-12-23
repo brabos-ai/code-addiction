@@ -808,7 +808,7 @@ Then fix `tasks.md` so the two agree character for character and re-run this che
 Schema gate PASSED. Do not present `plan.md` or the next command as delivered yet.
 
 1. **DISPATCH** `@plan-reviewer-agent` with `path` = `plan.md`'s path and `kind: feature-plan`. **Soft-degrade:** if the engine has no subagent dispatch, apply `{{skill:add--plan-review/SKILL.md}}` inline, explicitly forgetting this conversation.
-2. **Act on the verdict.** On `ok`, go on: there is no second review. On `fix-then-ok` or `blocked`, **LOAD `{{skill:add--review-discipline/SKILL.md}}`** first. It owns how many times each reader runs, what makes a second dispatch legal, how a divergence is handled at this site, and what you owe a report you receive. The verdict table lives there; this step carries only its own dispatch inputs. The re-gate this site runs is STEP add-plan.schema-gate's
+2. **Act on the verdict.** On `ok`, go on: there is no second review. On any other verdict, **LOAD `{{skill:add--review-discipline/SKILL.md}}`** first. It owns how many times each reader runs, what makes a second dispatch legal, how a divergence is handled at this site, and what you owe a report you receive. The verdict table lives there; this step carries only its own dispatch inputs. The re-gate this site runs is STEP add-plan.schema-gate's
    validation gate on `plan.md`. A standing blocker STOPS — ref: GATES table (`plan_reviewed`) — and
    STEP add-plan.complete does not run.
 3. ⛔ Do NOT re-dispatch `@ux-flow-agent`, `@ux-layout-agent`, or `@ux-agent` to satisfy a plan-review finding — those subagents own `design.md`, not `plan.md`; a `design.md` finding is out of scope for this review.
