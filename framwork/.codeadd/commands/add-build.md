@@ -826,7 +826,7 @@ Run the four gates below **in this order**, and only reach step 4 if 1, 2 and 3 
 3. **The build PASSED** *(every mode; in TASKS MODE also the task's `Verify` command exits 0)*. Pass the project
    build command (AGENTS.md), and the task's `Verify` in TASKS MODE, as `--verify` below: the script runs them
    first and stages nothing when one fails; a syntax check (`node --check`) is refused. A TDD test task's tests,
-   written before their code, go as `--expect-red` instead: they must fail, and the line records `red`. In TASKS
+   written before their code, go as `--expect-red` instead: they must fail, and the script writes `red` for `{STATUS}`. In TASKS
    MODE pass `--tasks "${TASKS_FILE}"`: the task's own `Verify` must be one of the commands, never a filter of older
    tests; when it still needs a later task, pass it as `--partial`, alone if need be. When that `Verify` runs only
    the task's own layer, also pass the project's test command (AGENTS.md `validation_gates`) as `--partial`: a
@@ -1145,8 +1145,8 @@ Walk the run and confirm one line exists for each of:
 | Event | Ledger line shape |
 |---|---|
 | pre-flight scan | `Preflight: <row>` — one per pair and per task, plus a `Ruling:` per conflict |
-| task completed | `T0N: complete (commits BASE..HEAD, BUILD_STATUS=pass, review clean)`, `T-TEST-NN` and `red` for a TDD test task, the status always written as `{STATUS}` — in TASKS MODE the tail reads `validation at area end` |
-| TASKS MODE: area validated | `<area>: validated (commits AREA_BASE..HEAD, N violations, SPEC_STATUS=<value>)` — once per area, after its last task |
+| task completed | `T0N: complete (commits {BASE}..{HEAD}, BUILD_STATUS={STATUS}, review clean)`, passed to `batch-commit.cjs` exactly so (a `T-TEST-NN` task too: the script writes `red`) — in TASKS MODE the tail reads `validation at area end` |
+| TASKS MODE: area validated | with `tdd-pipeline` first `<area>: tests ({ADDED} added, commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})` through `batch-commit.cjs`; then `<area>: validated (commits AREA_BASE..HEAD, N violations, SPEC_STATUS=<value>)` — once per area, after its last task |
 | fix round | `T0N: fix round N/3 (X addressed, Y open; commits FIX_BASE..HEAD)` |
 | fix round, build-only (`E2E` in place of `T0N` for an e2e wave) | `T0N: fix round N/3 (build-only — build green, tests green; commits FIX_BASE..HEAD)` |
 | e2e dispatch (`qa-pipeline`) | `e2e: complete (N surfaces, P passing; commits BATCH_BASE..HEAD)` — once per delivery, written by the `E2E Spec Authoring (qa-pipeline)` section; absent when `qa-pipeline` is off or no surface was in scope |

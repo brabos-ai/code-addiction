@@ -456,3 +456,14 @@ test('batch-commit#021 a tests line counts its cases itself: {ADDED}, never a nu
     r.cleanup();
   }
 });
+
+test('batch-commit#022 a T-TEST task is never closed with --no-change', () => {
+  const r = h.makeRepo();
+  try {
+    const res = run(r.repo, [...OK, '--feature-id', 'F', '--task-id', 'T-TEST-02', '--subject', 'test: none', '--no-change']);
+    assert.equal(res.status, 2, res.output);
+    assert.ok(res.stderr.includes('contract test is a file'), res.stderr);
+  } finally {
+    r.cleanup();
+  }
+});
