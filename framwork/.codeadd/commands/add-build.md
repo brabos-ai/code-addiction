@@ -63,7 +63,7 @@ Coordinator for feature implementation, bug fixes, and epic feature execution. D
 
 Load `{{skill:add--doc-schemas/SKILL.md}}` before STEP add-build.context (schemas, IDs, universal doc rules). Apply `{{skill:add--id-convention/SKILL.md}}` for ID/branch format.
 
-Load `{{skill:add--subagent-driven-development/SKILL.md}}` before STEP add-build.context as well. It **defines** the loop this command runs — the build ledger and its canonical format, the resume rule, the pre-flight scan, handoff by path, the scoped re-review, model escalation, the breaker and the `Ruling:` format, and the four hard stops. This command **implements** that definition; it never invents a second vocabulary for it. Where a step below and the skill disagree, the skill is the definition and the disagreement is a defect to report.
+`add--subagent-driven-development` is loaded only in SUBAGENTS mode, at STEP add-build.execution; in DIRECT mode this command carries every rule of the loop you run. It **defines** the loop this command runs — the build ledger and its canonical format, the resume rule, the pre-flight scan, handoff by path, the scoped re-review, model escalation, the breaker and the `Ruling:` format, and the four hard stops. This command **implements** that definition; it never invents a second vocabulary for it. Where a step below and the skill disagree, the skill is the definition and the disagreement is a defect to report.
 
 `/add-build` is a **mutator**: it updates existing `plan.md`/`about.md` during/after implementation. It MUST NOT allocate new IDs — always reuse the `[NNNN]F` from existing frontmatter. Every write MUST follow the cache rule: read existing doc → preserve valid content → complement with new info → bump `updated:` to today. `created:`, `id:`, and `type:` are immutable.
 
@@ -103,7 +103,7 @@ STEP add-build.complete: Completion                  → Inform user based on mo
 
 - **FEATURE DETECTION:** Must identify FEATURE_ID before proceeding. If missing → run status.cjs
 - **DEPENDENCY CHECK:** If feature flag passed → validate N-1 complete in iterations.jsonl before implementation
-- **DOCS FIRST:** Always load feature docs (about.md, discovery.md, plan.md) before dispatching subagents
+- **DOCS FIRST:** Always load feature docs (about.md, discovery.md, plan.md) before dispatching subagents, each with the Read tool by its path from the repository root; never `cd` into the feature folder or chain `cat`
 - **EXECUTION DECISION VISIBLE:** Output decision (DIRECT vs SUBAGENTS) before ANY implementation
 - **VALIDATOR MANDATORY:** After each area implementation → dispatch validator immediately. Do NOT report completion without validator
 - **IMMUTABILITY:** Never allocate new [NNNN]F ID. Always reuse from existing frontmatter. Preserve created:, id:, type:
@@ -220,8 +220,7 @@ Extract from status.cjs output:
 
 ### STEP add-build.apply-resume-rule Apply the Resume Rule (BEFORE mode detection)
 
-The ledger read in STEP add-build.context is consumed here, before anything is detected. Apply the resume rule exactly
-as `{{skill:add--subagent-driven-development/SKILL.md}}` states it:
+The ledger read in STEP add-build.context is consumed here, before anything is detected. Apply the resume rule exactly:
 
 | Ledger state for a task | What you do |
 |---|---|
@@ -353,7 +352,7 @@ Fallback for anything not covered: plan.md > design.md + about.md > about.md + d
 | Areas | Strategy | Action |
 |-------|----------|--------|
 | **1 area** (only Backend, only Frontend, only Database) | DIRECT | You implement; the area validator (and `@test-agent` with `tdd-pipeline`) still runs before the commit |
-| **2+ areas** (Backend+Frontend, Database+Backend, etc) | SUBAGENTS | Dispatch each area as a subagent |
+| **2+ areas** (Backend+Frontend, Database+Backend, etc) | SUBAGENTS | Load `{{skill:add--subagent-driven-development/SKILL.md}}` now, then dispatch each area as a subagent |
 
 ---
 
@@ -412,7 +411,7 @@ Hand each agent **paths, not pasted content** — pasted briefs and inline repor
 
 **Before each dispatch, in this order:**
 
-1. **Record `BASE`** — `BASE=$(git rev-parse HEAD)`, taken *before* the dispatch. This is half of the
+1. **Record `BASE`** — run `git rev-parse HEAD` alone and keep the hash it prints, *before* the dispatch. This is half of the
    bracket every ledger line and every review package needs.
 2. **Write the brief**, passing the failures you have already seen as the optional 4th argument:
    ```bash
@@ -684,7 +683,7 @@ cannot exist yet.
 the diff exists. After the area's last task, package it and dispatch ONE validator:
 
 ```bash
-node .codeadd/scripts/review-package.cjs "${AREA_BASE}" "$(git rev-parse HEAD)" "${FEATURE_DIR}/_build"
+node .codeadd/scripts/review-package.cjs "${AREA_BASE}" HEAD "${FEATURE_DIR}/_build"
 ```
 
 Send `MODE: task`, the `PACKAGE=` path it printed, and `FILES_CREATED`/`FILES_MODIFIED` as the union of the
@@ -938,7 +937,7 @@ outcome `resolved`, `Evidence` `formatter`. No derivable mutating form, or still
 **Rows left after the split are the wave.** No rows left → no `@fix-agent` and no re-review: go to STEP
 add-build.resolution. Otherwise the rows are worked in the table's given order, respecting `Blocked by` — **by the
 agent, which is why it receives them whole.** Collect `AREAS` from the rows themselves. **Record
-`FIX_BASE=$(git rev-parse HEAD)` before the dispatch** — a wave's re-review and its ledger ranges cannot run without it. Dispatch
+`FIX_BASE`, the hash `git rev-parse HEAD` prints when run alone, before the dispatch** — a wave's re-review and its ledger ranges cannot run without it. Dispatch
 **ONE** `@fix-agent` for the wave per the **Correction Dispatch** contract, with the tracked
 `ATTEMPT` and, at round 3 only, the escalated `MODEL`.
 
@@ -963,7 +962,7 @@ After `@fix-agent` returns and its batch is committed (STEP add-build.commit), p
 re-dispatch the reviewer:
 
 ```bash
-node .codeadd/scripts/review-package.cjs "${FIX_BASE}" "$(git rev-parse HEAD)" "${FEATURE_DIR}/_build"
+node .codeadd/scripts/review-package.cjs "${FIX_BASE}" HEAD "${FEATURE_DIR}/_build"
 ```
 
 It prints `PACKAGE=`, `COMMITS=` and `FILES=`, and **exits 2 on an empty range** — an empty package is how

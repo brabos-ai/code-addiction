@@ -165,7 +165,7 @@ writes is the one `converge-gates.cjs` reads when no newer review exists.
    first `complete` line for the unit names it.
 
    ```bash
-   node .codeadd/scripts/review-package.cjs "${BASE}" "$(git rev-parse HEAD)" "${FEATURE_DIR}/_build"
+   node .codeadd/scripts/review-package.cjs "${BASE}" HEAD "${FEATURE_DIR}/_build"
    ```
 
    Exit 2 means an empty range: nothing was built, so there is nothing to review. Record

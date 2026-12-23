@@ -110,7 +110,8 @@ scenarios.
 ### Test Generation Dispatch (tdd-pipeline)
 
 Dispatch `@test-agent` for an area **AFTER that area's implementation agent has
-returned**, interleaved into the sequential order STEP add-build.dependency-order already runs:
+returned**, interleaved into the sequential order STEP add-build.dependency-order already runs. In DIRECT mode
+you are that implementation agent: dispatch it once your own work on the area is done, the same way:
 
 ```
 DB → test:DB → Backend → test:Backend → Frontend → test:Frontend
