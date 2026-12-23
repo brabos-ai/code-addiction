@@ -88,6 +88,7 @@ Load `{{skill:add--doc-schemas/SKILL.md}}` before STEP add-plan.context (schemas
 - NEVER rewrite or summarize subagent outputs during consolidation (APPEND only)
 - NEVER finalize plan without tasks.md AND 100% coverage validation
 - NEVER execute subagents in parallel (SEQUENTIAL only, one at a time)
+- NEVER write or fix a document with `python3 -`, a heredoc, `cat >` or `sed -i`: use the Write and Edit tools, because a headless run denies the rest
 
 ---
 
@@ -716,8 +717,7 @@ IF THE REPORT CARRIES NO DOCUMENT:
 ```
 
 **Rules:**
-- The generated tasks.md MUST open with the frontmatter block from `{{skill:add--tasks-checklist/SKILL.md}}` (`type: tasks`, `schema: {{doc-schema}}`) above the `# Tasks:` heading
-- The generated tasks.md MUST honour `## Delivery Boundary` in `{{skill:add--tasks-checklist/SKILL.md}}`
+- The frontmatter (`type: tasks`, `schema: {{doc-schema}}`) above `# Tasks:` and the Delivery Boundary come from the architect's template; STEP add-plan.schema-gate checks the result, so you need not read that skill
 - tasks.md MUST have exact sections: `## Metadata`, `## Requirements Coverage`, `## TDD`, `## Execution`, `## Acceptance Checklist`, `## Validation Gates` (validators parse by text). **The sixth is conditional** — write it only when `AGENTS.md` exposes a `validation_gates` block, and omit the section entirely otherwise
 - Every `## Execution` task carries **6** metadata sub-bullets in order: `Service`, `Files`, `Deps`, `Consumes`, `Produces`, `Verify` — never 4. `Produces` is the **exact signature** a later task will call (`-` when nothing); `Consumes` is the **exact signature** plus the producing task ID in parentheses (`-` when nothing). Every `Consumes` MUST match a `Produces` on an **earlier** task **character for character** — STEP add-plan.schema-gate checks this mechanically, and a `Consumes` written as prose fails there
 - plan.md FROZEN after this step (no spec checklist section)
@@ -808,7 +808,7 @@ Then fix `tasks.md` so the two agree character for character and re-run this che
 Schema gate PASSED. Do not present `plan.md` or the next command as delivered yet.
 
 1. **DISPATCH** `@plan-reviewer-agent` with `path` = `plan.md`'s path and `kind: feature-plan`. **Soft-degrade:** if the engine has no subagent dispatch, apply `{{skill:add--plan-review/SKILL.md}}` inline, explicitly forgetting this conversation.
-2. **Act on the verdict.** On `ok`, go on: there is no second review. On any other verdict, **LOAD `{{skill:add--review-discipline/SKILL.md}}`** first. It owns how many times each reader runs, what makes a second dispatch legal, how a divergence is handled at this site, and what you owe a report you receive. The verdict table lives there; this step carries only its own dispatch inputs. The re-gate this site runs is STEP add-plan.schema-gate's
+2. **Act on the verdict.** On `ok`, go on: there is no second review. On `fix-then-ok`, apply every Required fix with the Edit tool, re-run STEP add-plan.schema-gate's gate, and re-dispatch `@plan-reviewer-agent` exactly once; that is the only second review. Only when a verdict still holds a blocker, **LOAD `{{skill:add--review-discipline/SKILL.md}}`** first. It owns how many times each reader runs, what makes a second dispatch legal, how a divergence is handled at this site, and what you owe a report you receive. The verdict table lives there; this step carries only its own dispatch inputs. The re-gate this site runs is STEP add-plan.schema-gate's
    validation gate on `plan.md`. A standing blocker STOPS — ref: GATES table (`plan_reviewed`) — and
    STEP add-plan.complete does not run.
 3. ⛔ Do NOT re-dispatch `@ux-flow-agent`, `@ux-layout-agent`, or `@ux-agent` to satisfy a plan-review finding — those subagents own `design.md`, not `plan.md`; a `design.md` finding is out of scope for this review.
