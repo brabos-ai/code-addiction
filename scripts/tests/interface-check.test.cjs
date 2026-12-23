@@ -28,7 +28,7 @@ const task = (id, consumes, produces) => [
   '  - Verify: `npm test`',
 ].join('\n');
 
-const doc = (...tasks) => `# Tasks\n\n## TDD\n\n- [ ] T-TEST-01 Contract test\n\n## Execution\n\n${tasks.join('\n')}\n\n## Acceptance Checklist\n\n- [ ] x\n`;
+const doc = (...tasks) => `# Tasks\n\n## TDD\n\n- [ ] T-TEST-01 Contract test (C01)\n\n## Execution\n\n${tasks.join('\n')}\n\n## Acceptance Checklist\n\n- [ ] x\n`;
 
 test('matching signatures pass, with a comma inside a signature and two entries in one Consumes', () => {
   const r = run(doc(
@@ -99,7 +99,7 @@ test('a TDD plan needs its tests before the code: ## TDD first, and no test task
   assert.equal(contract.status, 1, 'Contract Tests in plan.md make the plan TDD');
   assert.match(contract.stdout, /TDD ORDER — no ## TDD section/);
 
-  const after = `# Tasks\n\n## Execution\n\n${task('T01', '-', '`a()`')}\n\n## TDD\n\n- [ ] T-TEST-01 Contract test\n`;
+  const after = `# Tasks\n\n## Execution\n\n${task('T01', '-', '`a()`')}\n\n## TDD\n\n- [ ] T-TEST-01 Contract test (C01)\n`;
   const late = runWithPlan(after, plan);
   assert.equal(late.status, 1);
   assert.match(late.stdout, /TDD ORDER — ## TDD comes after ## Execution/);
@@ -112,4 +112,16 @@ test('a TDD plan needs its tests before the code: ## TDD first, and no test task
   const last = runWithPlan(testLast, plan);
   assert.equal(last.status, 1);
   assert.match(last.stdout, /TDD ORDER — T02 is a test task after T01/);
+});
+
+test('a TDD plan names its spec cases on T-TEST lines, and every case of the spec has one', () => {
+  const plan = '# Plan\n\n## Test Specification\n\n| ID | Test Case |\n|----|-----------|\n| C01 | a |\n| C02 | b |\n';
+  const one = `# Tasks\n\n## TDD\n\n- [ ] T-TEST-01 Contract test (C01) — \`t.js\`\n\n## Execution\n\n${task('T01', '-', '`a()`')}\n`;
+  const missing = runWithPlan(one, plan);
+  assert.equal(missing.status, 1);
+  assert.match(missing.stdout, /TDD ORDER — spec cases with no T-TEST task: C02/);
+  const bare = runWithPlan(one.replace(' (C01)', ''), plan);
+  assert.match(bare.stdout, /T-TEST-01 names no spec case/);
+  const both = runWithPlan(one.replace('(C01)', '(C01, C02)'), plan);
+  assert.equal(both.status, 0, both.stdout);
 });

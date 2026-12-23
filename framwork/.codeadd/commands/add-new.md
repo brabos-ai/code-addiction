@@ -470,3 +470,4 @@ that path end to end.
 - Dispatch a readback — `/add-plan` owns the only one in this flow
 - Let the reviewer see this conversation (fresh context only)
 - Pass a deciding stop on `automatic` — only a confirming stop passes
+- Read or search with `cd` or `../`: run from the repository root, with paths from it

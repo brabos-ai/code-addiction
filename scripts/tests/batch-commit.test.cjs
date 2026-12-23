@@ -467,3 +467,21 @@ test('batch-commit#022 a T-TEST task is never closed with --no-change', () => {
     r.cleanup();
   }
 });
+
+test('batch-commit#023 a T-TEST commit names a test for every spec case on its line', () => {
+  const r = h.makeRepo();
+  try {
+    write(r.repo, 'tasks.md', '## TDD\n- [ ] T-TEST-01 Contract tests (C01, C02) — `tests/a.test.js`\n\n## Execution\n');
+    write(r.repo, 'tests/a.test.js', "test('C01 accepts tags', () => {});\nprocess.exit(1);\n");
+    const base = [...OK, '--feature-id', 'F', '--task-id', 'T-TEST-01', '--subject', 'test: red', '--tasks', 'tasks.md',
+      '--expect-red', 'node tests/a.test.js', '--files', 'tests/a.test.js'];
+    const short = run(r.repo, base);
+    assert.equal(short.status, 2, short.output);
+    assert.ok(short.stderr.includes('no test named C02'), short.stderr);
+    write(r.repo, 'tests/a.test.js', "test('C01 accepts tags', () => {});\ntest('C02 rejects a string', () => {});\nprocess.exit(1);\n");
+    const ok = run(r.repo, base);
+    assert.equal(ok.status, 0, ok.output);
+  } finally {
+    r.cleanup();
+  }
+});

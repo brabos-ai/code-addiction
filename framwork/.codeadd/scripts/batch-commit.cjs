@@ -152,6 +152,12 @@ function taskTestFile(text, id) {
   return ticks.length ? ticks[ticks.length - 1][1].trim() : '';
 }
 
+/** The spec case ids (C01…) on a T-TEST line of tasks.md. */
+function taskCases(text, id) {
+  const line = String(text).split(/\r?\n/).find((l) => new RegExp(`^- \\[[ xX!]\\] ${id}\\b`).test(l)) || '';
+  return [...line.replace(/`[^`]*`/g, '').matchAll(/\bC\d+\b/g)].map((m) => m[0]);
+}
+
 function git(args) {
   const r = spawnSync('git', args, { encoding: 'utf8' });
   return { status: r.status, stdout: (r.stdout || '').trim(), stderr: (r.stderr || '').trim() };
@@ -251,6 +257,18 @@ function run(argv) {
       if (file === undefined) usage(`${opts.taskId} is not a task of ${opts.tasks}`);
       if (file && !opts.red.some((c) => c.includes(file))) {
         usage(`${opts.taskId}'s test is \`${file}\`: pass a command that runs it as --expect-red`);
+      }
+      // Its spec cases: every C-id on the task's line must name a test in its file.
+      const ids = taskCases(text, opts.taskId);
+      if (file && ids.length) {
+        let body = '';
+        try {
+          body = fs.readFileSync(path.resolve(projectRoot(process.cwd()), file), 'utf8');
+        } catch {
+          body = '';
+        }
+        const absent = ids.filter((id) => !new RegExp(`\\b${id}\\b`).test(body));
+        if (absent.length) usage(`${opts.taskId} covers ${ids.join(', ')}, but \`${file}\` has no test named ${absent.join(', ')}: one test per case, its name starting with the case id`);
       }
     } else {
       const own = taskVerify(text, opts.taskId);
@@ -353,4 +371,4 @@ if (require.main === module) {
   run(process.argv);
 }
 
-module.exports = { parse, projectRoot, taskVerify, taskTestFile };
+module.exports = { parse, projectRoot, taskVerify, taskTestFile, taskCases };

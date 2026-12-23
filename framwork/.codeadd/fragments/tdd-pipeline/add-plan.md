@@ -45,6 +45,7 @@ Rules:
 - Tests validate CONTRACT (input/output), NEVER internal implementation
 - Each RF generates at least 1 test case
 - Each RN generates positive AND negative test cases
+- Case IDs are C01, C02… (never T01, which names a plan task); one test per case, its name starting with the case ID
 - Use nomenclature: [area]-[RF/RN]-[scenario]
 - Map test cases to test files
 
@@ -59,19 +60,19 @@ Use the EXACT format from the {{skill:add--test-specification/SKILL.md}} skill:
 
 | ID | Test Case | Area | RF/RN | Input | Expected Output | Verify |
 |----|-----------|------|-------|-------|-----------------|--------|
-| T01 | [max 10 words] | [backend/frontend/database] | [RF/RN ID] | [request/action] | [response/result] | [assertion] |
+| C01 | [max 10 words] | [backend/frontend/database] | [RF/RN ID] | [request/action] | [response/result] | [assertion] |
 
 ### Test File Mapping
 
 | Area | Test File | Test IDs |
 |------|-----------|----------|
-| [area] | [path] | [T01, T02...] |
+| [area] | [path] | [C01, C02...] |
 
 ### Coverage vs Requirements
 
 | RF/RN | Test Cases | Status |
 |-------|------------|----------|
-| [RF01] | [T01, T03] | ✅ |
+| [RF01] | [C01, C03] | ✅ |
 
 ## Rules
 - NO implementation code — only test specifications
