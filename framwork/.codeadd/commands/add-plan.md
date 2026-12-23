@@ -88,7 +88,7 @@ Load `{{skill:add--doc-schemas/SKILL.md}}` before STEP add-plan.context (schemas
 - NEVER rewrite or summarize subagent outputs during consolidation (APPEND only)
 - NEVER finalize plan without tasks.md AND 100% coverage validation
 - NEVER execute subagents in parallel (SEQUENTIAL only, one at a time)
-- NEVER write or fix a document with `python3 -`, a heredoc, `cat >` or `sed -i`: use the Write and Edit tools, because a headless run denies the rest
+- NEVER write or fix a document with `python3 -`, a heredoc, `cat >` or `sed -i`, nor read one with `cd`, `../` or chained `cat`: use the Read, Write and Edit tools with paths from the repository root, because a headless run denies the rest
 
 ---
 

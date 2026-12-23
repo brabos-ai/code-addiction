@@ -205,6 +205,7 @@ function run(argv) {
   if (opts.noChange) {
     if (opts.files) usage('--no-change takes no --files: it commits a task that changes no file');
     if (opts.red.length > 0) usage('--no-change cannot be a red phase: tests written first are files');
+    if (/^T-TEST-\d+$/.test(opts.taskId || '')) usage(`--no-change cannot close ${opts.taskId}: a contract test is a file. Commit it with --expect-red and --files`);
     opts.files = [];
   } else {
     if (!opts.files || opts.files.length === 0) usage('--files needs at least one path, or --no-change for a task that changes no file');
