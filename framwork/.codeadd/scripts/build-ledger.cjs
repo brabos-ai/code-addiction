@@ -219,7 +219,7 @@ function checkTests(line) {
   if (!ok) {
     process.stderr.write(
       `${area}: tests needs a range of commits carrying Task-Id: ${area}. Only batch-commit.cjs writes it, ` +
-        `after @test-agent's batch (--task-id ${area}; --no-change when it added nothing).\n`,
+        `after @test-agent's batch (--task-id ${area}), with the test files the agent wrote.\n`,
     );
     usage();
   }
@@ -247,12 +247,25 @@ function checkValidatedAfterTests(lines, ledgerFile) {
   const seen = written.split(/\r?\n/);
   for (const line of lines) {
     const m = VALIDATED_LINE.exec(line);
-    if (m && !seen.some((l) => l.startsWith(`${m[1]}: tests (`))) {
-      process.stderr.write(
-        `${m[1]}: validated comes after ${m[1]}: tests in a TDD build. Dispatch @test-agent, commit its batch, ` +
-          `then run the area validator again over the whole range.\n`,
-      );
-      usage();
+    if (m) {
+      const tests = seen.filter((l) => l.startsWith(`${m[1]}: tests (`)).pop();
+      if (!tests) {
+        process.stderr.write(
+          `${m[1]}: validated comes after ${m[1]}: tests in a TDD build. Dispatch @test-agent, commit its batch, ` +
+            `then run the area validator again over the whole range.\n`,
+        );
+        usage();
+      }
+      const t = TESTS_RANGE.exec(tests);
+      const v = TESTS_RANGE.exec(line);
+      const isAncestor = (a, b) => spawnSync('git', ['merge-base', '--is-ancestor', a, b]).status === 0;
+      if (!t || !v || !isAncestor(t[2], v[2]) || !isAncestor(v[1], t[1])) {
+        process.stderr.write(
+          `${m[1]}: validated must judge a range that holds the tests commit${t ? ` ${t[2]}` : ''}. Package ` +
+            `review-package.cjs <AREA_BASE> HEAD again, after the tests commit, and re-run the validator.\n`,
+        );
+        usage();
+      }
     }
     seen.push(line);
   }

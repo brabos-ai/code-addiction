@@ -415,3 +415,22 @@ test('batch-commit#019 --no-change is never taken as a flag\'s value, and the re
     r.cleanup();
   }
 });
+
+test('batch-commit#020 an area tests line needs a test file and never --no-change', () => {
+  const r = h.makeRepo();
+  try {
+    write(r.repo, 'src/a.js', 'a\n');
+    write(r.repo, 'test/a.test.js', 't\n');
+    const line = ['--ledger', LEDGER, '--line', 'backend: tests (2 added, commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})'];
+    const base = [...OK, '--feature-id', 'F', '--task-id', 'backend', '--subject', 'test: backend', ...line];
+    const empty = run(r.repo, [...base, '--no-change']);
+    assert.equal(empty.status, 2, empty.output);
+    assert.ok(empty.stderr.includes('never --no-change'), empty.stderr);
+    const noTest = run(r.repo, [...base, '--files', 'src/a.js']);
+    assert.equal(noTest.status, 2, 'a tests line with no test file is refused');
+    const ok = run(r.repo, [...base, '--files', 'test/a.test.js']);
+    assert.equal(ok.status, 0, ok.output);
+  } finally {
+    r.cleanup();
+  }
+});

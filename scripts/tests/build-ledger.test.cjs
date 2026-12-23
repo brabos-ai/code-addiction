@@ -534,6 +534,9 @@ test('build-ledger#026 an area tests line needs commits carrying the area Task-I
     assert.ok(early.stderr.includes('@test-agent'), early.stderr);
 
     assert.equal(at([`backend: tests (3 added, commits ${red}..${head}, BUILD_STATUS=pass)`]).status, 0);
+    const short = at([`backend: validated (commits ${base}..${red}, 0 violations, SPEC_STATUS=complete)`]);
+    assert.equal(short.status, 2, 'a validator range that ends before the tests commit is refused');
+    assert.ok(short.stderr.includes('review-package.cjs'), short.stderr);
     assert.equal(at([`backend: validated (commits ${base}..${head}, 0 violations, SPEC_STATUS=complete)`]).status, 0);
   } finally {
     r.cleanup();

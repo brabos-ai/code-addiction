@@ -193,6 +193,7 @@ function parse(args) {
 // A task's complete line: its status is the script's, as BUILD_STATUS={STATUS}, and no other
 // status word (`red`, `passing`, `green`) is written beside it by hand.
 const COMPLETE = /^(T\d+|T-TEST-\d+): complete\b/;
+const TEST_FILE = /(^|\/)(tests?|__tests__|specs?)\/|\.(test|spec)\.[a-z0-9]+$/i;
 const STATUS_WORD = /\b(pass(es|ed|ing)?|red|partial|green|fail(s|ed|ing)?|broken)\b/i;
 
 function run(argv) {
@@ -221,6 +222,10 @@ function run(argv) {
     if (id && !opts.taskId) usage(`--line "${line}" is a task's: pass --task-id ${id[1]}, so the commit carries its Task-Id`);
     if (id && opts.taskId && id[1] !== opts.taskId) usage(`--line "${line}" is another task's: one commit per task`);
     if (/BUILD_STATUS=(?!\{STATUS\})/.test(line)) usage(`--line "${line}" writes its own status: write BUILD_STATUS={STATUS}, which the script fills in`);
+    if (/^[a-z][a-z-]*: tests \(/.test(line)) {
+      if (opts.noChange) usage(`--line "${line}" records an area's tests: commit the test files @test-agent wrote, never --no-change`);
+      if (!opts.files || !opts.files.some((f) => TEST_FILE.test(f))) usage(`--line "${line}" records an area's tests, but no --files path is a test file`);
+    }
     if (COMPLETE.test(line)) {
       if (!line.includes('BUILD_STATUS={STATUS}')) usage(`--line "${line}" closes a task without BUILD_STATUS={STATUS}: the status is the script's`);
       if (STATUS_WORD.test(line.replace('BUILD_STATUS={STATUS}', ''))) usage(`--line "${line}" writes a status by hand: BUILD_STATUS={STATUS} is the only status a complete line carries`);

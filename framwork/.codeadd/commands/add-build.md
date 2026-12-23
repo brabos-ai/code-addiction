@@ -490,8 +490,8 @@ record the reconciliation as a ledger line.
 4. EXECUTION ORDER: test → database → backend → frontend.
 5. PER TASK: record BASE → write brief (STEP add-build.handoff-by-path) → dispatch ONE implementer → build gate + the task's `Verify`
    → COMMIT the task (STEP add-build.commit) → append the ledger line with its BASE..HEAD bracket.
-6. AFTER THE LAST TASK OF AN AREA: with `tdd-pipeline`, FIRST `@test-agent`, its tests committed as one batch (`--task-id <area>`, `--no-change` if it added none, line `<area>: tests (N added, commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})`);
-   THEN ONE validator over that area's committed range (STEP add-build.validate)
+6. AFTER THE LAST TASK OF AN AREA: with `tdd-pipeline`, FIRST `@test-agent`, its test files committed as one batch (`--task-id <area>`, line `<area>: tests (N added, commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})`);
+   THEN ONE validator over that area's committed range, packaged AFTER that commit (STEP add-build.validate)
    → append `<area>: validated (…)` → one fix round for the rows it routed, re-reviewed (STEP add-build.re-review).
 7. AFTER all areas have their `validated` line: proceed to STEP add-build.validation-gates (validation gates tick).
 ```
