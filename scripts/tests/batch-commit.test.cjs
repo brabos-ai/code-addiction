@@ -398,3 +398,20 @@ test('batch-commit#018 --no-change closes a task that changes no file with an em
     r.cleanup();
   }
 });
+
+test('batch-commit#019 --no-change is never taken as a flag\'s value, and the refusal reason is the last line', () => {
+  const r = h.makeRepo();
+  try {
+    write(r.repo, 'f.js', 'f\n');
+    const before = r.git('rev-parse', 'HEAD').stdout.trim();
+    for (const args of [['--verify', 'node -e "process.exit(0)"', '--partial', '--no-change', '--files', 'f.js'],
+      ['--verify', 'node -e "process.exit(0)"', '--partial', '--no-change']]) {
+      const res = run(r.repo, [...args.slice(0, 2), '--feature-id', 'F', '--subject', 's', ...args.slice(2)]);
+      assert.equal(res.status, 2, res.output);
+      assert.equal(res.stderr.trim().split('\n').pop(), 'REFUSED: --partial needs a value');
+    }
+    assert.equal(r.git('rev-parse', 'HEAD').stdout.trim(), before, 'no commit');
+  } finally {
+    r.cleanup();
+  }
+});

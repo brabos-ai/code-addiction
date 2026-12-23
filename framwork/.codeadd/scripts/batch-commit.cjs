@@ -96,9 +96,10 @@ const USAGE = [
   '  Each command runs in a shell: quote any part that holds ( ) * ? or spaces, e.g. a test-name pattern.',
 ];
 
+// The reason comes LAST, after the usage, so a caller that keeps only the tail still reads it.
 function usage(reason) {
-  if (reason) process.stderr.write(`${reason}\n`);
   process.stderr.write(USAGE.join('\n') + '\n');
+  if (reason) process.stderr.write(`REFUSED: ${reason}\n`);
   process.exit(2);
 }
 
@@ -174,7 +175,7 @@ function parse(args) {
     }
     const value = args[i + 1];
     if (!FLAGS.includes(a)) usage(`Unknown argument: ${a}`);
-    if (value === undefined || FLAGS.includes(value) || value === '--files' || value === '--help') usage(`${a} needs a value`);
+    if (value === undefined || FLAGS.includes(value) || ['--files', '--no-change', '--help', '-h'].includes(value)) usage(`${a} needs a value`);
     i += 1;
     if (a === '--line') opts.lines.push(value);
     else if (a === '--verify') opts.verify.push(value);
