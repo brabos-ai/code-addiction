@@ -225,6 +225,30 @@ function checkTests(line) {
   }
 }
 
+/** True when a review-package file of exactly BASE..HEAD exists in a _build beside the ledger or above it. */
+function packageExists(ledgerFile, base, head) {
+  const short = (ref) => {
+    const r = spawnSync('git', ['rev-parse', '--short', ref], { encoding: 'utf8' });
+    return r.status === 0 ? r.stdout.trim() : null;
+  };
+  const b = short(base);
+  const h = short(head);
+  if (!b || !h) return false;
+  let dir = path.dirname(ledgerFile);
+  for (let up = 0; up < 3; up += 1) {
+    if (fs.existsSync(path.join(dir, '_build', `review-package-${b}-${h}.md`))) return true;
+    dir = path.dirname(dir);
+  }
+  return false;
+}
+
+/** `X..HEAD` in a validated line becomes `X..<short hash>`, so the ledger keeps a range git can read later. */
+function resolveHead(line) {
+  if (!VALIDATED_LINE.test(line) || !/commits [0-9a-f]{7,40}\.\.HEAD\b/.test(line)) return line;
+  const r = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' });
+  return r.status === 0 ? line.replace(/(commits [0-9a-f]{7,40}\.\.)HEAD\b/, `$1${r.stdout.trim()}`) : line;
+}
+
 // TESTS BEFORE THE VALIDATOR: when the tasks.md beside the ledger has TDD tasks, an
 // `<area>: validated (` line needs an `<area>: tests (` line already in the ledger, so the
 // validator judged a range that holds the area's tests.
@@ -263,6 +287,13 @@ function checkValidatedAfterTests(lines, ledgerFile) {
         process.stderr.write(
           `${m[1]}: validated must judge a range that holds the tests commit${t ? ` ${t[2]}` : ''}. Package ` +
             `review-package.cjs <AREA_BASE> HEAD again, after the tests commit, and re-run the validator.\n`,
+        );
+        usage();
+      }
+      if (!packageExists(ledgerFile, v[1], v[2])) {
+        process.stderr.write(
+          `${m[1]}: validated names ${v[1]}..${v[2]}, but no review package of that range exists. Run ` +
+            `review-package.cjs ${v[1]} ${v[2]} <FEATURE_DIR>/_build, dispatch the validator on it, then write the line.\n`,
         );
         usage();
       }
@@ -314,7 +345,7 @@ function run(argv) {
   if (LEDGER_FILE === '') usage();
 
   const LEDGER_DIR = posixDirname(LEDGER_FILE);
-  const LINES = (batch ? args.slice(2) : [args[1]]).map((line) => checkLine(line, LEDGER_DIR));
+  const LINES = (batch ? args.slice(2) : [args[1]]).map((line) => resolveHead(checkLine(line, LEDGER_DIR)));
   for (const line of LINES) checkComplete(line);
   for (const line of LINES) checkTests(line);
   checkValidatedAfterTests(LINES, LEDGER_FILE);

@@ -105,7 +105,7 @@ STEP add-build.complete: Completion                  → Inform user based on mo
 - **DEPENDENCY CHECK:** If feature flag passed → validate N-1 complete in iterations.jsonl before implementation
 - **DOCS FIRST:** Always load feature docs (about.md, discovery.md, plan.md) before dispatching subagents
 - **EXECUTION DECISION VISIBLE:** Output decision (DIRECT vs SUBAGENTS) before ANY implementation
-- **VALIDATOR MANDATORY:** After each area implementation → dispatch validator immediately. Do NOT report completion without validator
+- **VALIDATOR MANDATORY:** After each area implementation (and its `@test-agent` batch, with `tdd-pipeline`) → dispatch validator. Do NOT report completion without validator
 - **IMMUTABILITY:** Never allocate new [NNNN]F ID. Always reuse from existing frontmatter. Preserve created:, id:, type:
 - **IDEMPOTENCY:** Check file existence before writing. Never overwrite artefacts without reading first
 - **BUILD GATE:** Code MUST compile 100%. Fix errors before advancing
@@ -682,7 +682,7 @@ Dispatch this one with `MODE: task` and `FILES_CREATED`/`FILES_MODIFIED`; never 
 cannot exist yet.
 
 **TASKS MODE: the area's committed range, once per area.** Every task of the area is already committed, so
-the diff exists. After the area's last task, package it and dispatch ONE validator:
+the diff exists. After the area's last task (and, with `tdd-pipeline`, its `@test-agent` batch), package it and dispatch ONE validator:
 
 ```bash
 node .codeadd/scripts/review-package.cjs "${AREA_BASE}" HEAD "${FEATURE_DIR}/_build"
@@ -755,7 +755,7 @@ TICK_REPORT (the JSON shape), SPEC_STATUS.
 
 ### STEP add-build.merge-ticks Validation Dispatch Flow — and the `tasks.md` Write
 
-Dispatch the validator for each area immediately after its implementation agent returns — in TASKS MODE, immediately after the area's last task is committed. After ALL validators complete, run build verification. If the build fails, dispatch `@fix-agent` per the **Correction Dispatch** contract, passing the validator outputs and build errors as `ROUTED_ROWS` + `BUILD_ERRORS`, and the tracked `ATTEMPT`.
+Dispatch the validator for each area immediately after its implementation agent returns — in TASKS MODE, after the area's last task is committed, and with `tdd-pipeline` after its `@test-agent` batch. After ALL validators complete, run build verification. If the build fails, dispatch `@fix-agent` per the **Correction Dispatch** contract, passing the validator outputs and build errors as `ROUTED_ROWS` + `BUILD_ERRORS`, and the tracked `ATTEMPT`.
 
 #### A `BLOCKED` report becomes a routed row, in this run
 

@@ -534,10 +534,18 @@ test('build-ledger#026 an area tests line needs commits carrying the area Task-I
     assert.ok(early.stderr.includes('@test-agent'), early.stderr);
 
     assert.equal(at([`backend: tests (3 added, commits ${red}..${head}, BUILD_STATUS=pass)`]).status, 0);
-    const short = at([`backend: validated (commits ${base}..${red}, 0 violations, SPEC_STATUS=complete)`]);
-    assert.equal(short.status, 2, 'a validator range that ends before the tests commit is refused');
-    assert.ok(short.stderr.includes('review-package.cjs'), short.stderr);
-    assert.equal(at([`backend: validated (commits ${base}..${head}, 0 violations, SPEC_STATUS=complete)`]).status, 0);
+    const early2 = at([`backend: validated (commits ${base}..${red}, 0 violations, SPEC_STATUS=complete)`]);
+    assert.equal(early2.status, 2, 'a validator range that ends before the tests commit is refused');
+    assert.ok(early2.stderr.includes('review-package.cjs'), early2.stderr);
+    const noPackage = at([`backend: validated (commits ${base}..${head}, 0 violations, SPEC_STATUS=complete)`]);
+    assert.equal(noPackage.status, 2, 'a validated range with no review package is refused');
+    assert.ok(noPackage.stderr.includes('no review package'), noPackage.stderr);
+    const short = (ref) => r.git('rev-parse', '--short', ref).stdout.trim();
+    const build = path.join(path.dirname(abs(r.repo, LEDGER)), '_build');
+    fs.mkdirSync(build, { recursive: true });
+    fs.writeFileSync(path.join(build, `review-package-${short(base)}-${short(head)}.md`), 'package\n');
+    assert.equal(at([`backend: validated (commits ${base}..HEAD, 0 violations, SPEC_STATUS=complete)`]).status, 0, 'HEAD resolves to the hash');
+    assert.ok(ledgerLines(r.repo).includes(`backend: validated (commits ${base}..${short(head)}, 0 violations, SPEC_STATUS=complete)`));
   } finally {
     r.cleanup();
   }
