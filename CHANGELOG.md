@@ -7,6 +7,7 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 ## [Unreleased]
 
 ### Added
+- `scripts/bench/measure.cjs --tokens`: per run, the tokens of the main thread and of each subagent, and the files read more than once, to find where a command's cost goes.
 - **Context budget for the framework itself:** `scripts/context-budget.cjs` measures, for every product command, the instruction text it loads before its first step and everything it names, and CI checks it against `scripts/context-budget.json`. Today `/add-build` loads about 177 KB at start. The limits only go down: a change that slims a command locks the gain with `--lower`, and growth needs a visible edit to the file.
 - **Benchmark measurement (internal):** `scripts/bench/measure.cjs` prints, for the last runs, where a command's turns went: turns with a tool call and how many held a single call, subagents, calls to `build-ledger.cjs` and `batch-commit.cjs`, permission denials and the most common turn shapes, counting each tool call once.
 - **End-to-end benchmark (internal):** `scripts/bench/` builds the release from the checkout, installs it in a fixture project, drives `/add-new`, `/add-plan` and `/add-build` (or `/add-hotfix`) headless on Claude Code or Antigravity, and runs hidden acceptance tests. It records cost, turns, tokens and the framework files read, so a prompt change can be compared with `main` before it merges. It spends credit and never runs in CI.

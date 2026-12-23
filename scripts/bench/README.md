@@ -79,7 +79,11 @@ To compare a change with the runs before it (Claude Code only):
 ```bash
 node scripts/bench/measure.cjs                     # the last 3 runs, /add-build
 node scripts/bench/measure.cjs --last 6 --stage add-plan
+node scripts/bench/measure.cjs --stage add-plan --tokens   # and where the tokens went
 ```
+
+`--tokens` adds, per run, the tokens of the main thread and of each subagent (input, cache written,
+cache read, output; each message counted once) and every file the main thread read more than once.
 
 For each run it prints the command's cost, the turns the provider reported, the turns that called a
 tool and how many of those held a single call, the subagents dispatched, the calls to

@@ -6,11 +6,13 @@
  * the subagents dispatched, the calls to the build scripts, the permission denials, and the most
  * common turn shapes across the runs. It is the comparison every slice of the slimming plan used.
  *
- * Usage: node scripts/bench/measure.cjs [--last <n>] [--stage <name>] [--results <file>] [--top <n>]
+ * Usage: node scripts/bench/measure.cjs [--last <n>] [--stage <name>] [--results <file>] [--top <n>] [--tokens]
  *   --last     the last n result lines [3]
  *   --stage    the flow command to measure, matched as a substring of the step's stage [add-build]
  *   --results  the result file [.bench/results.jsonl]
  *   --top      how many turn shapes to list [20]
+ *   --tokens   also print, per run, where the tokens went: the main thread and each subagent
+ *              (input, cache written, cache read, output), and the files read more than once
  * Exit: 0 printed, 1 no result file, 2 usage.
  *
  * A transcript logs each tool call more than once, so calls are counted once per tool_use id, and a
@@ -70,6 +72,79 @@ function measureEntries(entries) {
   };
 }
 
+/** Token usage of one thread's entries, each assistant message counted once by its id. */
+function tokensOf(entries) {
+  const sum = { turns: 0, input: 0, cacheWrite: 0, cacheRead: 0, output: 0 };
+  const seen = new Set();
+  for (const entry of entries) {
+    const m = entry && entry.message;
+    if (!m || m.role !== 'assistant' || !m.usage) continue;
+    const key = m.id || entry.uuid;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    sum.turns += 1;
+    sum.input += m.usage.input_tokens || 0;
+    sum.cacheWrite += m.usage.cache_creation_input_tokens || 0;
+    sum.cacheRead += m.usage.cache_read_input_tokens || 0;
+    sum.output += m.usage.output_tokens || 0;
+  }
+  return sum;
+}
+
+/** The Agent calls of a thread, in order: the subagent type and description each one named. */
+function dispatchesOf(entries) {
+  return [...turnsOf(entries).values()]
+    .flat()
+    .filter((c) => c.name === 'Agent' || c.name === 'Task')
+    .map((c) => (c.input && (c.input.subagent_type || c.input.description)) || '?');
+}
+
+/** Files a thread read with the Read tool, by path, with how many times. */
+function readsOf(entries) {
+  const reads = {};
+  for (const c of [...turnsOf(entries).values()].flat()) {
+    if (c.name !== 'Read' || !c.input || !c.input.file_path) continue;
+    const p = String(c.input.file_path).replace(/^.*?\/(\.codeadd|src|test|tests)\//, '$1/');
+    reads[p] = (reads[p] || 0) + 1;
+  }
+  return reads;
+}
+
+/**
+ * A session's threads: the main one, and each subagent. Claude Code keeps a subagent either in a
+ * file of its own under <session>/subagents/, or in the session's file marked isSidechain with an
+ * agentId. Subagents are listed in the order they started, which is the order of the Agent calls.
+ */
+function threadsOf(session, entries) {
+  const main = entries.filter((e) => !e.isSidechain);
+  const subs = new Map();
+  for (const e of entries) {
+    if (!e.isSidechain) continue;
+    const id = e.agentId || 'sidechain';
+    if (!subs.has(id)) subs.set(id, []);
+    subs.get(id).push(e);
+  }
+  const dir = session && session.dir ? path.join(session.dir, session.id, 'subagents') : null;
+  if (dir && fs.existsSync(dir)) {
+    for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.jsonl')).sort()) {
+      subs.set(f, readEntries(path.join(dir, f)));
+    }
+  }
+  const first = (list) => String((list.find((e) => e.timestamp) || {}).timestamp || '');
+  const ordered = [...subs.values()].sort((a, b) => first(a).localeCompare(first(b)));
+  const names = dispatchesOf(main);
+  return {
+    main,
+    subagents: ordered.map((list, i) => ({ name: names[i] || `subagent ${i + 1}`, entries: list })),
+  };
+}
+
+/** One line of token counts, in thousands. */
+function tokenLine(label, t) {
+  const k = (n) => `${(n / 1000).toFixed(1)}k`;
+  return `   ${label}: turns=${t.turns}, input=${k(t.input)}, cache written=${k(t.cacheWrite)}, cache read=${k(t.cacheRead)}, output=${k(t.output)}`;
+}
+
 /** One step per session, the last: a resumed command is two steps of one session. */
 function lastPerSession(steps) {
   const last = new Map();
@@ -94,20 +169,31 @@ function readEntries(file) {
   return out;
 }
 
-function transcript(session) {
+/** A session's transcript file: { dir, id, file }, or null when this machine has none. */
+function locate(session) {
   const base = path.join(os.homedir(), '.claude', 'projects');
   if (!session || !fs.existsSync(base)) return null;
   for (const dir of fs.readdirSync(base)) {
     const file = path.join(base, dir, `${session}.jsonl`);
-    if (fs.existsSync(file)) return readEntries(file);
+    if (fs.existsSync(file)) return { dir: path.join(base, dir), id: session, file };
   }
   return null;
 }
 
+function transcript(session) {
+  const found = locate(session);
+  return found ? readEntries(found.file) : null;
+}
+
 function parseArgs(argv) {
-  const opts = { last: 3, stage: 'add-build', results: path.join(REPO, '.bench', 'results.jsonl'), top: 20 };
+  const opts = { last: 3, stage: 'add-build', results: path.join(REPO, '.bench', 'results.jsonl'), top: 20, tokens: false };
   for (let i = 0; i < argv.length; i += 2) {
     const key = argv[i];
+    if (key === '--tokens') {
+      opts.tokens = true;
+      i -= 1;
+      continue;
+    }
     const value = argv[i + 1];
     if (!['--last', '--stage', '--results', '--top'].includes(key) || value === undefined) return null;
     opts[key.slice(2)] = ['--last', '--top'].includes(key) ? Number.parseInt(value, 10) : value;
@@ -119,7 +205,7 @@ function parseArgs(argv) {
 function main(argv) {
   const opts = parseArgs(argv.slice(2));
   if (!opts) {
-    process.stderr.write('Usage: measure.cjs [--last <n>] [--stage <name>] [--results <file>] [--top <n>]\n');
+    process.stderr.write('Usage: measure.cjs [--last <n>] [--stage <name>] [--results <file>] [--top <n>] [--tokens]\n');
     return 2;
   }
   if (!fs.existsSync(opts.results)) {
@@ -164,6 +250,17 @@ function main(argv) {
         (sum.missing ? `, ${sum.missing} transcript(s) not found` : ''),
     );
     for (const step of steps) for (const d of step.denied || []) console.log(`   denied: ${d}`);
+    if (opts.tokens) {
+      for (const step of lastPerSession(steps)) {
+        const found = locate(step.session || null);
+        if (!found) continue;
+        const threads = threadsOf(found, readEntries(found.file));
+        console.log(tokenLine('main', tokensOf(threads.main)));
+        for (const sub of threads.subagents) console.log(tokenLine(sub.name, tokensOf(sub.entries)));
+        const reads = Object.entries(readsOf(threads.main)).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]);
+        for (const [p, n] of reads) console.log(`   read ${n}x: ${p}`);
+      }
+    }
   });
   console.log(`\nmost common turns (${runs.length} runs together):`);
   Object.entries(shapes)
@@ -174,4 +271,4 @@ function main(argv) {
 }
 
 if (require.main === module) process.exit(main(process.argv));
-module.exports = { measureEntries, shape, parseArgs, sessionCost };
+module.exports = { measureEntries, shape, parseArgs, sessionCost, tokensOf, threadsOf, readsOf };
