@@ -58,7 +58,7 @@ Coordinator for technical planning. Loads context, dispatches specialized subage
 
 ## Required Skills
 
-Load `{{skill:add--doc-schemas/SKILL.md}}` before STEP add-plan.context (schemas, IDs, universal doc rules). Apply `{{skill:add--id-convention/SKILL.md}}` for ID/branch format. Load `{{skill:add--plan-review/SKILL.md}}` before STEP add-plan.review (pre-delivery review rubric + verdict contract).
+Load `{{skill:add--doc-schemas/SKILL.md}}` before STEP add-plan.context (schemas, IDs, universal doc rules). Apply `{{skill:add--id-convention/SKILL.md}}` for ID/branch format. `@plan-reviewer-agent` carries the plan-review rubric itself: you load it only on STEP add-plan.review's soft-degrade path.
 
 ---
 
@@ -88,6 +88,7 @@ Load `{{skill:add--doc-schemas/SKILL.md}}` before STEP add-plan.context (schemas
 - NEVER rewrite or summarize subagent outputs during consolidation (APPEND only)
 - NEVER finalize plan without tasks.md AND 100% coverage validation
 - NEVER execute subagents in parallel (SEQUENTIAL only, one at a time)
+- NEVER write or fix a document with `python3 -`, a heredoc, `cat >` or `sed -i`: use the Write and Edit tools, because a headless run denies the rest
 
 ---
 
@@ -260,7 +261,7 @@ Present questions with options and a RECOMMENDED default. Format: `### 1. [Quest
 - Full-stack feature → All three
 - Simple UI change → Frontend Specialist only
 
-**One specialist selected:** write its `plan-[area].md` yourself, from its prompt below. The test spec, `@architecture-agent`, the plan review and the readback still run as written.
+**One specialist selected:** write its `plan-[area].md` yourself, from its prompt below, and the TDD test spec too. `@architecture-agent`, the plan review and the readback still run.
 
 **Persist the selection (MANDATORY):** the selection is not just informational — later steps branch on it. State these variables explicitly in this step's output, one line each, and carry them forward in context:
 
@@ -697,12 +698,12 @@ IF validation identifies gaps, ADD directly to plan.md. Common gaps:
 
 ### STEP add-plan.tasks Generate tasks.md (Architect Subagent)
 
-**MANDATORY:** Load `{{skill:add--tasks-checklist/SKILL.md}}` BEFORE dispatching.
+The architect loads the tasks skill; you do not.
 
 **Dispatch:** @architecture-agent
 - **Capability:** read-only
 - **Returns:** the complete tasks document, in its report
-- **Prompt template:** From `add--tasks-checklist` ("Architect Subagent Prompt Template" section), substituting `${FEATURE_ID}`, `${EPIC_CURRENT_SF}`, `${PLAN_DIR}`
+- **Prompt:** "Load the skill `add--tasks-checklist` and act as its *Architect Subagent Prompt Template* says, with `FEATURE_ID=${FEATURE_ID}`, `EPIC_CURRENT_SF=${EPIC_CURRENT_SF}`, `PLAN_DIR=${PLAN_DIR}`." Pass it as written; never open that skill.
 
 ⛔ **The agent is read-only and writes nothing. THIS STEP writes the file** to
 `${PLAN_DIR}/tasks.md` (feature dir, or subfeature dir if epic), verbatim from the report.
@@ -716,8 +717,7 @@ IF THE REPORT CARRIES NO DOCUMENT:
 ```
 
 **Rules:**
-- The generated tasks.md MUST open with the frontmatter block from `{{skill:add--tasks-checklist/SKILL.md}}` (`type: tasks`, `schema: {{doc-schema}}`) above the `# Tasks:` heading
-- The generated tasks.md MUST honour `## Delivery Boundary` in `{{skill:add--tasks-checklist/SKILL.md}}`
+- The frontmatter (`type: tasks`, `schema: {{doc-schema}}`) above `# Tasks:` and the Delivery Boundary come from the architect's template; STEP add-plan.schema-gate checks the result, so you need not read that skill
 - tasks.md MUST have exact sections: `## Metadata`, `## Requirements Coverage`, `## TDD`, `## Execution`, `## Acceptance Checklist`, `## Validation Gates` (validators parse by text). **The sixth is conditional** — write it only when `AGENTS.md` exposes a `validation_gates` block, and omit the section entirely otherwise
 - Every `## Execution` task carries **6** metadata sub-bullets in order: `Service`, `Files`, `Deps`, `Consumes`, `Produces`, `Verify` — never 4. `Produces` is the **exact signature** a later task will call (`-` when nothing); `Consumes` is the **exact signature** plus the producing task ID in parentheses (`-` when nothing). Every `Consumes` MUST match a `Produces` on an **earlier** task **character for character** — STEP add-plan.schema-gate checks this mechanically, and a `Consumes` written as prose fails there
 - plan.md FROZEN after this step (no spec checklist section)
@@ -799,7 +799,7 @@ INTERFACE MISMATCH — T04 Consumes has no matching Produces on T02
   Nearest Produces (T02): <the exact produced string, or "none">
 ```
 
-Then fix `tasks.md` so the two agree character for character and re-run this check. A `Consumes` written as prose rather than a signature fails here by design: a string no machine can match is a contract no dispatched subagent can implement against. **Do NOT weaken the comparison to make a prose `Consumes` pass.**
+Then fix `tasks.md` so the two agree character for character and re-run this check. When `plan.md` carries the test spec it also prints `TDD_ORDER=`: on `fail`, move the test tasks into `## TDD`, ahead of `## Execution` and of every code task, and re-run. A `Consumes` written as prose rather than a signature fails here by design: a string no machine can match is a contract no dispatched subagent can implement against. **Do NOT weaken the comparison to make a prose `Consumes` pass.**
 
 ---
 
@@ -808,7 +808,7 @@ Then fix `tasks.md` so the two agree character for character and re-run this che
 Schema gate PASSED. Do not present `plan.md` or the next command as delivered yet.
 
 1. **DISPATCH** `@plan-reviewer-agent` with `path` = `plan.md`'s path and `kind: feature-plan`. **Soft-degrade:** if the engine has no subagent dispatch, apply `{{skill:add--plan-review/SKILL.md}}` inline, explicitly forgetting this conversation.
-2. **Act on the verdict.** **LOAD `{{skill:add--review-discipline/SKILL.md}}`.** It owns how many times each reader runs, what makes a second dispatch legal, how a divergence is handled at this site, and what you owe a report you receive. The verdict table lives there; this step carries only its own dispatch inputs. The re-gate this site runs is STEP add-plan.schema-gate's
+2. **Act on the verdict.** On `ok`, go on: there is no second review. On `fix-then-ok` with no blocker, apply every Required fix with the Edit tool, re-run STEP add-plan.schema-gate's gate and go on: no second review, since `@readback-agent` reads the result next. Only when a verdict holds a blocker, **LOAD `{{skill:add--review-discipline/SKILL.md}}`** first. It owns how many times each reader runs, what makes a second dispatch legal, how a divergence is handled at this site, and what you owe a report you receive. The verdict table lives there; this step carries only its own dispatch inputs. The re-gate this site runs is STEP add-plan.schema-gate's
    validation gate on `plan.md`. A standing blocker STOPS — ref: GATES table (`plan_reviewed`) — and
    STEP add-plan.complete does not run.
 3. ⛔ Do NOT re-dispatch `@ux-flow-agent`, `@ux-layout-agent`, or `@ux-agent` to satisfy a plan-review finding — those subagents own `design.md`, not `plan.md`; a `design.md` finding is out of scope for this review.
@@ -866,6 +866,8 @@ IF THE READBACK DIVERGES:
 ```
 
    ⛔ The readback is NOT a gate and does NOT feed `plan_reviewed`. It returns no verdict and cannot block.
+
+   ⛔ An edit to `tasks.md` after this step re-runs `interface-check.cjs` on it before STEP add-plan.complete.
 
 ---
 
@@ -937,7 +939,6 @@ that path end to end.
 - Frontend (UI): `add--ux-design`
 - Schemas: `add--doc-schemas`
 - ID Convention: `add--id-convention`
-- Tasks Checklist: `add--tasks-checklist`
 - Feature Discovery: `add--feature-discovery`
 - Plan Review: `add--plan-review`
 

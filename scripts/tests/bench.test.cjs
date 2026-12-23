@@ -212,3 +212,21 @@ test('measure counts a resumed session once: the last step carries its running c
   ];
   assert.equal(Number(measure.sessionCost(steps).toFixed(2)), 0.49);
 });
+
+test('measure --tokens splits a session into its main thread and its subagents, each message once', () => {
+  const measure = require(path.join(root, 'scripts', 'bench', 'measure.cjs'));
+  const usage = (n) => ({ input_tokens: n, cache_creation_input_tokens: 10 * n, cache_read_input_tokens: 100 * n, output_tokens: n });
+  const entries = [
+    { timestamp: '1', message: { id: 'm1', role: 'assistant', usage: usage(1), content: [{ type: 'tool_use', id: 'a', name: 'Agent', input: { subagent_type: 'architecture-agent' } }] } },
+    { timestamp: '1', message: { id: 'm1', role: 'assistant', usage: usage(1), content: [{ type: 'tool_use', id: 'r', name: 'Read', input: { file_path: '/x/.codeadd/skills/a.md' } }] } },
+    { timestamp: '2', message: { id: 'm2', role: 'assistant', usage: usage(2), content: [{ type: 'tool_use', id: 'r2', name: 'Read', input: { file_path: '/x/.codeadd/skills/a.md' } }] } },
+    { timestamp: '3', isSidechain: true, agentId: 'z', message: { id: 's1', role: 'assistant', usage: usage(5), content: [] } },
+  ];
+  const t = measure.threadsOf(null, entries);
+  assert.deepEqual(measure.tokensOf(t.main), { turns: 2, input: 3, cacheWrite: 30, cacheRead: 300, output: 3 });
+  assert.equal(t.subagents.length, 1);
+  assert.equal(t.subagents[0].name, 'architecture-agent');
+  assert.equal(measure.tokensOf(t.subagents[0].entries).input, 5);
+  assert.deepEqual(measure.readsOf(t.main), { '.codeadd/skills/a.md': 2 });
+  assert.equal(measure.parseArgs(['--tokens', '--stage', 'add-plan']).tokens, true);
+});

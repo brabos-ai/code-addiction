@@ -14,6 +14,8 @@ STEP tdd-pipeline.test-spec: Generate contract test cases
 
 **When to create:** ALWAYS — runs after all area subagents complete.
 
+**One specialist selected** (STEP add-plan.analyze-scope): write `plan-test-spec.md` yourself, from the task and output format below, and dispatch nothing.
+
 **MANDATORY:** Load skill BEFORE dispatch: {{skill:add--test-specification/SKILL.md}}
 
 **Dispatch prompt:**
