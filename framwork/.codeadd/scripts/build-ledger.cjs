@@ -275,7 +275,8 @@ function checkValidatedAfterTests(lines, ledgerFile) {
       const tests = seen.filter((l) => l.startsWith(`${m[1]}: tests (`)).pop();
       if (!tests) {
         process.stderr.write(
-          `${m[1]}: validated comes after ${m[1]}: tests in a TDD build. Dispatch @test-agent, commit its batch, ` +
+          `${m[1]}: validated comes after ${m[1]}: tests in a TDD build. The plan's T-TEST-NN commits are not that ` +
+          `line: dispatch @test-agent, commit its batch, ` +
             `then run the area validator again over the whole range.\n`,
         );
         usage();

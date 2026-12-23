@@ -183,4 +183,5 @@ NEVER:
 - Ask a question the step does not need answered to move on
 - Offer an alternative, exception or workaround at an error stop
 - Put a shell variable, a `$(...)`, or commands chained with `&&`, `;` or `|` in one shell call: write the values out and run one command per call, because no one is there to approve a command the engine's safety check holds back
-- Write a file through the shell (`cat >`, `>>`, a heredoc, `sed -i`) or `cd` away from the repository root: edit with the file tools, and run every command from the root
+- Write a file through the shell (`cat >`, `>>`, a heredoc, `sed -i`, `node -e`) or `cd` away from the repository root: edit with the file tools, and run every command from the root
+- Set or use a shell variable (`L=...`, `$L`) or `$(...)`, or join commands with `&&`, `;` or `|`: run one literal command per call, with the value written out

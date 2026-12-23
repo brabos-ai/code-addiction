@@ -133,7 +133,7 @@ order fixes.** The agent is told to read the source completely and identify ever
 testable export; run alongside the implementer, it reads a moving target and
 writes coverage for a shape that no longer exists by the time the area lands.
 
-**In TASKS MODE the unit of this order is the area, not the task.** Dispatch `@test-agent` after the area's LAST task is committed and BEFORE the area validator, and commit what it writes as one batch of its own with the area name as `Task-Id:` and the ledger line `<area>: tests (N added, …)`, which STEP add-build.comply checks. If it ends green with no new test file, that area cannot be validated: STOP and report it, as a hard stop. The validator's `AREA_BASE..HEAD` range then includes the tests.
+**In TASKS MODE the unit of this order is the area, not the task.** Dispatch `@test-agent` after the area's LAST task is committed and BEFORE the area validator, and commit what it writes as one batch of its own with the area name as `Task-Id:` and the ledger line `<area>: tests ({ADDED} added, …)`, which STEP add-build.comply checks. The plan's `T-TEST-NN` contract tests, committed before the code, are not this batch: `@test-agent` writes new tests after the code. If it ends green with no new test file, that area cannot be validated: STOP and report it, as a hard stop. The validator's `AREA_BASE..HEAD` range then includes the tests.
 
 **One agent in flight at a time**, implementer or test agent — STEP add-build.dependency-order owns that
 rule and this ordering sits inside it.
