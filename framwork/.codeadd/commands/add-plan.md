@@ -58,7 +58,7 @@ Coordinator for technical planning. Loads context, dispatches specialized subage
 
 ## Required Skills
 
-Load `{{skill:add--doc-schemas/SKILL.md}}` before STEP add-plan.context (schemas, IDs, universal doc rules). Apply `{{skill:add--id-convention/SKILL.md}}` for ID/branch format. Load `{{skill:add--plan-review/SKILL.md}}` before STEP add-plan.review (pre-delivery review rubric + verdict contract).
+Load `{{skill:add--doc-schemas/SKILL.md}}` before STEP add-plan.context (schemas, IDs, universal doc rules). Apply `{{skill:add--id-convention/SKILL.md}}` for ID/branch format. `@plan-reviewer-agent` carries the plan-review rubric itself: you load it only on STEP add-plan.review's soft-degrade path.
 
 ---
 
@@ -260,7 +260,7 @@ Present questions with options and a RECOMMENDED default. Format: `### 1. [Quest
 - Full-stack feature → All three
 - Simple UI change → Frontend Specialist only
 
-**One specialist selected:** write its `plan-[area].md` yourself, from its prompt below. The test spec, `@architecture-agent`, the plan review and the readback still run as written.
+**One specialist selected:** write its `plan-[area].md` yourself, from its prompt below, and the TDD test spec too. `@architecture-agent`, the plan review and the readback still run.
 
 **Persist the selection (MANDATORY):** the selection is not just informational — later steps branch on it. State these variables explicitly in this step's output, one line each, and carry them forward in context:
 
@@ -697,12 +697,12 @@ IF validation identifies gaps, ADD directly to plan.md. Common gaps:
 
 ### STEP add-plan.tasks Generate tasks.md (Architect Subagent)
 
-**MANDATORY:** Load `{{skill:add--tasks-checklist/SKILL.md}}` BEFORE dispatching.
+The architect loads the tasks skill; you do not.
 
 **Dispatch:** @architecture-agent
 - **Capability:** read-only
 - **Returns:** the complete tasks document, in its report
-- **Prompt template:** From `add--tasks-checklist` ("Architect Subagent Prompt Template" section), substituting `${FEATURE_ID}`, `${EPIC_CURRENT_SF}`, `${PLAN_DIR}`
+- **Prompt:** "Read `{{skill:add--tasks-checklist/SKILL.md}}` and act as its *Architect Subagent Prompt Template* says, with `FEATURE_ID=${FEATURE_ID}`, `EPIC_CURRENT_SF=${EPIC_CURRENT_SF}`, `PLAN_DIR=${PLAN_DIR}`."
 
 ⛔ **The agent is read-only and writes nothing. THIS STEP writes the file** to
 `${PLAN_DIR}/tasks.md` (feature dir, or subfeature dir if epic), verbatim from the report.
@@ -808,7 +808,7 @@ Then fix `tasks.md` so the two agree character for character and re-run this che
 Schema gate PASSED. Do not present `plan.md` or the next command as delivered yet.
 
 1. **DISPATCH** `@plan-reviewer-agent` with `path` = `plan.md`'s path and `kind: feature-plan`. **Soft-degrade:** if the engine has no subagent dispatch, apply `{{skill:add--plan-review/SKILL.md}}` inline, explicitly forgetting this conversation.
-2. **Act on the verdict.** **LOAD `{{skill:add--review-discipline/SKILL.md}}`.** It owns how many times each reader runs, what makes a second dispatch legal, how a divergence is handled at this site, and what you owe a report you receive. The verdict table lives there; this step carries only its own dispatch inputs. The re-gate this site runs is STEP add-plan.schema-gate's
+2. **Act on the verdict.** On `ok`, go on: there is no second review. On `fix-then-ok` or `blocked`, **LOAD `{{skill:add--review-discipline/SKILL.md}}`** first. It owns how many times each reader runs, what makes a second dispatch legal, how a divergence is handled at this site, and what you owe a report you receive. The verdict table lives there; this step carries only its own dispatch inputs. The re-gate this site runs is STEP add-plan.schema-gate's
    validation gate on `plan.md`. A standing blocker STOPS — ref: GATES table (`plan_reviewed`) — and
    STEP add-plan.complete does not run.
 3. ⛔ Do NOT re-dispatch `@ux-flow-agent`, `@ux-layout-agent`, or `@ux-agent` to satisfy a plan-review finding — those subagents own `design.md`, not `plan.md`; a `design.md` finding is out of scope for this review.
