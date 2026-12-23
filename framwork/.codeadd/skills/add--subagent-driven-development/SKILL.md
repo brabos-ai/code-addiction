@@ -22,6 +22,7 @@ description: Use when executing implementation plans via dispatched subagents wi
 - agent: frontend-agent
 - agent: reviewer-agent
 - script: build-ledger.cjs
+- mention: batch-commit.cjs
 - script: hotfix-gates.cjs
 - script: review-package.cjs
 - script: status.cjs
@@ -131,9 +132,11 @@ packages — lives in `${FEATURE_DIR}/_build/`, which ignores itself and never r
 
 ```bash
 node .codeadd/scripts/build-ledger.cjs "${FEATURE_DIR}/build-ledger.md" --lines \
-  "T01: complete (commits a1b2c3d..a1b2c3d, review clean)" \
-  "T01: minor (deferred): magic number in retry backoff"
+  "T01: minor (deferred): magic number in retry backoff" \
+  "Ruling: keep T02's name — costs a rename in T05"
 ```
+
+A task's `complete` line comes from batch-commit.cjs alone.
 
 A step's lines go in one `--lines` call; one bad line writes none. It creates the file with its
 identity header when absent, never rewrites it, and prints `LEDGER=`, `CREATED=` and `LINES=`. It is a **log, not a set** — the same line twice appends twice, because
@@ -158,6 +161,7 @@ backend: validated (commits a1b2c3d..f9a8b7c, 2 violations, SPEC_STATUS=complete
 T05: fix round 1/3 (build-only — build green, tests green; commits 0a1b2c3..1b2c3d4)
 Final review: passed (after review-000)
 Final review head: 1b2c3d4e5f60718293a4b5c6d7e8f901234567a
+Publish asked: push feat/F0003 and open a PR
 Publish: pr-opened https://github.com/org/repo/pull/42
 ```
 

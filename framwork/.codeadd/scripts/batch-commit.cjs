@@ -36,16 +36,22 @@
 //
 // THE TDD RED PHASE IS EXPLICIT: a commit of tests written before their code passes them as
 // --expect-red. Each must exit NON-zero (a test that already passes is wrong, so it stops the
-// script with `VERIFY_UNEXPECTED_PASS=`), STATUS is `red`, and a --line claiming
-// `BUILD_STATUS=pass` is refused. The build still goes in --verify and must pass.
+// script with `VERIFY_UNEXPECTED_PASS=`) and STATUS is `red`. The build still goes in --verify and must pass.
+//
+// THE STATUS IS THE SCRIPT'S: a --line may only write BUILD_STATUS={STATUS}; any status typed
+// by hand (`BUILD_STATUS=pass`, `=partial`) is refused, so the ledger says what the script saw.
+// A task's `complete` line must carry BUILD_STATUS={STATUS} and no other status word (`red`).
+//
+// A TDD CONTRACT TEST IS A TASK TOO: --task-id T-TEST-01 is one test per commit, and with --tasks
+// the backticked test path on its `## TDD` line must appear in an --expect-red command.
 //
 // THE TASK'S OWN TEST: with --tasks and a T0N --task-id, the task's `Verify:` command from
 // tasks.md (its first backticked span) must be one of the --verify, --partial or --expect-red
 // commands, exactly. A filter of older tests that does not run the task's own is refused.
-// When those tests still need a later task, they go as --partial: the commit lands, STATUS is
-// `partial`, and a --line claiming `BUILD_STATUS=pass` is refused.
+// When those tests still need a later task, they go as --partial: the commit lands and STATUS is
+// `partial`.
 //
-// ONE TASK PER COMMIT: --task-id is one id (`T03`) or one area name, never a range or a list,
+// ONE TASK PER COMMIT: --task-id is one id (`T03`, `T-TEST-01`) or one area name, never a range or a list,
 // and a --line that opens with a task id must open with this one.
 //
 // THE ROOT IS FOUND, NOT ASSUMED: the script runs from the nearest directory above the current
@@ -59,7 +65,12 @@
 //
 // BY PATH, NEVER -A: only the paths given are staged; a path absent from the tree is
 // skipped and counted, as the old `[ -e "$f" ] || continue` did. Nothing staged is a
-// failure, not an empty commit. No shell is involved: git gets an argument array, so a
+// failure, not an empty commit, unless --no-change says so.
+//
+// A TASK THAT CHANGES NO FILE: a validation-only task passes --no-change and no --files. Its
+// verify still runs first, nothing is staged, and the commit is empty, carrying the trailers,
+// so its `complete` line has a range the ledger can check. A staged change or --expect-red
+// beside --no-change is refused: never edit a file only to have something to commit. No shell is involved: git gets an argument array, so a
 // subject with quotes, `$` or backticks is committed verbatim.
 //
 // NO IMPORT-TIME I/O OR EXIT: every side effect lives inside run().
@@ -68,20 +79,27 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
+const FLAGS = ['--feature-id', '--subject', '--task-id', '--ledger', '--line', '--verify', '--expect-red', '--partial', '--tasks'];
+
 const USAGE = [
   'Usage: batch-commit.cjs --feature-id <ID> --subject "<message>" [--task-id <id>]',
-  '         --verify "<command>"... [--ledger <LEDGER_FILE> --line "<line>"...] --files <path>...',
+  '         --verify "<command>"... [--ledger <LEDGER_FILE> --line "<line>"...] --files <path>... | --no-change',
   '  --verify a build or test command; each must exit 0 before anything is staged',
   '  --expect-red a test written before its code; each must exit non-zero (TDD red phase)',
   '  --partial the task\'s own tests that still need a later task; a failure records partial',
-  '  --tasks  tasks.md: the task\'s Verify command must be among the commands above',
-  '  --line   a ledger line; {BASE} and {HEAD} are filled in. Needs --ledger.',
+  '  --task-id one task: T03, a TDD test T-TEST-01, or an area name',
+  '  --tasks  tasks.md: the task\'s Verify (a T-TEST\'s test file) must be among the commands above',
+  '  --line   a ledger line; {BASE}, {HEAD} and {STATUS} are filled in. Needs --ledger.',
+  '           Write BUILD_STATUS={STATUS}: a status written by hand is refused.',
   '  --files  the batch\'s files, staged by path; must come last',
+  '  --no-change a task that changes no file (validation only): no --files, an empty commit',
+  '  Each command runs in a shell: quote any part that holds ( ) * ? or spaces, e.g. a test-name pattern.',
 ];
 
+// The reason comes LAST, after the usage, so a caller that keeps only the tail still reads it.
 function usage(reason) {
-  if (reason) process.stderr.write(`${reason}\n`);
   process.stderr.write(USAGE.join('\n') + '\n');
+  if (reason) process.stderr.write(`REFUSED: ${reason}\n`);
   process.exit(2);
 }
 
@@ -95,7 +113,10 @@ function fail(reason, extra = '') {
 // Syntax-only or load-only checks: they parse or require the code and run no test.
 const WEAK_VERIFY = /^(node\s+(--check|-c)\b|node\s+(-e|-p|--eval|--print)\s+["']?\s*(require|import)\s*\(|bash\s+-n\b|sh\s+-n\b|python3?\s+-m\s+py_compile\b|python3?\s+-c\s+["']?\s*import\b|true$|:$|exit\s+0$|echo\b)/;
 // One task id (T03) or one area name: no range, list or space.
-const SINGLE_TASK = /^(T\d+|(?!T\d)[A-Za-z][\w-]*)$/;
+const SINGLE_TASK = /^(T\d+|T-TEST-\d+|(?!T\d|T-TEST)[A-Za-z][\w-]*)$/;
+// A tasks.md task id: an Execution task (T03) or a TDD contract test (T-TEST-01).
+const TASK_ID = /^(T\d+|T-TEST-\d+)$/;
+const LINE_TASK = /^(T\d+|T-TEST-\d+):/;
 
 /** The project root: nearest ancestor holding `.codeadd/` and a `.git` entry, else git's top level, else `dir`. */
 function projectRoot(dir) {
@@ -123,6 +144,14 @@ function taskVerify(text, id) {
   return '';
 }
 
+/** A TDD contract test's file in tasks.md: the backticked path on its `T-TEST-NN` line, '' when none, undefined when absent. */
+function taskTestFile(text, id) {
+  const line = String(text).split(/\r?\n/).find((l) => new RegExp(`^- \\[[ xX!]\\] ${id}\\b`).test(l));
+  if (line === undefined) return undefined;
+  const ticks = [...line.matchAll(/`([^`]+)`/g)];
+  return ticks.length ? ticks[ticks.length - 1][1].trim() : '';
+}
+
 function git(args) {
   const r = spawnSync('git', args, { encoding: 'utf8' });
   return { status: r.status, stdout: (r.stdout || '').trim(), stderr: (r.stderr || '').trim() };
@@ -132,13 +161,21 @@ function parse(args) {
   const opts = { lines: [], verify: [], red: [], partial: [], files: null };
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
+    if (a === '--help' || a === '-h') {
+      process.stdout.write(USAGE.join('\n') + '\n');
+      process.exit(0);
+    }
+    if (a === '--no-change') {
+      opts.noChange = true;
+      continue;
+    }
     if (a === '--files') {
       opts.files = args.slice(i + 1);
       break;
     }
     const value = args[i + 1];
-    if (!['--feature-id', '--subject', '--task-id', '--ledger', '--line', '--verify', '--expect-red', '--partial', '--tasks'].includes(a)) usage(`Unknown argument: ${a}`);
-    if (value === undefined) usage(`${a} needs a value`);
+    if (!FLAGS.includes(a)) usage(`Unknown argument: ${a}`);
+    if (value === undefined || FLAGS.includes(value) || ['--files', '--no-change', '--help', '-h'].includes(value)) usage(`${a} needs a value`);
     i += 1;
     if (a === '--line') opts.lines.push(value);
     else if (a === '--verify') opts.verify.push(value);
@@ -153,13 +190,24 @@ function parse(args) {
   return opts;
 }
 
+// A task's complete line: its status is the script's, as BUILD_STATUS={STATUS}, and no other
+// status word (`red`, `passing`, `green`) is written beside it by hand.
+const COMPLETE = /^(T\d+|T-TEST-\d+): complete\b/;
+const STATUS_WORD = /\b(pass(es|ed|ing)?|red|partial|green|fail(s|ed|ing)?|broken)\b/i;
+
 function run(argv) {
   const opts = parse(argv.slice(2));
   if (!opts.featureId) usage('--feature-id is required');
   if (!opts.subject || opts.subject.trim() === '') usage('--subject is required');
   if (opts.taskId !== undefined && opts.taskId === '') usage('--task-id must not be empty');
-  if (!opts.files || opts.files.length === 0) usage('--files needs at least one path');
-  if (opts.files.some((f) => f === '')) usage('--files must not hold an empty path');
+  if (opts.noChange) {
+    if (opts.files) usage('--no-change takes no --files: it commits a task that changes no file');
+    if (opts.red.length > 0) usage('--no-change cannot be a red phase: tests written first are files');
+    opts.files = [];
+  } else {
+    if (!opts.files || opts.files.length === 0) usage('--files needs at least one path, or --no-change for a task that changes no file');
+    if (opts.files.some((f) => f === '')) usage('--files must not hold an empty path');
+  }
   if (opts.lines.length > 0 && !opts.ledger) usage('--line needs --ledger');
   if (opts.ledger !== undefined && opts.ledger === '') usage('--ledger must not be empty');
   const commands = [...opts.verify, ...opts.red, ...opts.partial];
@@ -168,27 +216,40 @@ function run(argv) {
   const weak = opts.verify.find((v) => WEAK_VERIFY.test(v.trim()));
   if (weak) usage(`--verify "${weak}" is a syntax check, not a verify: pass the build and the task's tests`);
   if (opts.taskId !== undefined && !SINGLE_TASK.test(opts.taskId)) usage(`--task-id "${opts.taskId}" names more than one task: one commit per task`);
-  const red = opts.red.length > 0;
   for (const line of opts.lines) {
-    const id = /^(T\d+):/.exec(line);
+    const id = LINE_TASK.exec(line);
+    if (id && !opts.taskId) usage(`--line "${line}" is a task's: pass --task-id ${id[1]}, so the commit carries its Task-Id`);
     if (id && opts.taskId && id[1] !== opts.taskId) usage(`--line "${line}" is another task's: one commit per task`);
-    if (red && /BUILD_STATUS=pass/.test(line)) usage('--expect-red commits a red phase: write BUILD_STATUS={STATUS}, never pass');
+    if (/BUILD_STATUS=(?!\{STATUS\})/.test(line)) usage(`--line "${line}" writes its own status: write BUILD_STATUS={STATUS}, which the script fills in`);
+    if (COMPLETE.test(line)) {
+      if (!line.includes('BUILD_STATUS={STATUS}')) usage(`--line "${line}" closes a task without BUILD_STATUS={STATUS}: the status is the script's`);
+      if (STATUS_WORD.test(line.replace('BUILD_STATUS={STATUS}', ''))) usage(`--line "${line}" writes a status by hand: BUILD_STATUS={STATUS} is the only status a complete line carries`);
+    }
   }
   for (const line of opts.lines) {
     if (line === '' || line.includes('\n')) usage('a --line must be one non-empty line');
   }
   if (opts.tasks !== undefined) {
-    if (!opts.taskId || !/^T\d+$/.test(opts.taskId)) usage('--tasks needs a T0N --task-id');
+    if (!opts.taskId || !TASK_ID.test(opts.taskId)) usage('--tasks needs a T0N or T-TEST-NN --task-id');
     let text;
     try {
       text = fs.readFileSync(path.resolve(projectRoot(process.cwd()), opts.tasks), 'utf8');
     } catch {
       usage(`--tasks ${opts.tasks} cannot be read`);
     }
-    const own = taskVerify(text, opts.taskId);
-    if (own === undefined) usage(`${opts.taskId} is not a task of ${opts.tasks}`);
-    if (own && !commands.some((c) => c.trim() === own)) {
-      usage(`${opts.taskId}'s own Verify is \`${own}\`: pass it as --verify, --partial or --expect-red, not another filter`);
+    if (opts.taskId.startsWith('T-TEST-')) {
+      // A TDD contract test: its line names the test file, which the red phase must run.
+      const file = taskTestFile(text, opts.taskId);
+      if (file === undefined) usage(`${opts.taskId} is not a task of ${opts.tasks}`);
+      if (file && !opts.red.some((c) => c.includes(file))) {
+        usage(`${opts.taskId}'s test is \`${file}\`: pass a command that runs it as --expect-red`);
+      }
+    } else {
+      const own = taskVerify(text, opts.taskId);
+      if (own === undefined) usage(`${opts.taskId} is not a task of ${opts.tasks}`);
+      if (own && !commands.some((c) => c.trim() === own)) {
+        usage(`${opts.taskId}'s own Verify is \`${own}\`: pass it as --verify, --partial or --expect-red, not another filter`);
+      }
     }
   }
 
@@ -220,25 +281,28 @@ function run(argv) {
       process.stdout.write(`PARTIAL_FAILED=${cmd}\n`);
     }
   }
-  const status = red ? 'red' : partialFailed ? 'partial' : 'pass';
-  if (status !== 'pass' && opts.lines.some((l) => /BUILD_STATUS=pass/.test(l))) {
-    usage(`this commit is ${status}: write BUILD_STATUS={STATUS}, never pass. Nothing was staged`);
-  }
+  const status = opts.red.length > 0 ? 'red' : partialFailed ? 'partial' : 'pass';
 
   const base = git(['rev-parse', 'HEAD']);
   if (base.status !== 0) fail(`git rev-parse HEAD failed: ${base.stderr}`);
 
   const present = opts.files.filter((f) => fs.existsSync(f));
   const skipped = opts.files.length - present.length;
-  if (present.length === 0) fail('none of the --files exists in the tree; nothing to commit');
+  if (!opts.noChange && present.length === 0) fail('none of the --files exists in the tree; nothing to commit');
 
-  const add = git(['add', '--', ...present]);
-  if (add.status !== 0) fail(`git add failed: ${add.stderr}`);
+  if (present.length > 0) {
+    const add = git(['add', '--', ...present]);
+    if (add.status !== 0) fail(`git add failed: ${add.stderr}`);
+  }
 
   const staged = git(['diff', '--cached', '--quiet']);
-  if (staged.status === 0) fail('nothing staged: the files carry no change');
+  if (opts.noChange && staged.status !== 0) fail('--no-change, but the index holds staged changes: commit them with --files');
+  if (!opts.noChange && staged.status === 0) {
+    fail('nothing staged: the files carry no change. A task that changes no file passes --no-change and no --files; never edit a file only to commit it');
+  }
 
   const message = ['commit', '-q', '-m', opts.subject];
+  if (opts.noChange) message.push('--allow-empty');
   if (opts.taskId) message.push('-m', `Task-Id: ${opts.taskId}`);
   message.push('-m', `Feature-Id: ${opts.featureId}`);
   const commit = git(message);
@@ -271,4 +335,4 @@ if (require.main === module) {
   run(process.argv);
 }
 
-module.exports = { parse, projectRoot, taskVerify };
+module.exports = { parse, projectRoot, taskVerify, taskTestFile };

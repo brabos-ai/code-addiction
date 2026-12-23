@@ -112,6 +112,7 @@ STEP add-build.complete: Completion                  → Inform user based on mo
 - **COMMIT CONTRACT:** **One semantic commit per batch.** In TASKS MODE a batch is one `tasks.md` task (`T01`, `T02`, …); in DEVELOPMENT and CORRECTION MODE a batch is one area dispatch, because there are no task ids to commit against. Message follows `{{skill:add--commit/SKILL.md}}`, with the task id and the feature id as **trailers** (`Task-Id: T02`, `Feature-Id: ${FEATURE_ID}`) so the ledger, the commit and `tasks.md` can be joined later. ⛔ **In DEVELOPMENT and CORRECTION MODE the commit lands ONLY after the area validator returned AND the build passed** — a commit that lands before validation there is a commit of unvalidated code. **In TASKS MODE the commit gate is the build** plus the task's own `Verify` command; the area validator then runs once, after the area's last task, over the committed range, and what it finds goes to a fix round. STEP add-build.commit is the single place any commit happens
 - **LEDGER:** `${FEATURE_DIR}/build-ledger.md` (or `${SF_DIR}/build-ledger.md` on an epic) is read on entry and appended after **every** task, fix round, deferred minor, parked finding and ruling — always through `node .codeadd/scripts/build-ledger.cjs`, never by hand, one `--lines` call per step. A task carrying a `complete` line is NEVER re-dispatched
 - **FILE WRITES:** you write every file, tests included, with the Write and Edit tools, never `cat >`, `>>`, a heredoc or `sed -i`: a headless run denies them
+- **THE LEDGER IS APPEND-ONLY:** lines go in only through `build-ledger.cjs` and `batch-commit.cjs`. Never Write or Edit it; a wrong line is answered by a new line, never removed
 - **BRANCH SETUP FIRST:** build-setup.cjs MUST have exited 0 before any implementation step
 
 ---
@@ -826,7 +827,9 @@ Run the four gates below **in this order**, and only reach step 4 if 1, 2 and 3 
    first and stages nothing when one fails; a syntax check (`node --check`) is refused. A TDD test task's tests,
    written before their code, go as `--expect-red` instead: they must fail, and the line records `red`. In TASKS
    MODE pass `--tasks "${TASKS_FILE}"`: the task's own `Verify` must be one of the commands, never a filter of older
-   tests; when it still needs a later task, pass it as `--partial`, alone if need be.
+   tests; when it still needs a later task, pass it as `--partial`, alone if need be. When that `Verify` runs only
+   the task's own layer, also pass the project's test command (AGENTS.md `validation_gates`) as `--partial`: a
+   red suite then records `partial`, never `pass`.
    ⛔ ON `VERIFY_FAILED=`: DO NOT commit another way, and never chain a test run before it or pipe it through `tail`. Dispatch `@fix-agent` per the **Correction Dispatch** contract and return to this
    gate afterwards. `BUILD_STATUS: pass` is a fact the script observed, never one you assumed.
 4. **NOW commit — and record the bracket.**
@@ -844,7 +847,8 @@ node .codeadd/scripts/batch-commit.cjs --feature-id "${FEATURE_ID}" --task-id "$
 ```
 
 With one batch, `BASE` equals the STEP add-build.handoff-by-path pre-dispatch `BASE`; with several
-it does not. Deferred minors are more `--line`s. `--task-id` is one task: the script refuses a range. Exit 1 after the commit is a refused ledger line: append it
+it does not. A task that changes no file (validation only) passes `--no-change` and no `--files`: an empty
+commit with the trailers. Never edit a file to have a diff. Deferred minors are more `--line`s. `--task-id` is one task: the script refuses a range. Exit 1 after the commit is a refused ledger line: append it
 with `build-ledger.cjs` and the printed hashes.
 
 In TASKS MODE the tail reads `validation at area end` in place of `review clean`: the validator has not run
@@ -1140,7 +1144,7 @@ Walk the run and confirm one line exists for each of:
 | Event | Ledger line shape |
 |---|---|
 | pre-flight scan | `Preflight: <row>` — one per pair and per task, plus a `Ruling:` per conflict |
-| task completed | `T0N: complete (commits BASE..HEAD, BUILD_STATUS=pass, review clean)`, `red` for a TDD test task — in TASKS MODE the tail reads `validation at area end` |
+| task completed | `T0N: complete (commits BASE..HEAD, BUILD_STATUS=pass, review clean)`, `T-TEST-NN` and `red` for a TDD test task, the status always written as `{STATUS}` — in TASKS MODE the tail reads `validation at area end` |
 | TASKS MODE: area validated | `<area>: validated (commits AREA_BASE..HEAD, N violations, SPEC_STATUS=<value>)` — once per area, after its last task |
 | fix round | `T0N: fix round N/3 (X addressed, Y open; commits FIX_BASE..HEAD)` |
 | fix round, build-only (`E2E` in place of `T0N` for an e2e wave) | `T0N: fix round N/3 (build-only — build green, tests green; commits FIX_BASE..HEAD)` |
@@ -1250,9 +1254,12 @@ separate.
 | Otherwise, the user says yes | `git push -u origin <branch>`, then write the PR body with the file-write tool to `.codeadd/.temp/<random-slug>.md`, run `gh pr create --body-file <file>` and delete the file, as in the publish recipe of `/add-pull-request`. Report the URL | `Publish: pr-opened <url>` |
 | Otherwise, the user says no | Nothing is pushed | `Publish: declined — local merge` |
 
-Append it through the script, like every other ledger event:
+The question is recorded before it is asked, in its own call, and the answer only after the user
+replies. The script refuses an answer with no question before it:
 
 ```bash
+node .codeadd/scripts/build-ledger.cjs "${LEDGER_FILE}" "Publish asked: push <branch> and open a PR"
+# ask, and WAIT; then, in a later turn:
 node .codeadd/scripts/build-ledger.cjs "${LEDGER_FILE}" "Publish: declined — local merge"
 ```
 
