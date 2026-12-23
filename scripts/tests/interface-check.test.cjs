@@ -111,7 +111,7 @@ test('a TDD plan needs its tests before the code: ## TDD first, and no test task
   const testLast = doc(task('T01', '-', '`a()`'), task('T02', '-', '-').replace('Service: backend', 'Service: test'));
   const last = runWithPlan(testLast, plan);
   assert.equal(last.status, 1);
-  assert.match(last.stdout, /TDD ORDER — T02 is a test task after T01/);
+  assert.match(last.stdout, /TDD ORDER — T02 is a Service: test task in ## Execution/);
 });
 
 test('a TDD plan names its spec cases on T-TEST lines, and every case of the spec has one', () => {
@@ -124,4 +124,12 @@ test('a TDD plan names its spec cases on T-TEST lines, and every case of the spe
   assert.match(bare.stdout, /T-TEST-01 names no spec case/);
   const both = runWithPlan(one.replace('(C01)', '(C01, C02)'), plan);
   assert.equal(both.status, 0, both.stdout);
+});
+
+test('a TDD plan refuses an Execution task that writes a T-TEST file', () => {
+  const plan = '# Plan\n\n## Test Specification\n\n| C01 | a |\n';
+  const dup = `# Tasks\n\n## TDD\n\n- [ ] T-TEST-01 Contract test (C01) — \`test/a.test.js\`\n\n## Execution\n\n${task('T01', '-', '`a()`').replace('`src/a.js`', '`test/a.test.js`')}\n`;
+  const res = runWithPlan(dup, plan);
+  assert.equal(res.status, 1);
+  assert.match(res.stdout, /T01 writes test\/a.test.js, a T-TEST file/);
 });

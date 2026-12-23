@@ -435,15 +435,12 @@ test('batch-commit#020 an area tests line needs a test file and never --no-chang
   }
 });
 
-test('batch-commit#021 a tests line counts its cases itself: {ADDED}, never a number by hand, and none is a hard stop', () => {
+test('batch-commit#021 a tests line counts its cases itself, a hand-written number is replaced, and none is a hard stop', () => {
   const r = h.makeRepo();
   try {
     write(r.repo, 'test/a.test.js', "it('x', () => {});\nit.each([1])('y', () => {});\n");
     write(r.repo, 'test/empty.test.js', '// nothing yet\n');
     const base = [...OK, '--feature-id', 'F', '--task-id', 'backend', '--subject', 'test: backend', '--ledger', LEDGER];
-    const byHand = run(r.repo, [...base, '--line', 'backend: tests (5 added, commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})', '--files', 'test/a.test.js']);
-    assert.equal(byHand.status, 2, byHand.output);
-    assert.ok(byHand.stderr.includes('{ADDED}'), byHand.stderr);
     const line = ['--line', 'backend: tests ({ADDED} added, commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})'];
     const none = run(r.repo, [...base, ...line, '--files', 'test/empty.test.js']);
     assert.equal(none.status, 1, none.output);
@@ -452,6 +449,10 @@ test('batch-commit#021 a tests line counts its cases itself: {ADDED}, never a nu
     const ok = run(r.repo, [...base, ...line, '--files', 'test/a.test.js']);
     assert.equal(ok.status, 0, ok.output);
     assert.ok(h.read(path.join(r.repo, LEDGER)).includes('backend: tests (2 added,'), 'two cases counted');
+    write(r.repo, 'test/b.test.js', "it('z', () => {});\n");
+    const byHand = run(r.repo, [...base, '--line', 'backend: tests (5 added, commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})', '--files', 'test/b.test.js']);
+    assert.equal(byHand.status, 0, byHand.output);
+    assert.ok(h.read(path.join(r.repo, LEDGER)).includes('backend: tests (1 added,'), 'a number written by hand is replaced by the count');
   } finally {
     r.cleanup();
   }
@@ -478,6 +479,12 @@ test('batch-commit#023 a T-TEST commit names a test for every spec case on its l
     const short = run(r.repo, base);
     assert.equal(short.status, 2, short.output);
     assert.ok(short.stderr.includes('no test named C02'), short.stderr);
+    write(r.repo, 'tests/a.test.js', "test('C01 C02 everything', () => {});\nprocess.exit(1);\n");
+    const crowded = run(r.repo, base);
+    assert.equal(crowded.status, 2, 'one test naming two cases is refused');
+    assert.ok(crowded.stderr.includes('one test per case'), crowded.stderr);
+    write(r.repo, 'tests/a.test.js', "// C02 is the string case\ntest('C01 accepts tags', () => {});\nprocess.exit(1);\n");
+    assert.equal(run(r.repo, base).status, 2, 'an id in a comment is not a test');
     write(r.repo, 'tests/a.test.js', "test('C01 accepts tags', () => {});\ntest('C02 rejects a string', () => {});\nprocess.exit(1);\n");
     const ok = run(r.repo, base);
     assert.equal(ok.status, 0, ok.output);

@@ -57,6 +57,19 @@ function tddOrder(text, planText) {
     }
     const missing = specCases(planText).filter((id) => !covered.has(id));
     if (missing.length) problems.push(`spec cases with no T-TEST task: ${missing.join(', ')}`);
+    const testFiles = new Set();
+    for (let i = tdd + 1; i < lines.length && !/^## /.test(lines[i]); i += 1) {
+      if (/^- \[[ xX!]\] T-TEST-\d+\b/.test(lines[i])) for (const m of lines[i].matchAll(/`([^`]+)`/g)) testFiles.add(m[1].trim());
+    }
+    let task = null;
+    for (let i = exec + 1; exec !== -1 && i < lines.length && !/^## /.test(lines[i]); i += 1) {
+      const t = TASK_LINE.exec(lines[i]);
+      if (t) task = t[1];
+      const files = /^\s+- Files:\s*(.*)$/.exec(lines[i]);
+      if (!files || !task) continue;
+      const dup = [...files[1].matchAll(/`([^`]+)`/g)].map((m) => m[1].trim()).filter((f) => testFiles.has(f));
+      if (dup.length) problems.push(`${task} writes ${dup.join(', ')}, a T-TEST file: the contract tests live in ## TDD only`);
+    }
     if (exec !== -1 && tdd > exec) problems.push('## TDD comes after ## Execution: the tests would run after the code');
   }
   let code = null;
@@ -67,7 +80,7 @@ function tddOrder(text, planText) {
     const svc = /^\s+- Service:\s*(\S+)/.exec(lines[i]);
     if (!svc || !current) continue;
     if (svc[1].toLowerCase() !== 'test') code = code || current;
-    else if (code) problems.push(`${current} is a test task after ${code}, a code task: in TDD the tests come first`);
+    else problems.push(`${current} is a Service: test task in ## Execution: in a TDD plan the tests are T-TEST lines in ## TDD`);
   }
   return problems;
 }
