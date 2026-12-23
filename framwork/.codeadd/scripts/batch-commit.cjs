@@ -255,7 +255,7 @@ function run(argv) {
       const file = taskTestFile(text, opts.taskId);
       if (file === undefined) usage(`${opts.taskId} is not a task of ${opts.tasks}`);
       if (file && !opts.red.some((c) => c.includes(file))) {
-        usage(`${opts.taskId}'s test is \`${file}\`: pass a command that runs it as --expect-red`);
+        usage(`${opts.taskId}'s test is \`${file}\`: pass --expect-red "<test runner> ${file}", a command that names that path`);
       }
       // Its spec cases: every C-id on the task's line must name a test in its file.
       const ids = taskCases(text, opts.taskId);

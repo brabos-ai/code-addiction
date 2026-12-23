@@ -14,7 +14,7 @@
 OVERRIDE execution with TDD ordering:
 - EXECUTION ORDER (TDD): test tasks FIRST → database → backend → frontend
 - TDD CYCLE:
-   a. Implement TEST tasks first (create test files with failing tests); commit each `T-TEST-NN` alone, `--task-id T-TEST-NN --tasks`, with a command that runs its test file as `--expect-red` and the line `T-TEST-NN: complete (commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})` as written: never `red` by hand
+   a. Implement TEST tasks first (create test files with failing tests); commit each `T-TEST-NN` alone, `--task-id T-TEST-NN --tasks`, with `--expect-red "<test runner> <its test file>"`, the path written out as on its `## TDD` line (a command that does not name the file is refused) and the line `T-TEST-NN: complete (commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})` as written: never `red` by hand
    b. Implement DATABASE tasks
    c. Implement BACKEND tasks → run tests as gate (not just build)
    d. Implement FRONTEND tasks → run tests as gate
