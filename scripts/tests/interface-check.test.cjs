@@ -92,7 +92,12 @@ test('a TDD plan needs its tests before the code: ## TDD first, and no test task
   const ok = runWithPlan(good, plan);
   assert.equal(ok.status, 0, ok.stdout + ok.stderr);
   assert.match(ok.stdout, /^TDD_ORDER=pass$/m);
-  assert.match(runWithPlan(good, null).stdout, /^TDD_ORDER=skip$/m, 'no test spec, no TDD check');
+  assert.match(runWithPlan(good, null).stdout, /^TDD_ORDER=pass$/m, 'a ## TDD with T-TEST tasks makes the plan TDD');
+  const plain = `# Tasks\n\n## Execution\n\n${task('T01', '-', '`a()`')}\n`;
+  assert.match(runWithPlan(plain, null).stdout, /^TDD_ORDER=skip$/m, 'no test spec and no TDD tasks, no TDD check');
+  const contract = runWithPlan(plain, '# Plan\n\n## Validation\n\n### Contract Tests (from RFs/RNs)\n');
+  assert.equal(contract.status, 1, 'Contract Tests in plan.md make the plan TDD');
+  assert.match(contract.stdout, /TDD ORDER — no ## TDD section/);
 
   const after = `# Tasks\n\n## Execution\n\n${task('T01', '-', '`a()`')}\n\n## TDD\n\n- [ ] T-TEST-01 Contract test\n`;
   const late = runWithPlan(after, plan);

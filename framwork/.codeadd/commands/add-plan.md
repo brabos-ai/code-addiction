@@ -867,6 +867,8 @@ IF THE READBACK DIVERGES:
 
    ⛔ The readback is NOT a gate and does NOT feed `plan_reviewed`. It returns no verdict and cannot block.
 
+   ⛔ An edit to `tasks.md` after this step re-runs `interface-check.cjs` on it before STEP add-plan.complete.
+
 ---
 
 ## STEP add-plan.complete: Completion

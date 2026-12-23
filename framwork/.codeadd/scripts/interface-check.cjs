@@ -21,8 +21,9 @@
 // machine cannot match is one a dispatched subagent cannot build against.
 // A value of `-` is nothing to check. Dependencies: node:fs and node:path only.
 //
-// TDD ORDER: when the plan.md beside tasks.md carries a `## Test Spec…` heading, the plan is
-// TDD and the tests must come before the code: a `## TDD` section with at least one
+// TDD ORDER: the plan is TDD when the plan.md beside tasks.md carries a test spec (a heading that
+// starts `Test Spec` or `Contract Tests`, at any level from ## to ####) or tasks.md has a `## TDD`
+// section with a `T-TEST-NN` line. Then the tests must come before the code: a `## TDD` section with at least one
 // `T-TEST-NN` line, placed before `## Execution`, and no `Service: test` task after a task of
 // another service. It prints TDD_ORDER=pass|fail|skip and a TDD ORDER line per problem; a fail
 // exits 1 like an interface miss, because a test written after its code has no red phase.
@@ -56,10 +57,11 @@ function tddOrder(text) {
   return problems;
 }
 
-/** True when the plan.md beside the tasks file carries a test specification. */
-function isTdd(file) {
+/** True when the plan carries a test specification, or tasks.md already has TDD tasks. */
+function isTdd(file, text) {
+  if (/^## TDD\s*$/m.test(text) && /^- \[[ xX!]\] T-TEST-\d+\b/m.test(text)) return true;
   try {
-    return /^#{2,3} Test Spec/m.test(fs.readFileSync(path.join(path.dirname(file), 'plan.md'), 'utf8'));
+    return /^#{2,4} (Test Spec|Contract Tests)/m.test(fs.readFileSync(path.join(path.dirname(file), 'plan.md'), 'utf8'));
   } catch {
     return false;
   }
@@ -156,7 +158,7 @@ function main(argv) {
     return 2;
   }
   const { pairs, misses } = check(tasks);
-  const order = isTdd(file) ? tddOrder(text) : null;
+  const order = isTdd(file, text) ? tddOrder(text) : null;
   const lines = [`INTERFACE=${misses.length ? 'fail' : 'pass'}`, `PAIRS=${pairs}`];
   lines.push(`TDD_ORDER=${order === null ? 'skip' : order.length ? 'fail' : 'pass'}`);
   for (const problem of order || []) lines.push(`TDD ORDER — ${problem}`);
