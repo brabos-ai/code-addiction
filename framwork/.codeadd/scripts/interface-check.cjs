@@ -6,7 +6,7 @@
 // `Produces` of the earlier task it names, character for character.
 // ============================================
 // Usage:  node .codeadd/scripts/interface-check.cjs <TASKS_FILE>
-// Output: INTERFACE=pass|fail, PAIRS=<n consumed signatures checked>, and for
+// Output: INTERFACE=pass|fail, PAIRS=<n consumed signatures checked>, TDD_ORDER=pass|fail|skip, and for
 //         every miss a block that prints both strings verbatim:
 //           INTERFACE MISMATCH — T04 Consumes has no matching Produces on T02
 //             Consumes (T04): <the consumed string>
@@ -19,9 +19,51 @@
 // Prose, a missing id, a later or unknown producer and a one-character
 // difference all fail. This is a string comparison on purpose: a contract a
 // machine cannot match is one a dispatched subagent cannot build against.
-// A value of `-` is nothing to check. Dependencies: node:fs only.
+// A value of `-` is nothing to check. Dependencies: node:fs and node:path only.
+//
+// TDD ORDER: when the plan.md beside tasks.md carries a `## Test Spec…` heading, the plan is
+// TDD and the tests must come before the code: a `## TDD` section with at least one
+// `T-TEST-NN` line, placed before `## Execution`, and no `Service: test` task after a task of
+// another service. It prints TDD_ORDER=pass|fail|skip and a TDD ORDER line per problem; a fail
+// exits 1 like an interface miss, because a test written after its code has no red phase.
 
 const fs = require('node:fs');
+const path = require('node:path');
+
+/** The TDD order problems of a tasks.md text: [] when the tests come first. */
+function tddOrder(text) {
+  const lines = String(text).split(/\r?\n/);
+  const tdd = lines.findIndex((l) => /^## TDD\s*$/.test(l));
+  const exec = lines.findIndex((l) => /^## Execution\s*$/.test(l));
+  const problems = [];
+  if (tdd === -1) problems.push('no ## TDD section: the contract tests have no task of their own');
+  else {
+    let n = 0;
+    for (let i = tdd + 1; i < lines.length && !/^## /.test(lines[i]); i += 1) if (/^- \[[ xX!]\] T-TEST-\d+\b/.test(lines[i])) n += 1;
+    if (n === 0) problems.push('## TDD holds no T-TEST-NN task');
+    if (exec !== -1 && tdd > exec) problems.push('## TDD comes after ## Execution: the tests would run after the code');
+  }
+  let code = null;
+  let current = null;
+  for (let i = exec + 1; exec !== -1 && i < lines.length && !/^## /.test(lines[i]); i += 1) {
+    const t = TASK_LINE.exec(lines[i]);
+    if (t) current = t[1];
+    const svc = /^\s+- Service:\s*(\S+)/.exec(lines[i]);
+    if (!svc || !current) continue;
+    if (svc[1].toLowerCase() !== 'test') code = code || current;
+    else if (code) problems.push(`${current} is a test task after ${code}, a code task: in TDD the tests come first`);
+  }
+  return problems;
+}
+
+/** True when the plan.md beside the tasks file carries a test specification. */
+function isTdd(file) {
+  try {
+    return /^#{2,3} Test Spec/m.test(fs.readFileSync(path.join(path.dirname(file), 'plan.md'), 'utf8'));
+  } catch {
+    return false;
+  }
+}
 
 const TASK_LINE = /^- \[[ xX!]\] (T(\d+))\b/;
 const SUB = (key) => new RegExp(`^\\s+- ${key}:\\s*(.*)$`);
@@ -114,15 +156,18 @@ function main(argv) {
     return 2;
   }
   const { pairs, misses } = check(tasks);
+  const order = isTdd(file) ? tddOrder(text) : null;
   const lines = [`INTERFACE=${misses.length ? 'fail' : 'pass'}`, `PAIRS=${pairs}`];
+  lines.push(`TDD_ORDER=${order === null ? 'skip' : order.length ? 'fail' : 'pass'}`);
+  for (const problem of order || []) lines.push(`TDD ORDER — ${problem}`);
   for (const m of misses) {
     lines.push(`INTERFACE MISMATCH — ${m.task} Consumes ${m.why}`);
     lines.push(`  Consumes (${m.task}): ${m.consumed}`);
     lines.push(`  Nearest Produces (${m.producer || 'none'}): ${m.nearest}`);
   }
   process.stdout.write(`${lines.join('\n')}\n`);
-  return misses.length ? 1 : 0;
+  return misses.length || (order && order.length) ? 1 : 0;
 }
 
 if (require.main === module) process.exit(main(process.argv));
-module.exports = { parseExecution, consumedEntries, check, main };
+module.exports = { parseExecution, consumedEntries, check, main, tddOrder };

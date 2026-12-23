@@ -799,7 +799,7 @@ INTERFACE MISMATCH — T04 Consumes has no matching Produces on T02
   Nearest Produces (T02): <the exact produced string, or "none">
 ```
 
-Then fix `tasks.md` so the two agree character for character and re-run this check. A `Consumes` written as prose rather than a signature fails here by design: a string no machine can match is a contract no dispatched subagent can implement against. **Do NOT weaken the comparison to make a prose `Consumes` pass.**
+Then fix `tasks.md` so the two agree character for character and re-run this check. When `plan.md` carries the test spec it also prints `TDD_ORDER=`: on `fail`, move the test tasks into `## TDD`, ahead of `## Execution` and of every code task, and re-run. A `Consumes` written as prose rather than a signature fails here by design: a string no machine can match is a contract no dispatched subagent can implement against. **Do NOT weaken the comparison to make a prose `Consumes` pass.**
 
 ---
 

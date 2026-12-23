@@ -75,3 +75,36 @@ test('a missing file or a tasks.md with no Execution section is usage, exit 2', 
   assert.equal(run('# Tasks\n\n## TDD\n').status, 2);
   assert.equal(spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' }).status, 2);
 });
+
+function runWithPlan(tasksText, planText) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ifc-'));
+  const file = path.join(dir, 'tasks.md');
+  fs.writeFileSync(file, tasksText);
+  if (planText !== null) fs.writeFileSync(path.join(dir, 'plan.md'), planText);
+  const r = spawnSync(process.execPath, [SCRIPT, file], { encoding: 'utf8' });
+  fs.rmSync(dir, { recursive: true, force: true });
+  return r;
+}
+
+test('a TDD plan needs its tests before the code: ## TDD first, and no test task after a code task', () => {
+  const plan = '# Plan\n\n## Test Specification\n\n| ID | Test Case |\n';
+  const good = doc(task('T01', '-', '`a()`'));
+  const ok = runWithPlan(good, plan);
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.match(ok.stdout, /^TDD_ORDER=pass$/m);
+  assert.match(runWithPlan(good, null).stdout, /^TDD_ORDER=skip$/m, 'no test spec, no TDD check');
+
+  const after = `# Tasks\n\n## Execution\n\n${task('T01', '-', '`a()`')}\n\n## TDD\n\n- [ ] T-TEST-01 Contract test\n`;
+  const late = runWithPlan(after, plan);
+  assert.equal(late.status, 1);
+  assert.match(late.stdout, /TDD ORDER — ## TDD comes after ## Execution/);
+
+  const none = runWithPlan(`# Tasks\n\n## Execution\n\n${task('T01', '-', '`a()`')}\n`, plan);
+  assert.equal(none.status, 1);
+  assert.match(none.stdout, /TDD ORDER — no ## TDD section/);
+
+  const testLast = doc(task('T01', '-', '`a()`'), task('T02', '-', '-').replace('Service: backend', 'Service: test'));
+  const last = runWithPlan(testLast, plan);
+  assert.equal(last.status, 1);
+  assert.match(last.stdout, /TDD ORDER — T02 is a test task after T01/);
+});
