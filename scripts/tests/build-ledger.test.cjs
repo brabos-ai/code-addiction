@@ -507,3 +507,35 @@ test('build-ledger#025 a Publish answer needs an earlier Publish asked line, nev
     r.cleanup();
   }
 });
+
+test('build-ledger#026 an area tests line needs commits carrying the area Task-Id, and comes before validated in a TDD build', () => {
+  const r = h.makeRepo();
+  try {
+    const at = (args) => h.runScript('build-ledger', [LEDGER, ...args], { cwd: r.repo });
+    const base = r.git('rev-parse', 'HEAD').stdout.trim();
+    fs.writeFileSync(path.join(r.repo, 'a.js'), 'a\n');
+    r.git('add', 'a.js');
+    r.git('commit', '-q', '-m', 'test: red', '-m', 'Task-Id: T-TEST-01', '-m', 'Feature-Id: F');
+    const red = r.git('rev-parse', 'HEAD').stdout.trim();
+    fs.writeFileSync(path.join(r.repo, 'b.js'), 'b\n');
+    r.git('add', 'b.js');
+    r.git('commit', '-q', '-m', 'test: area', '-m', 'Task-Id: backend', '-m', 'Feature-Id: F');
+    const head = r.git('rev-parse', 'HEAD').stdout.trim();
+    fs.mkdirSync(path.dirname(abs(r.repo, LEDGER)), { recursive: true });
+    fs.writeFileSync(path.join(path.dirname(abs(r.repo, LEDGER)), 'tasks.md'), '## TDD\n\n- [ ] T-TEST-01 Contract test — `t.js`\n\n## Execution\n');
+
+    const byHand = at([`backend: tests (17 added, commits ${base}..${red}, BUILD_STATUS=pass)`]);
+    assert.equal(byHand.status, 2, 'another task\'s commits cannot prove the area tests');
+    assert.ok(byHand.stderr.includes('Task-Id: backend'), byHand.stderr);
+    assert.equal(at(['backend: tests (17 added)']).status, 2, 'a tests line needs its range');
+
+    const early = at([`backend: validated (commits ${base}..${head}, 0 violations, SPEC_STATUS=complete)`]);
+    assert.equal(early.status, 2, 'validated before tests is refused in a TDD build');
+    assert.ok(early.stderr.includes('@test-agent'), early.stderr);
+
+    assert.equal(at([`backend: tests (3 added, commits ${red}..${head}, BUILD_STATUS=pass)`]).status, 0);
+    assert.equal(at([`backend: validated (commits ${base}..${head}, 0 violations, SPEC_STATUS=complete)`]).status, 0);
+  } finally {
+    r.cleanup();
+  }
+});
