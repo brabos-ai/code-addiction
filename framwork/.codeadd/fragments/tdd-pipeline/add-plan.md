@@ -46,6 +46,7 @@ Rules:
 - Each RF generates at least 1 test case
 - Each RN generates positive AND negative test cases
 - Case IDs are C01, C02… (never T01, which names a plan task); one test per case, its name starting with the case ID
+- A behaviour that must stay unchanged is a case only with a real test that asserts it (a comment or an empty test is refused at commit); otherwise leave it out of the cases
 - Use nomenclature: [area]-[RF/RN]-[scenario]
 - Map test cases to test files
 
