@@ -1080,7 +1080,7 @@ DO NOT report completion without executing this step.
 4. IF any RF/RN missing: list items → dispatch `@fix-agent` (routed rows = the missing RF/RN, with the tracked `ATTEMPT`) → re-run gate
 5. **Close check [REFUSAL]:** run `node .codeadd/scripts/close-check.cjs "${LEDGER_FILE}"`. It compares `tasks.md` with the
    ledger: every task's `complete` line and tick, every area's `validated` line (with `tdd-pipeline`, its `tests` line), every
-   fix round's re-review. ⛔ On `CLOSE=missing` do what each `MISSING=` line says, then re-run this gate.
+   fix round's re-review (a `build-only` round needs none; any other fix round without one is unverified). ⛔ On `CLOSE=missing` do what each `MISSING=` line says, then re-run this gate.
 6. IF ALL RF/RN covered and `CLOSE=ok`: proceed to STEP add-build.integrate
 
 ---
