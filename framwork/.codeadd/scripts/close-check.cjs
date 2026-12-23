@@ -14,7 +14,8 @@
  *     and a task with that line is ticked in tasks.md;
  *   - every area (a task's `Service:`) has its `<area>: validated (` line;
  *   - with T-TEST tasks, every area has its `<area>: tests (` line;
- *   - every `fix round N/3` line is either `build-only` or names its re-review (`addressed`).
+ *   - every `fix round N/3` line is either `build-only` or names its re-review (`addressed`);
+ *   - the `Final review:` line exists, so a round it opens is checked too (run this after it).
  * No tasks.md (DIRECT mode): only the fix rounds are checked.
  */
 const fs = require('node:fs');
@@ -38,6 +39,7 @@ function missing(ledgerFile) {
   const ledger = fs.readFileSync(ledgerFile, 'utf8').split(/\r?\n/);
   const has = (re) => ledger.some((l) => re.test(l));
   const out = [];
+  if (!has(/^Final review: /)) out.push('no Final review: line: run ## Final Review first, then re-run this check');
   for (const l of ledger) {
     const m = /^(\S+): fix round (\d+)\/3 \((.*)$/.exec(l);
     if (m && !/^build-only\b/.test(m[3]) && !/\baddressed\b/.test(m[3])) {

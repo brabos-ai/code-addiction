@@ -38,6 +38,7 @@ test('close-check#001 a finished TDD build closes ok', () => {
     'database: validated (commits a..f, 0 violations, SPEC_STATUS=complete)',
     'T01: fix round 1/3 (build-only — build green, tests green; commits f..g)',
     'database: fix round 1/3 (1 addressed, 0 open; commits g..h)',
+    'Final review: passed (after review-000)',
   ].join('\n'));
   const res = run(ledger);
   assert.equal(res.status, 0, res.stdout + res.stderr);
@@ -61,11 +62,12 @@ test('close-check#002 lists every gap at once, with what to do', () => {
   assert.match(res.stdout, /MISSING=database has no tests line/);
   assert.match(res.stdout, /MISSING=database has no validated line/);
   assert.match(res.stdout, /MISSING=T01 fix round 1 has no re-review/);
-  assert.match(res.stdout, /^MISSING_N=6$/m);
+  assert.match(res.stdout, /MISSING=no Final review: line/);
+  assert.match(res.stdout, /^MISSING_N=7$/m);
 });
 
 test('close-check#003 without tasks.md only the fix rounds are checked; no ledger is misuse', () => {
-  const ok = feature(null, 'T01: fix round 1/3 (2 addressed, 0 open; commits a..b)\n');
+  const ok = feature(null, 'T01: fix round 1/3 (2 addressed, 0 open; commits a..b)\nFinal review: passed (after review-000)\n');
   assert.equal(run(ok).status, 0);
   assert.equal(run(path.join(path.dirname(ok), 'nope.md')).status, 2);
 });

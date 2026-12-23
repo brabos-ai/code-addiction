@@ -683,7 +683,7 @@ Dispatch this one with `MODE: task` and `FILES_CREATED`/`FILES_MODIFIED`; never 
 cannot exist yet.
 
 **TASKS MODE: the area's committed range, once per area.** Every task of the area is already committed, so
-the diff exists. After the area's last task (and, with `tdd-pipeline`, its `@test-agent` batch), package it and dispatch ONE validator:
+the diff exists. With `tdd-pipeline`, FIRST dispatch `@test-agent` and commit its batch: packaging before it is refused. Then package and dispatch ONE validator:
 
 ```bash
 node .codeadd/scripts/review-package.cjs "${AREA_BASE}" HEAD "${FEATURE_DIR}/_build"
@@ -1079,7 +1079,7 @@ DO NOT report completion without executing this step.
 3. Quick-read implementation files to confirm requirement exists in code
 4. IF any RF/RN missing: list items → dispatch `@fix-agent` (routed rows = the missing RF/RN, with the tracked `ATTEMPT`) → re-run gate
 5. **Close check [REFUSAL]:** run `node .codeadd/scripts/close-check.cjs "${LEDGER_FILE}"`. It compares `tasks.md` with the
-   ledger: every task's `complete` line and tick, every area's `validated` line (with `tdd-pipeline`, its `tests` line), every
+   ledger, after the Final Review: every task's `complete` line and tick, every area's `validated` line (with `tdd-pipeline`, its `tests` line), every
    fix round's re-review (a `build-only` round needs none; any other fix round without one is unverified). ⛔ On `CLOSE=missing` do what each `MISSING=` line says, then re-run this gate.
 6. IF ALL RF/RN covered and `CLOSE=ok`: proceed to STEP add-build.integrate
 
