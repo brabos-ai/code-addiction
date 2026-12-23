@@ -415,3 +415,44 @@ test('batch-commit#019 --no-change is never taken as a flag\'s value, and the re
     r.cleanup();
   }
 });
+
+test('batch-commit#020 an area tests line needs a test file and never --no-change', () => {
+  const r = h.makeRepo();
+  try {
+    write(r.repo, 'src/a.js', 'a\n');
+    write(r.repo, 'test/a.test.js', "test('a', () => {});\ntest('b', () => {});\n");
+    const line = ['--ledger', LEDGER, '--line', 'backend: tests ({ADDED} added, commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})'];
+    const base = [...OK, '--feature-id', 'F', '--task-id', 'backend', '--subject', 'test: backend', ...line];
+    const empty = run(r.repo, [...base, '--no-change']);
+    assert.equal(empty.status, 2, empty.output);
+    assert.ok(empty.stderr.includes('never --no-change'), empty.stderr);
+    const noTest = run(r.repo, [...base, '--files', 'src/a.js']);
+    assert.equal(noTest.status, 2, 'a tests line with no test file is refused');
+    const ok = run(r.repo, [...base, '--files', 'test/a.test.js']);
+    assert.equal(ok.status, 0, ok.output);
+  } finally {
+    r.cleanup();
+  }
+});
+
+test('batch-commit#021 a tests line counts its cases itself: {ADDED}, never a number by hand, and none is a hard stop', () => {
+  const r = h.makeRepo();
+  try {
+    write(r.repo, 'test/a.test.js', "it('x', () => {});\nit.each([1])('y', () => {});\n");
+    write(r.repo, 'test/empty.test.js', '// nothing yet\n');
+    const base = [...OK, '--feature-id', 'F', '--task-id', 'backend', '--subject', 'test: backend', '--ledger', LEDGER];
+    const byHand = run(r.repo, [...base, '--line', 'backend: tests (5 added, commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})', '--files', 'test/a.test.js']);
+    assert.equal(byHand.status, 2, byHand.output);
+    assert.ok(byHand.stderr.includes('{ADDED}'), byHand.stderr);
+    const line = ['--line', 'backend: tests ({ADDED} added, commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})'];
+    const none = run(r.repo, [...base, ...line, '--files', 'test/empty.test.js']);
+    assert.equal(none.status, 1, none.output);
+    assert.ok(none.stderr.includes('hard stop'), none.stderr);
+    r.git('reset', '-q');
+    const ok = run(r.repo, [...base, ...line, '--files', 'test/a.test.js']);
+    assert.equal(ok.status, 0, ok.output);
+    assert.ok(h.read(path.join(r.repo, LEDGER)).includes('backend: tests (2 added,'), 'two cases counted');
+  } finally {
+    r.cleanup();
+  }
+});

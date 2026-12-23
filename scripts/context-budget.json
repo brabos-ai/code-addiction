@@ -10,8 +10,8 @@
       "referenced": 158022
     },
     "add-build": {
-      "start": 163582,
-      "referenced": 242705
+      "start": 129881,
+      "referenced": 243521
     },
     "add-diagnose": {
       "start": 55355,
@@ -31,11 +31,11 @@
     },
     "add-new": {
       "start": 34143,
-      "referenced": 148243
+      "referenced": 148224
     },
     "add-plan": {
       "start": 96116,
-      "referenced": 192529
+      "referenced": 192510
     },
     "add-pull-request": {
       "start": 62180,

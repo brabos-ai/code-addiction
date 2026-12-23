@@ -63,7 +63,7 @@ Coordinator for feature implementation, bug fixes, and epic feature execution. D
 
 Load `{{skill:add--doc-schemas/SKILL.md}}` before STEP add-build.context (schemas, IDs, universal doc rules). Apply `{{skill:add--id-convention/SKILL.md}}` for ID/branch format.
 
-Load `{{skill:add--subagent-driven-development/SKILL.md}}` before STEP add-build.context as well. It **defines** the loop this command runs — the build ledger and its canonical format, the resume rule, the pre-flight scan, handoff by path, the scoped re-review, model escalation, the breaker and the `Ruling:` format, and the four hard stops. This command **implements** that definition; it never invents a second vocabulary for it. Where a step below and the skill disagree, the skill is the definition and the disagreement is a defect to report.
+`add--subagent-driven-development` is loaded only in SUBAGENTS mode, at STEP add-build.execution; in DIRECT mode this command carries every rule of the loop you run. It **defines** the loop this command runs — the build ledger and its canonical format, the resume rule, the pre-flight scan, handoff by path, the scoped re-review, model escalation, the breaker and the `Ruling:` format, and the four hard stops. This command **implements** that definition; it never invents a second vocabulary for it. Where a step below and the skill disagree, the skill is the definition and the disagreement is a defect to report.
 
 `/add-build` is a **mutator**: it updates existing `plan.md`/`about.md` during/after implementation. It MUST NOT allocate new IDs — always reuse the `[NNNN]F` from existing frontmatter. Every write MUST follow the cache rule: read existing doc → preserve valid content → complement with new info → bump `updated:` to today. `created:`, `id:`, and `type:` are immutable.
 
@@ -105,7 +105,7 @@ STEP add-build.complete: Completion                  → Inform user based on mo
 - **DEPENDENCY CHECK:** If feature flag passed → validate N-1 complete in iterations.jsonl before implementation
 - **DOCS FIRST:** Always load feature docs (about.md, discovery.md, plan.md) before dispatching subagents
 - **EXECUTION DECISION VISIBLE:** Output decision (DIRECT vs SUBAGENTS) before ANY implementation
-- **VALIDATOR MANDATORY:** After each area implementation → dispatch validator immediately. Do NOT report completion without validator
+- **VALIDATOR MANDATORY:** After each area implementation (and its `@test-agent` batch, with `tdd-pipeline`) → dispatch validator. Do NOT report completion without validator
 - **IMMUTABILITY:** Never allocate new [NNNN]F ID. Always reuse from existing frontmatter. Preserve created:, id:, type:
 - **IDEMPOTENCY:** Check file existence before writing. Never overwrite artefacts without reading first
 - **BUILD GATE:** Code MUST compile 100%. Fix errors before advancing
@@ -122,6 +122,7 @@ STEP add-build.complete: Completion                  → Inform user based on mo
 ```bash
 node .codeadd/scripts/status.cjs
 ```
+Then read the feature documents it lists, each with the Read tool by its path from the repository root: no `cd`, no chained `cat`.
 
 This script provides ALL context: BRANCH (feature ID, type, phase), FEATURE_DOCS (HAS_PLAN, HAS_DESIGN, HAS_IMPLEMENTATION), DESIGN_SYSTEM, FRONTEND (path, components), PROJECT_CONTEXT (ARCHITECTURE_REF), ALL_FEATURES (count, list), FEATURES (X/Y if Legacy Epic), HAS_EPIC, EPIC_CURRENT_SF, HAS_TASKS, TASKS_FILE, LAST_CHECKPOINT.
 
@@ -220,8 +221,7 @@ Extract from status.cjs output:
 
 ### STEP add-build.apply-resume-rule Apply the Resume Rule (BEFORE mode detection)
 
-The ledger read in STEP add-build.context is consumed here, before anything is detected. Apply the resume rule exactly
-as `{{skill:add--subagent-driven-development/SKILL.md}}` states it:
+The ledger read in STEP add-build.context is consumed here, before anything is detected. Apply the resume rule exactly:
 
 | Ledger state for a task | What you do |
 |---|---|
@@ -353,7 +353,7 @@ Fallback for anything not covered: plan.md > design.md + about.md > about.md + d
 | Areas | Strategy | Action |
 |-------|----------|--------|
 | **1 area** (only Backend, only Frontend, only Database) | DIRECT | You implement; the area validator (and `@test-agent` with `tdd-pipeline`) still runs before the commit |
-| **2+ areas** (Backend+Frontend, Database+Backend, etc) | SUBAGENTS | Dispatch each area as a subagent |
+| **2+ areas** (Backend+Frontend, Database+Backend, etc) | SUBAGENTS | Load `{{skill:add--subagent-driven-development/SKILL.md}}` now, then dispatch each area as a subagent |
 
 ---
 
@@ -412,7 +412,7 @@ Hand each agent **paths, not pasted content** — pasted briefs and inline repor
 
 **Before each dispatch, in this order:**
 
-1. **Record `BASE`** — `BASE=$(git rev-parse HEAD)`, taken *before* the dispatch. This is half of the
+1. **Record `BASE`** — run `git rev-parse HEAD` alone and keep the hash it prints, *before* the dispatch. This is half of the
    bracket every ledger line and every review package needs.
 2. **Write the brief**, passing the failures you have already seen as the optional 4th argument:
    ```bash
@@ -490,7 +490,8 @@ record the reconciliation as a ledger line.
 4. EXECUTION ORDER: test → database → backend → frontend.
 5. PER TASK: record BASE → write brief (STEP add-build.handoff-by-path) → dispatch ONE implementer → build gate + the task's `Verify`
    → COMMIT the task (STEP add-build.commit) → append the ledger line with its BASE..HEAD bracket.
-6. AFTER THE LAST TASK OF AN AREA: ONE validator over that area's committed range (STEP add-build.validate)
+6. AFTER THE LAST TASK OF AN AREA: with `tdd-pipeline`, FIRST `@test-agent`, its test files committed as one batch (`--task-id <area>`, line `<area>: tests ({ADDED} added, commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})`); the plan's `T-TEST-NN` tasks are not this batch;
+   THEN ONE validator over that area's committed range, packaged AFTER that commit (STEP add-build.validate)
    → append `<area>: validated (…)` → one fix round for the rows it routed, re-reviewed (STEP add-build.re-review).
 7. AFTER all areas have their `validated` line: proceed to STEP add-build.validation-gates (validation gates tick).
 ```
@@ -681,10 +682,10 @@ Dispatch this one with `MODE: task` and `FILES_CREATED`/`FILES_MODIFIED`; never 
 cannot exist yet.
 
 **TASKS MODE: the area's committed range, once per area.** Every task of the area is already committed, so
-the diff exists. After the area's last task, package it and dispatch ONE validator:
+the diff exists. After the area's last task (and, with `tdd-pipeline`, its `@test-agent` batch), package it and dispatch ONE validator:
 
 ```bash
-node .codeadd/scripts/review-package.cjs "${AREA_BASE}" "$(git rev-parse HEAD)" "${FEATURE_DIR}/_build"
+node .codeadd/scripts/review-package.cjs "${AREA_BASE}" HEAD "${FEATURE_DIR}/_build"
 ```
 
 Send `MODE: task`, the `PACKAGE=` path it printed, and `FILES_CREATED`/`FILES_MODIFIED` as the union of the
@@ -754,7 +755,7 @@ TICK_REPORT (the JSON shape), SPEC_STATUS.
 
 ### STEP add-build.merge-ticks Validation Dispatch Flow — and the `tasks.md` Write
 
-Dispatch the validator for each area immediately after its implementation agent returns — in TASKS MODE, immediately after the area's last task is committed. After ALL validators complete, run build verification. If the build fails, dispatch `@fix-agent` per the **Correction Dispatch** contract, passing the validator outputs and build errors as `ROUTED_ROWS` + `BUILD_ERRORS`, and the tracked `ATTEMPT`.
+Dispatch the validator for each area immediately after its implementation agent returns — in TASKS MODE, after the area's last task is committed, and with `tdd-pipeline` after its `@test-agent` batch. After ALL validators complete, run build verification. If the build fails, dispatch `@fix-agent` per the **Correction Dispatch** contract, passing the validator outputs and build errors as `ROUTED_ROWS` + `BUILD_ERRORS`, and the tracked `ATTEMPT`.
 
 #### A `BLOCKED` report becomes a routed row, in this run
 
@@ -790,7 +791,7 @@ not red in that run is not routed, and the discrepancy goes in the ledger as a r
 
 **THIS COMMAND IS THE SOLE `tasks.md` WRITER.** Validators emit tick reports; this step merges them and
 writes. Run the **Coordinator Merge Procedure** from `{{skill:add--tasks-checklist/SKILL.md}}` over every
-area report, recompute §1 Requirements Coverage from the merged set, and write `tasks.md` once.
+area report, recompute §1 Requirements Coverage from the merged set, and write `tasks.md` once, with the Edit tool: never `sed -i` or a shell variable.
 
 ```
 IF A VALIDATOR REPORT HAS NOT RETURNED FOR EVERY DISPATCHED AREA:
@@ -938,7 +939,7 @@ outcome `resolved`, `Evidence` `formatter`. No derivable mutating form, or still
 **Rows left after the split are the wave.** No rows left → no `@fix-agent` and no re-review: go to STEP
 add-build.resolution. Otherwise the rows are worked in the table's given order, respecting `Blocked by` — **by the
 agent, which is why it receives them whole.** Collect `AREAS` from the rows themselves. **Record
-`FIX_BASE=$(git rev-parse HEAD)` before the dispatch** — a wave's re-review and its ledger ranges cannot run without it. Dispatch
+`FIX_BASE`, the hash `git rev-parse HEAD` prints when run alone, before the dispatch** — a wave's re-review and its ledger ranges cannot run without it. Dispatch
 **ONE** `@fix-agent` for the wave per the **Correction Dispatch** contract, with the tracked
 `ATTEMPT` and, at round 3 only, the escalated `MODEL`.
 
@@ -963,7 +964,7 @@ After `@fix-agent` returns and its batch is committed (STEP add-build.commit), p
 re-dispatch the reviewer:
 
 ```bash
-node .codeadd/scripts/review-package.cjs "${FIX_BASE}" "$(git rev-parse HEAD)" "${FEATURE_DIR}/_build"
+node .codeadd/scripts/review-package.cjs "${FIX_BASE}" HEAD "${FEATURE_DIR}/_build"
 ```
 
 It prints `PACKAGE=`, `COMMITS=` and `FILES=`, and **exits 2 on an empty range** — an empty package is how
@@ -1082,7 +1083,7 @@ DO NOT report completion without executing this step.
    unverified whatever the build says. Run the missing re-review, then re-run this gate.
    **In TASKS MODE also scan for the area validators:** ⛔ IF an area has `complete` task lines and no
    `<area>: validated (…)` line, DO NOT report completion — that area was committed and never validated.
-   Run its validator (STEP add-build.validate), then re-run this gate.
+   Run its validator (STEP add-build.validate), then re-run this gate. With `tdd-pipeline`, an area with a `validated` line and no `<area>: tests (…)` line is the same refusal: run its `@test-agent`, then re-run this gate.
 6. IF ALL RF/RN covered, every fix round is re-reviewed, and (TASKS MODE) every area is validated: proceed to STEP add-build.integrate
 
 ---

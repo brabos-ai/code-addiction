@@ -5,7 +5,7 @@
  * file with its identity header when absent.
  *
  * Native port of build-ledger.sh (F10, product layer). Dependencies: Node
- * built-ins only. No shell; git only to check a task's complete line.
+ * built-ins only. No shell; git only to check a task's complete line and an area's tests line.
  *
  * Usage: node .codeadd/scripts/build-ledger.cjs <LEDGER_FILE> <LINE> [FEATURE_ID] [PLAN_PATH]
  *        node .codeadd/scripts/build-ledger.cjs <LEDGER_FILE> --lines <LINE> [<LINE>...]
@@ -39,6 +39,10 @@
  * trailer `Task-Id: T0N`, as batch-commit.cjs writes it. A line naming another task's commits,
  * an empty range or a hash git does not know exits 2 and writes nothing: a task cannot be
  * marked done by hand on top of a commit that was not its own.
+ *
+ * AN AREA'S `tests` LINE IS PROVED THE SAME WAY, by commits carrying `Task-Id: <area>`. In a TDD
+ * build (tasks.md beside the ledger has T-TEST-NN tasks) `<area>: validated (` needs that area's
+ * `tests` line first: the validator judges a range that already holds the tests.
  *
  * A PUBLISH ANSWER NEEDS ITS QUESTION: `Publish: declined|pr-opened|no-gh` is appended only after
  * an earlier call wrote `Publish asked: <offer>` with no answer since. Both in one call exit 2.
@@ -194,6 +198,111 @@ function checkComplete(line) {
   }
 }
 
+// AN AREA'S TESTS ARE PROVED BY THEIR COMMIT: `<area>: tests (…, commits BASE..HEAD, …)` is the
+// line batch-commit writes after @test-agent's batch; every commit in the range must carry
+// `Task-Id: <area>`. A tests line without a range, or naming another task's commits, exits 2.
+const TESTS_LINE = /^([a-z][a-z-]*): tests \(/;
+const TESTS_RANGE = /commits ([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})\b/;
+
+function checkTests(line) {
+  const m = TESTS_LINE.exec(line);
+  if (!m) return;
+  const r = TESTS_RANGE.exec(line);
+  const area = m[1];
+  let ok = false;
+  if (r) {
+    const log = spawnSync('git', ['log', '--format=%B%x00', `${r[1]}..${r[2]}`], { encoding: 'utf8' });
+    const bodies = log.status === 0 ? log.stdout.split('\0').map((b) => b.trim()).filter(Boolean) : [];
+    const trailer = new RegExp(`^Task-Id:\\s*${area}\\s*$`, 'm');
+    ok = bodies.length > 0 && bodies.every((b) => trailer.test(b));
+  }
+  if (!ok) {
+    process.stderr.write(
+      `${area}: tests needs a range of commits carrying Task-Id: ${area}. Only batch-commit.cjs writes it, ` +
+        `after @test-agent's batch (--task-id ${area}), with the test files the agent wrote.\n`,
+    );
+    usage();
+  }
+}
+
+/** True when a review-package file of exactly BASE..HEAD exists in a _build beside the ledger or above it. */
+function packageExists(ledgerFile, base, head) {
+  const short = (ref) => {
+    const r = spawnSync('git', ['rev-parse', '--short', ref], { encoding: 'utf8' });
+    return r.status === 0 ? r.stdout.trim() : null;
+  };
+  const b = short(base);
+  const h = short(head);
+  if (!b || !h) return false;
+  let dir = path.dirname(ledgerFile);
+  for (let up = 0; up < 3; up += 1) {
+    if (fs.existsSync(path.join(dir, '_build', `review-package-${b}-${h}.md`))) return true;
+    dir = path.dirname(dir);
+  }
+  return false;
+}
+
+/** `X..HEAD` in a validated line becomes `X..<short hash>`, so the ledger keeps a range git can read later. */
+function resolveHead(line) {
+  if (!VALIDATED_LINE.test(line) || !/commits [0-9a-f]{7,40}\.\.HEAD\b/.test(line)) return line;
+  const r = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' });
+  return r.status === 0 ? line.replace(/(commits [0-9a-f]{7,40}\.\.)HEAD\b/, `$1${r.stdout.trim()}`) : line;
+}
+
+// TESTS BEFORE THE VALIDATOR: when the tasks.md beside the ledger has TDD tasks, an
+// `<area>: validated (` line needs an `<area>: tests (` line already in the ledger, so the
+// validator judged a range that holds the area's tests.
+const VALIDATED_LINE = /^([a-z][a-z-]*): validated \(/;
+
+function checkValidatedAfterTests(lines, ledgerFile) {
+  let tasks = '';
+  try {
+    tasks = fs.readFileSync(path.join(path.dirname(ledgerFile), 'tasks.md'), 'utf8');
+  } catch {
+    return;
+  }
+  if (!/^## TDD\s*$/m.test(tasks) || !/^- \[[ xX!]\] T-TEST-\d+\b/m.test(tasks)) return;
+  let written = '';
+  try {
+    written = fs.readFileSync(ledgerFile, 'utf8');
+  } catch {
+    written = '';
+  }
+  const seen = written.split(/\r?\n/);
+  for (const line of lines) {
+    const m = VALIDATED_LINE.exec(line);
+    if (m) {
+      const tests = seen.filter((l) => l.startsWith(`${m[1]}: tests (`)).pop();
+      if (!tests) {
+        process.stderr.write(
+          `${m[1]}: validated comes after ${m[1]}: tests in a TDD build. The plan's T-TEST-NN commits are not that ` +
+          `line: dispatch @test-agent, commit its batch, ` +
+            `then run the area validator again over the whole range.\n`,
+        );
+        usage();
+      }
+      const t = TESTS_RANGE.exec(tests);
+      const v = TESTS_RANGE.exec(line);
+      const isAncestor = (a, b) => spawnSync('git', ['merge-base', '--is-ancestor', a, b]).status === 0;
+      if (!t || !v || !isAncestor(t[2], v[2]) || !isAncestor(v[1], t[1])) {
+        process.stderr.write(
+          `${m[1]}: validated must judge a range that holds the tests commit${t ? ` ${t[2]}` : ''}. Package ` +
+            `review-package.cjs <AREA_BASE> HEAD again, after the tests commit, and re-run the validator.\n`,
+        );
+        usage();
+      }
+      if (!packageExists(ledgerFile, v[1], v[2])) {
+        process.stderr.write(
+          `${m[1]}: validated names ${v[1]}..${v[2]}, but no review package of that range exists. Run ` +
+            `review-package.cjs ${v[1]} ${v[2]} <FEATURE_DIR>/_build, dispatch the validator on it, then write the line.\n`,
+        );
+        usage();
+      }
+    }
+    seen.push(line);
+  }
+}
+
 // THE PUBLISH ANSWER FOLLOWS ITS QUESTION: `Publish: declined|pr-opened|no-gh` records what the
 // user answered, so it needs a `Publish asked: <offer>` line already in the ledger, from an
 // earlier call, with no answer after it. The two never go in one call. `on-main` and `pr-updated`
@@ -237,8 +346,10 @@ function run(argv) {
   if (LEDGER_FILE === '') usage();
 
   const LEDGER_DIR = posixDirname(LEDGER_FILE);
-  const LINES = (batch ? args.slice(2) : [args[1]]).map((line) => checkLine(line, LEDGER_DIR));
+  const LINES = (batch ? args.slice(2) : [args[1]]).map((line) => resolveHead(checkLine(line, LEDGER_DIR)));
   for (const line of LINES) checkComplete(line);
+  for (const line of LINES) checkTests(line);
+  checkValidatedAfterTests(LINES, LEDGER_FILE);
   checkPublish(LINES, LEDGER_FILE);
 
   // mkdir -p, then fail loudly if the directory still cannot exist.

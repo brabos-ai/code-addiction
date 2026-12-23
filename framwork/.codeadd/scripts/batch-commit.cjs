@@ -89,7 +89,7 @@ const USAGE = [
   '  --partial the task\'s own tests that still need a later task; a failure records partial',
   '  --task-id one task: T03, a TDD test T-TEST-01, or an area name',
   '  --tasks  tasks.md: the task\'s Verify (a T-TEST\'s test file) must be among the commands above',
-  '  --line   a ledger line; {BASE}, {HEAD} and {STATUS} are filled in. Needs --ledger.',
+  '  --line   a ledger line; {BASE}, {HEAD}, {STATUS} and, on a tests line, {ADDED} are filled in. Needs --ledger.',
   '           Write BUILD_STATUS={STATUS}: a status written by hand is refused.',
   '  --files  the batch\'s files, staged by path; must come last',
   '  --no-change a task that changes no file (validation only): no --files, an empty commit',
@@ -193,6 +193,8 @@ function parse(args) {
 // A task's complete line: its status is the script's, as BUILD_STATUS={STATUS}, and no other
 // status word (`red`, `passing`, `green`) is written beside it by hand.
 const COMPLETE = /^(T\d+|T-TEST-\d+): complete\b/;
+const TEST_CASE = /^\+\s*((it|test)(\.\w+)*(\([^)]*\))?\s*\(|def test_|func Test|@Test\b)/;
+const TEST_FILE = /(^|\/)(tests?|__tests__|specs?)\/|\.(test|spec)\.[a-z0-9]+$/i;
 const STATUS_WORD = /\b(pass(es|ed|ing)?|red|partial|green|fail(s|ed|ing)?|broken)\b/i;
 
 function run(argv) {
@@ -221,6 +223,11 @@ function run(argv) {
     if (id && !opts.taskId) usage(`--line "${line}" is a task's: pass --task-id ${id[1]}, so the commit carries its Task-Id`);
     if (id && opts.taskId && id[1] !== opts.taskId) usage(`--line "${line}" is another task's: one commit per task`);
     if (/BUILD_STATUS=(?!\{STATUS\})/.test(line)) usage(`--line "${line}" writes its own status: write BUILD_STATUS={STATUS}, which the script fills in`);
+    if (/^[a-z][a-z-]*: tests \(/.test(line)) {
+      if (!line.includes('{ADDED} added')) usage(`--line "${line}" counts its tests by hand: write {ADDED} added, which the script counts from the staged test files`);
+      if (opts.noChange) usage(`--line "${line}" records an area's tests: commit the test files @test-agent wrote, never --no-change`);
+      if (!opts.files || !opts.files.some((f) => TEST_FILE.test(f))) usage(`--line "${line}" records an area's tests, but no --files path is a test file`);
+    }
     if (COMPLETE.test(line)) {
       if (!line.includes('BUILD_STATUS={STATUS}')) usage(`--line "${line}" closes a task without BUILD_STATUS={STATUS}: the status is the script's`);
       if (STATUS_WORD.test(line.replace('BUILD_STATUS={STATUS}', ''))) usage(`--line "${line}" writes a status by hand: BUILD_STATUS={STATUS} is the only status a complete line carries`);
@@ -301,6 +308,16 @@ function run(argv) {
     fail('nothing staged: the files carry no change. A task that changes no file passes --no-change and no --files; never edit a file only to commit it');
   }
 
+  // {ADDED}: the test cases this batch adds, counted from the staged diff of its test files.
+  let added = 0;
+  const testsLine = opts.lines.some((l) => /^[a-z][a-z-]*: tests \(/.test(l));
+  if (testsLine) {
+    const testPaths = present.filter((f) => TEST_FILE.test(f));
+    const diff = git(['diff', '--cached', '-U0', '--', ...testPaths]);
+    added = String(diff.stdout || '').split('\n').filter((l) => !l.startsWith('+++') && TEST_CASE.test(l)).length;
+    if (added === 0) fail('the tests line has no new test case in the staged test files: @test-agent added none, which is a hard stop. Report it; do not record the area\'s tests');
+  }
+
   const message = ['commit', '-q', '-m', opts.subject];
   if (opts.noChange) message.push('--allow-empty');
   if (opts.taskId) message.push('-m', `Task-Id: ${opts.taskId}`);
@@ -319,7 +336,7 @@ function run(argv) {
   }
 
   const lines = opts.lines.map((l) =>
-    l.split('{BASE}').join(base.stdout).split('{HEAD}').join(head.stdout).split('{STATUS}').join(status));
+    l.split('{BASE}').join(base.stdout).split('{HEAD}').join(head.stdout).split('{STATUS}').join(status).split('{ADDED}').join(String(added)));
   const ledger = spawnSync(process.execPath, [path.join(__dirname, 'build-ledger.cjs'), opts.ledger, '--lines', ...lines], {
     encoding: 'utf8',
   });
