@@ -122,7 +122,6 @@ STEP add-build.complete: Completion                  → Inform user based on mo
 ```bash
 node .codeadd/scripts/status.cjs
 ```
-
 Then read the feature documents it lists, each with the Read tool by its path from the repository root: no `cd`, no chained `cat`.
 
 This script provides ALL context: BRANCH (feature ID, type, phase), FEATURE_DOCS (HAS_PLAN, HAS_DESIGN, HAS_IMPLEMENTATION), DESIGN_SYSTEM, FRONTEND (path, components), PROJECT_CONTEXT (ARCHITECTURE_REF), ALL_FEATURES (count, list), FEATURES (X/Y if Legacy Epic), HAS_EPIC, EPIC_CURRENT_SF, HAS_TASKS, TASKS_FILE, LAST_CHECKPOINT.
@@ -491,8 +490,7 @@ record the reconciliation as a ledger line.
 4. EXECUTION ORDER: test → database → backend → frontend.
 5. PER TASK: record BASE → write brief (STEP add-build.handoff-by-path) → dispatch ONE implementer → build gate + the task's `Verify`
    → COMMIT the task (STEP add-build.commit) → append the ledger line with its BASE..HEAD bracket.
-6. AFTER THE LAST TASK OF AN AREA: with `tdd-pipeline`, FIRST dispatch `@test-agent` for the area and commit what it
-   writes as one batch, `--task-id <area>`, line `<area>: tests (N added, commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})`;
+6. AFTER THE LAST TASK OF AN AREA: with `tdd-pipeline`, FIRST `@test-agent`, its tests committed as one batch (`--task-id <area>`, line `<area>: tests (N added, commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})`);
    THEN ONE validator over that area's committed range (STEP add-build.validate)
    → append `<area>: validated (…)` → one fix round for the rows it routed, re-reviewed (STEP add-build.re-review).
 7. AFTER all areas have their `validated` line: proceed to STEP add-build.validation-gates (validation gates tick).
@@ -1085,8 +1083,7 @@ DO NOT report completion without executing this step.
    unverified whatever the build says. Run the missing re-review, then re-run this gate.
    **In TASKS MODE also scan for the area validators:** ⛔ IF an area has `complete` task lines and no
    `<area>: validated (…)` line, DO NOT report completion — that area was committed and never validated.
-   Run its validator (STEP add-build.validate), then re-run this gate. With `tdd-pipeline`, an area with a
-   `validated` line and no `<area>: tests (…)` line is the same refusal: run its `@test-agent`, then re-run this gate.
+   Run its validator (STEP add-build.validate), then re-run this gate. With `tdd-pipeline`, an area with a `validated` line and no `<area>: tests (…)` line is the same refusal: run its `@test-agent`, then re-run this gate.
 6. IF ALL RF/RN covered, every fix round is re-reviewed, and (TASKS MODE) every area is validated: proceed to STEP add-build.integrate
 
 ---
