@@ -18,19 +18,19 @@ const items = [
 ];
 ---
 
-<div class:list={["lang-toggle flex items-center gap-1 font-mono text-xs", extra]} role="group" aria-label={t("common.language")}>
+<div class:list={["lang-toggle flex items-center gap-1 text-sm whitespace-nowrap", extra]} role="group" aria-label={t("common.language")}>
   {items.map((item, i) => (
     <>
       {i > 0 && <span class="text-muted" aria-hidden="true">|</span>}
       {item.code === locale ? (
-        <span aria-current="true" class="text-accent font-medium px-1">{item.label}</span>
+        <span aria-current="true" class="text-foreground font-semibold px-1">{item.label}</span>
       ) : (
         <a
           href={item.href}
           hreflang={item.code === "pt-br" ? "pt-BR" : "en"}
           lang={item.code === "pt-br" ? "pt-BR" : "en"}
           data-locale={item.code}
-          class="text-muted-light hover:text-accent transition-colors px-1 min-h-6 inline-flex items-center"
+          class="text-muted-light hover:text-accent transition-colors px-1 min-h-11 inline-flex items-center"
         >{item.label}</a>
       )}
     </>

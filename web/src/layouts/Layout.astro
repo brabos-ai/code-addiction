@@ -1,7 +1,6 @@
 ---
 import { ClientRouter } from "astro:transitions";
-import syne800 from "@fontsource/syne/files/syne-latin-800-normal.woff2?url";
-import outfitLatin from "@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url";
+import textFace from "@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url";
 import { useT, alternateUrls } from "../i18n";
 
 interface Props {
@@ -16,7 +15,7 @@ const { title, description = t("layout.description") } = Astro.props;
 // Canonical is the page's own URL (trailing slash); the hreflang set points at both languages.
 const alternates = alternateUrls(Astro.url);
 const canonical = locale === "pt-br" ? alternates.ptBr : alternates.en;
-const ogImage = new URL("/og.png", Astro.site);
+const ogImage = new URL(locale === "pt-br" ? "/og-pt-br.png" : "/og.png", Astro.site);
 ---
 
 <!doctype html>
@@ -25,8 +24,8 @@ const ogImage = new URL("/og.png", Astro.site);
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#050505" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light" />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" hreflang="en" href={alternates.en} />
     <link rel="alternate" hreflang="pt-BR" href={alternates.ptBr} />
@@ -47,8 +46,7 @@ const ogImage = new URL("/og.png", Astro.site);
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
 
-    <link rel="preload" as="font" type="font/woff2" href={syne800} crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href={outfitLatin} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={textFace} crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
     <ClientRouter />

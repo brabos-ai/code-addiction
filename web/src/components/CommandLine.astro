@@ -11,18 +11,22 @@ interface Props {
   prompt?: string;
   /** No box of its own: the caller already supplies the container. */
   bare?: boolean;
+  /** The page's main action: larger, with a solid copy button. */
+  primary?: boolean;
   class?: string;
 }
 
-const { command, prompt = "$", bare = false, class: extra = "" } = Astro.props;
+const { command, prompt = "$", bare = false, primary = false, class: extra = "" } = Astro.props;
 const t = useT(Astro.currentLocale ?? "en");
-const box = bare
-  ? ""
-  : "bg-white/[0.03] border border-white/10 rounded-lg px-4 py-3 hover:border-accent/30 transition-colors";
+const box = primary
+  ? "text-[15.5px] max-w-[400px] pl-4 bg-surface border border-line-strong rounded-lg"
+  : bare
+  ? "text-sm"
+  : "text-sm bg-canvas border border-line rounded-lg px-4 py-3 hover:border-line-strong transition-colors";
 ---
 
 <div
-  class:list={["command-line flex items-center gap-2 min-w-0 font-mono text-sm", box, extra]}
+  class:list={["command-line flex items-center gap-2 min-w-0 font-mono", box, extra]}
   data-copied={t("common.copied")}
   data-copied-status={t("common.copiedStatus")}
   data-select={t("common.select")}
@@ -34,7 +38,12 @@ const box = bare
     type="button"
     data-copy
     aria-label={`${t("common.copy")}: ${command}`}
-    class="command-copy shrink-0 min-w-6 min-h-6 px-2 py-0.5 rounded text-xs font-sans text-muted-light hover:text-accent transition-colors"
+    class:list={[
+      "command-copy shrink-0 font-body transition-colors",
+      primary
+        ? "w-28 h-12 rounded-r-[7px] bg-ink hover:bg-ink-soft text-white text-base leading-[3rem] font-semibold"
+        : "min-w-6 min-h-6 px-2 py-0.5 rounded text-sm text-muted-light hover:text-accent",
+    ]}
   >{t("common.copy")}</button>
   <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
 </div>

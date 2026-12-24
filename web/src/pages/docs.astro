@@ -4,6 +4,7 @@ import CommandLine from "../components/CommandLine.astro";
 import DocsVideoEmbed from "../components/DocsVideoEmbed.astro";
 import DocsVideoLink from "../components/DocsVideoLink.astro";
 import { providers, installDirs } from "../data/providers";
+import Logo from "../components/Logo.astro";
 import LanguageToggle from "../components/LanguageToggle.astro";
 import { useT, localeHref, type NamedEntry } from "../i18n";
 import "../styles/global.css";
@@ -16,7 +17,7 @@ type ScenarioEntry = { badge: string; title: string; desc: string; steps: { cmd:
 const scenarioTone = ["accent", "accent", "accent", "amber", "red", "accent"];
 const scenarioStepTone = [
   ["accent", "accent", "accent", "accent", "accent", "accent"],
-  ["accent", "accent", "accent", "accent"],
+  ["accent", "accent", "accent", "accent", "accent"],
   ["accent", "accent", "accent"],
   ["amber", "amber", "accent"],
   ["red", "accent"],
@@ -62,28 +63,28 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
 
 <Layout title={t("docs.title")}>
   <!-- Nav -->
-  <nav transition:name="site-nav" class="fixed top-0 w-full z-50 backdrop-blur-md bg-surface/80 border-b border-white/5">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+  <nav transition:name="site-nav" class="fixed top-0 w-full z-50 bg-surface border-b border-line">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <button id="docs-sidebar-toggle" class="lg:hidden p-1 -ml-1 text-muted-light hover:text-foreground" aria-label={t("docs.nav.toggleSidebar")} aria-controls="docs-sidebar" aria-expanded="false">
+        <button id="docs-sidebar-toggle" class="lg:hidden w-11 h-11 -ml-3 flex items-center justify-center text-muted-light hover:text-foreground" aria-label={t("docs.nav.toggleSidebar")} aria-controls="docs-sidebar" aria-expanded="false">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
-        <a href={localeHref(locale, "")} class="font-display font-bold text-foreground tracking-tight text-lg">
-          <span class="text-accent">+</span> code addiction
+        <a href={localeHref(locale, "")} class="text-foreground">
+          <Logo />
         </a>
       </div>
-      <div class="hidden md:flex items-center gap-6">
-        <button type="button" id="docs-search-open" class="flex items-center gap-2 text-sm text-muted-light hover:text-accent border border-white/10 hover:border-accent/30 rounded-md px-3 py-1.5 transition-colors" aria-keyshortcuts="Control+K Meta+K"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg><span>{t("docs.nav.search")}</span><kbd aria-hidden="true" class="font-mono text-xs text-muted border border-white/10 rounded px-1.5">Ctrl K</kbd></button>
-        <a href={localeHref(locale, "")} class="text-sm text-muted-light hover:text-accent transition-colors">{t("docs.nav.home")}</a>
-        <a href={localeHref(locale, "videos")} class="text-sm text-muted-light hover:text-accent transition-colors">{t("docs.nav.videos")}</a>
+      <div class="hidden md:flex items-center gap-7 whitespace-nowrap">
+        <button type="button" id="docs-search-open" class="flex items-center gap-2 text-sm text-muted-light hover:text-accent border border-line hover:border-line-strong rounded-md px-3 py-1.5 transition-colors" aria-keyshortcuts="Control+K Meta+K"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg><span>{t("docs.nav.search")}</span><kbd aria-hidden="true" class="font-mono text-xs text-muted border border-line rounded px-1.5">Ctrl K</kbd></button>
+        <a href={localeHref(locale, "")} class="text-muted-light hover:text-foreground transition-colors">{t("docs.nav.home")}</a>
+        <a href={localeHref(locale, "videos")} class="text-muted-light hover:text-foreground transition-colors">{t("docs.nav.videos")}</a>
         <LanguageToggle />
-        <a href="https://github.com/brabos-ai/code-addiction" target="_blank" rel="noopener" class="text-sm text-surface bg-accent hover:bg-accent-dim font-mono font-medium px-4 py-1.5 rounded-md transition-colors">
+        <a href="https://github.com/brabos-ai/code-addiction" target="_blank" rel="noopener" class="inline-flex items-center min-h-11 text-muted-light hover:text-foreground transition-colors">
           {t("docs.nav.github")}
         </a>
       </div>
       <div class="flex md:hidden items-center gap-2">
-        <button type="button" id="docs-search-open-mobile" class="md:hidden flex items-center gap-2 text-sm text-muted-light hover:text-accent border border-white/10 hover:border-accent/30 rounded-md px-3 py-1.5 transition-colors" aria-label={t("docs.nav.searchAria")} aria-keyshortcuts="Control+K Meta+K"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg></button>
-        <a href="https://github.com/brabos-ai/code-addiction" target="_blank" rel="noopener" class="text-sm text-surface bg-accent hover:bg-accent-dim font-mono font-medium px-3 py-1.5 rounded-md transition-colors">
+        <button type="button" id="docs-search-open-mobile" class="md:hidden flex items-center gap-2 text-sm text-muted-light hover:text-accent border border-line hover:border-line-strong rounded-md px-3 py-1.5 transition-colors" aria-label={t("docs.nav.searchAria")} aria-keyshortcuts="Control+K Meta+K"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg></button>
+        <a href="https://github.com/brabos-ai/code-addiction" target="_blank" rel="noopener" class="inline-flex items-center min-h-11 text-muted-light hover:text-foreground transition-colors">
           {t("docs.nav.github")}
         </a>
       </div>
@@ -91,13 +92,13 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
   </nav>
 
   <!-- Mobile Backdrop -->
-  <div id="docs-backdrop" class="fixed inset-0 bg-black/60 z-40 hidden lg:hidden backdrop-blur-sm transition-opacity"></div>
+  <div id="docs-backdrop" class="fixed inset-0 bg-ink/50 z-40 hidden lg:hidden transition-opacity"></div>
 
-  <div class="flex pt-14">
+  <div class="flex pt-16">
     <!-- Sidebar -->
-    <aside id="docs-sidebar" class="fixed top-14 left-0 w-64 h-[calc(100vh-3.5rem)] overflow-y-auto border-r border-white/5 bg-surface z-50 px-6 py-8 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
+    <aside id="docs-sidebar" class="fixed top-16 left-0 w-64 h-[calc(100vh-4rem)] overflow-y-auto border-r border-line bg-surface z-50 px-6 py-8 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
       <nav class="space-y-6 text-sm">
-        <LanguageToggle class="pb-2" />
+        <LanguageToggle class="pb-2 md:hidden" />
         <div class="lg:hidden pb-2 mb-2 space-y-2">
           <a href={localeHref(locale, "")} class="flex items-center gap-2 text-accent hover:text-accent-dim transition-colors font-medium">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
@@ -109,7 +110,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
           </a>
         </div>
         <div>
-          <p class="font-mono text-accent text-xs tracking-widest uppercase mb-3">{t("docs.sidebar.groups.gettingStarted")}</p>
+          <p class="text-foreground text-sm font-semibold mb-3">{t("docs.sidebar.groups.gettingStarted")}</p>
           <ul class="space-y-2">
             <li><a href="#about" class="text-muted-light hover:text-foreground transition-colors">{t("docs.sidebar.items.about")}</a></li>
             <li><a href="#install" class="text-muted-light hover:text-foreground transition-colors">{t("docs.sidebar.items.install")}</a></li>
@@ -118,7 +119,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
           </ul>
         </div>
         <div>
-          <p class="font-mono text-accent text-xs tracking-widest uppercase mb-3">{t("docs.sidebar.groups.reference")}</p>
+          <p class="text-foreground text-sm font-semibold mb-3">{t("docs.sidebar.groups.reference")}</p>
           <ul class="space-y-2">
             <li><a href="#commands" class="text-muted-light hover:text-foreground transition-colors">{t("docs.sidebar.items.commands")}</a></li>
             <li><a href="#graph" class="text-muted-light hover:text-foreground transition-colors">{t("docs.sidebar.items.graph")}</a></li>
@@ -127,7 +128,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
           </ul>
         </div>
         <div>
-          <p class="font-mono text-accent text-xs tracking-widest uppercase mb-3">{t("docs.sidebar.groups.deepDive")}</p>
+          <p class="text-foreground text-sm font-semibold mb-3">{t("docs.sidebar.groups.deepDive")}</p>
           <ul class="space-y-2">
             <li><a href="#skills" class="text-muted-light hover:text-foreground transition-colors">{t("docs.sidebar.items.skills")}</a></li>
             <li><a href="#features" class="text-muted-light hover:text-foreground transition-colors">{t("docs.sidebar.items.features")}</a></li>
@@ -147,20 +148,20 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
 
       <!-- ABOUT -->
       <section id="about" class="mb-20">
-        <p class="font-mono text-accent text-xs tracking-widest uppercase mb-4">{t("docs.sidebar.groups.gettingStarted")}</p>
-        <h1 id="about-heading" class="font-display font-extrabold text-4xl sm:text-5xl mb-6" set:html={t("docs.about.heading")} />
+        <p class="text-muted text-base mb-2">{t("docs.sidebar.groups.gettingStarted")}</p>
+        <h1 id="about-heading" class="font-display font-semibold text-4xl sm:text-5xl leading-[1.1] tracking-[-0.028em] mb-6" set:html={t("docs.about.heading")} />
         <p class="text-muted-light text-lg leading-relaxed mb-6">{t("docs.about.intro")}</p>
         <div class="grid sm:grid-cols-3 gap-4">
-          <div class="p-4 rounded-lg border border-white/5 bg-white/[0.02]">
-            <div class="text-accent font-mono text-sm mb-2">.codeadd/</div>
+          <div class="p-4 rounded-lg border border-line bg-surface">
+            <div class="text-foreground font-mono text-sm font-bold mb-2">.codeadd/</div>
             <p class="text-muted-light text-sm">{t("docs.about.coreDesc")}</p>
           </div>
-          <div class="p-4 rounded-lg border border-white/5 bg-white/[0.02]">
-            <div class="text-accent font-mono text-sm mb-2">{t("docs.about.adaptersTitle")}</div>
+          <div class="p-4 rounded-lg border border-line bg-surface">
+            <div class="text-foreground font-mono text-sm font-bold mb-2">{t("docs.about.adaptersTitle")}</div>
             <p class="text-muted-light text-sm">Claude, Codex, Antigravity, Cursor, OpenCode, ZCode</p>
           </div>
-          <div class="p-4 rounded-lg border border-white/5 bg-white/[0.02]">
-            <div class="text-accent font-mono text-sm mb-2">codeadd CLI</div>
+          <div class="p-4 rounded-lg border border-line bg-surface">
+            <div class="text-foreground font-mono text-sm font-bold mb-2">codeadd CLI</div>
             <p class="text-muted-light text-sm">install, update, uninstall, doctor, validate, features, plugins, providers, modify, config</p>
           </div>
         </div>
@@ -169,10 +170,10 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
 
       <!-- INSTALL -->
       <section id="install" class="mb-20">
-        <h2 id="install-heading" class="font-display font-bold text-2xl sm:text-3xl mb-6">{t("docs.install.heading")}</h2>
+        <h2 id="install-heading" class="font-display font-semibold text-2xl sm:text-3xl leading-tight tracking-[-0.02em] mb-6">{t("docs.install.heading")}</h2>
         <p class="text-muted-light mb-6" set:html={t("docs.install.requirements")} />
 
-        <div class="bg-white/[0.03] border border-white/10 rounded-xl p-6 font-mono text-sm space-y-3">
+        <div class="bg-canvas border border-line rounded-xl p-6 font-mono text-sm space-y-3">
           <div><span class="text-muted select-none">{t("docs.install.commentInstall")}</span></div>
           <CommandLine command="npx codeadd install" bare />
           <div class="pt-2"><span class="text-muted select-none">{t("docs.install.commentVersion")}</span></div>
@@ -184,12 +185,12 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
         </div>
 
         <h3 class="font-display font-semibold text-lg mt-8 mb-4">{t("docs.install.whatInstalled")}</h3>
-        <div class="bg-white/[0.03] border border-white/10 rounded-xl p-6 font-mono text-sm leading-relaxed">
+        <div class="bg-canvas border border-line rounded-xl p-6 font-mono text-sm leading-relaxed">
           <span class="text-muted">your-project/</span><br/>
-          <span class="text-accent">├── .codeadd/</span><span class="text-muted ml-6">← {t("docs.install.coreAlways")}</span><br/>
+          <span class="text-accent inline-block min-w-[16ch] pr-[1ch]">├── .codeadd/</span><span class="text-muted">← {t("docs.install.coreAlways")}</span><br/>
           {installDirs().map((row, i, all) => (
             <>
-              <span class="text-foreground inline-block min-w-[11ch]">{i === all.length - 1 ? "└── " : "├── "}{row.dir}</span><span class="text-muted">← {row.labels.join(" + ")}</span>{i < all.length - 1 && <br/>}
+              <span class="text-foreground inline-block min-w-[16ch] pr-[1ch]">{i === all.length - 1 ? "└── " : "├── "}{row.dir}</span><span class="text-muted">← {row.labels.join(" + ")}</span>{i < all.length - 1 && <br/>}
             </>
           ))}
         </div>
@@ -200,31 +201,31 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
 
       <!-- QUICKSTART -->
       <section id="quickstart" class="mb-20">
-        <h2 id="quickstart-heading" class="font-display font-bold text-2xl sm:text-3xl mb-6">{t("docs.quickstart.heading")}</h2>
+        <h2 id="quickstart-heading" class="font-display font-semibold text-2xl sm:text-3xl leading-tight tracking-[-0.02em] mb-6">{t("docs.quickstart.heading")}</h2>
         <p class="text-muted-light mb-6">{t("docs.quickstart.intro")}</p>
 
-        <div class="space-y-3">
+        <div class="border-t border-line">
           {t<NamedEntry[]>("docs.quickstart.items").map((item) => (
-            <div class="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4 p-4 rounded-lg border border-white/5 bg-white/[0.02]">
-              <CommandLine command={item.name} bare class="sm:shrink-0" />
-              <span class="text-muted-light text-sm" set:html={item.desc} />
+            <div class="grid sm:grid-cols-[21rem_minmax(0,1fr)] gap-x-6 gap-y-1 py-3 border-b border-line">
+              <CommandLine command={item.name} bare class="sm:self-start" />
+              <span class="text-muted-light text-sm leading-6" set:html={item.desc} />
             </div>
           ))}
         </div>
       </section>
 
       <!-- Divider -->
-      <div class="border-t border-white/5 my-16"></div>
+      <div class="border-t border-line my-16"></div>
 
       <!-- SETUP -->
       <section id="setup" class="mb-20">
-        <h2 id="setup-heading" class="font-display font-bold text-2xl sm:text-3xl mb-4">{t("docs.setup.heading")}</h2>
+        <h2 id="setup-heading" class="font-display font-semibold text-2xl sm:text-3xl leading-tight tracking-[-0.02em] mb-4">{t("docs.setup.heading")}</h2>
         <p class="text-muted-light mb-6" set:html={t("docs.setup.intro")} />
 
         <div class="grid sm:grid-cols-3 gap-4 mb-6">
           {t<{ title: string; desc: string }[]>("docs.setup.steps").map((step) => (
-            <div class="p-4 rounded-lg border border-white/5 bg-white/[0.02]">
-              <div class="text-accent font-mono text-sm mb-2" set:html={step.title} />
+            <div class="p-4 rounded-lg border border-line bg-surface">
+              <div class="text-foreground font-mono text-sm font-bold mb-2" set:html={step.title} />
               <p class="text-muted-light text-sm" set:html={step.desc} />
             </div>
           ))}
@@ -232,8 +233,8 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
 
         <div class="space-y-3">
           {t<{ label: string; desc: string }[]>("docs.setup.rows").map((row) => (
-            <div class="flex items-start gap-4 p-4 rounded-lg border border-white/5 bg-white/[0.02]">
-              <span class="text-accent font-mono text-sm whitespace-nowrap">{row.label}</span>
+            <div class="flex flex-col sm:flex-row items-start gap-1 sm:gap-4 p-4 rounded-lg border border-line bg-surface">
+              <span class="text-foreground text-sm font-semibold sm:w-40 shrink-0">{row.label}</span>
               <span class="text-muted-light text-sm" set:html={row.desc} />
             </div>
           ))}
@@ -243,26 +244,24 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
 
       <!-- COMMANDS -->
       <section id="commands" class="mb-20">
-        <p class="font-mono text-accent text-xs tracking-widest uppercase mb-4">{t("docs.sidebar.groups.reference")}</p>
-        <h2 id="commands-heading" class="font-display font-bold text-2xl sm:text-3xl mb-4">{t("docs.commands.heading")}</h2>
+        <p class="text-muted text-base mb-2">{t("docs.sidebar.groups.reference")}</p>
+        <h2 id="commands-heading" class="font-display font-semibold text-2xl sm:text-3xl leading-tight tracking-[-0.02em] mb-4">{t("docs.commands.heading")}</h2>
         <p class="text-muted-light mb-8">{t("docs.commands.intro")}</p>
 
         <!-- Commands Map -->
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-12">
+        <div class="space-y-10 mb-12">
           {t<{ title: string; items: NamedEntry[] }[]>("docs.commands.groups").map((group) => (
-            <div class="rounded-xl border border-white/5 bg-white/[0.015] p-5">
-              <h3 class="font-display font-bold text-xs tracking-widest uppercase text-foreground mb-4">{group.title}</h3>
-              <div class="space-y-2.5">
+            <div>
+              <h3 class="font-display font-semibold text-lg text-foreground mb-2">{group.title}</h3>
+              <div class="border-t border-line-strong">
                 {group.items.map((cmd) => (
-                  <div class="rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2.5 hover:border-accent/20 transition-colors">
+                  <div class="grid sm:grid-cols-[11.5rem_minmax(0,1fr)] gap-x-6 gap-y-1 py-3.5 border-b border-line">
                     {cmd.name === "/add-setup" ? (
-                      <a href="#setup" class="text-accent font-mono text-sm underline underline-offset-2 hover:text-accent-dim">{cmd.name}</a>
-                    ) : cmd.name === "/add-hotfix" ? (
-                      <code class="text-accent font-mono text-sm" style="color:#ff4444">{cmd.name}</code>
+                      <a href="#setup" class="text-accent font-mono text-sm leading-6 underline underline-offset-2 hover:text-accent-dim">{cmd.name}</a>
                     ) : (
-                      <code class="text-accent font-mono text-sm">{cmd.name}</code>
+                      <code class="text-foreground font-mono text-sm leading-6">{cmd.name}</code>
                     )}
-                    <p class="text-muted text-xs mt-0.5" set:html={cmd.desc} />
+                    <p class="text-muted-light text-sm leading-6" set:html={cmd.desc} />
                   </div>
                 ))}
               </div>
@@ -273,16 +272,16 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
       </section>
 
       <!-- Divider -->
-      <div class="border-t border-white/5 my-16"></div>
+      <div class="border-t border-line my-16"></div>
 
       <!-- ARTEFACT GRAPH -->
       <section id="graph" class="mb-20">
-        <p class="font-mono text-accent text-xs tracking-widest uppercase mb-4">{t("docs.sidebar.groups.reference")}</p>
-        <h2 id="graph-heading" class="font-display font-bold text-2xl sm:text-3xl mb-4">{t("docs.graph.heading")}</h2>
+        <p class="text-muted text-base mb-2">{t("docs.sidebar.groups.reference")}</p>
+        <h2 id="graph-heading" class="font-display font-semibold text-2xl sm:text-3xl leading-tight tracking-[-0.02em] mb-4">{t("docs.graph.heading")}</h2>
         <p class="text-muted-light mb-8" set:html={t("docs.graph.intro1")} />
         <p class="text-muted-light mb-8" set:html={t("docs.graph.intro2")} />
 
-        <div class="overflow-x-auto rounded-lg border border-white/5 bg-surface p-4">
+        <div class="overflow-x-auto rounded-lg border border-line bg-surface p-4">
           <pre class="mermaid" id="artefact-graph" set:html={t("docs.graph.loading")} />
         </div>
 
@@ -290,21 +289,22 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
       </section>
 
       <!-- Divider -->
-      <div class="border-t border-white/5 my-16"></div>
+      <div class="border-t border-line my-16"></div>
 
       <!-- FLOWS -->
       <section id="flows" class="mb-20">
-        <p class="font-mono text-accent text-xs tracking-widest uppercase mb-4">{t("docs.sidebar.groups.reference")}</p>
-        <h2 id="flows-heading" class="font-display font-bold text-2xl sm:text-3xl mb-4">{t("docs.flows.heading")}</h2>
-        <p class="text-muted-light mb-8">{t("docs.flows.intro")}</p>
+        <p class="text-muted text-base mb-2">{t("docs.sidebar.groups.reference")}</p>
+        <h2 id="flows-heading" class="font-display font-semibold text-2xl sm:text-3xl leading-tight tracking-[-0.02em] mb-4">{t("docs.flows.heading")}</h2>
+        <p class="text-muted-light mb-2">{t("docs.flows.intro")}</p>
+        <p class="text-muted-light mb-8" set:html={t("docs.flows.reviewNote")} />
 
         <!-- Flows HTML -->
         <div class="space-y-10">
 
           <!-- Complete -->
           <div>
-            <h3 class="font-display font-bold text-sm tracking-widest uppercase mb-1">{t("docs.flows.complete.title")}</h3>
-            <p class="text-muted text-xs mb-4">{t("docs.flows.complete.desc")}</p>
+            <h3 class="font-display font-semibold text-lg mb-1">{t("docs.flows.complete.title")}</h3>
+            <p class="text-muted text-sm mb-4">{t("docs.flows.complete.desc")}</p>
             <div class="flex flex-wrap items-center gap-2">
               <span class="flow-node">{t("docs.flows.nodes.brainstorm")}<br/><span class="flow-cmd">/add-brainstorm</span></span>
               <span class="flow-arrow">→</span>
@@ -322,8 +322,8 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
 
           <!-- Standard -->
           <div>
-            <h3 class="font-display font-bold text-sm tracking-widest uppercase mb-1">{t("docs.flows.standard.title")}</h3>
-            <p class="text-muted text-xs mb-4">{t("docs.flows.standard.desc")}</p>
+            <h3 class="font-display font-semibold text-lg mb-1">{t("docs.flows.standard.title")}</h3>
+            <p class="text-muted text-sm mb-4">{t("docs.flows.standard.desc")}</p>
             <div class="flex flex-wrap items-center gap-2">
               <span class="flow-node">{t("docs.flows.nodes.new")}<br/><span class="flow-cmd">/add-new</span></span>
               <span class="flow-arrow">→</span>
@@ -331,14 +331,16 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
               <span class="flow-arrow">→</span>
               <span class="flow-node">{t("docs.flows.nodes.code")}<br/><span class="flow-cmd">/add-build</span></span>
               <span class="flow-arrow">→</span>
+              <span class="flow-node">{t("docs.flows.nodes.check")}<br/><span class="flow-cmd">/add-review</span></span>
+              <span class="flow-arrow">→</span>
               <span class="flow-node">{t("docs.flows.nodes.done")}<br/><span class="flow-cmd">/add-done</span></span>
             </div>
           </div>
 
           <!-- Lean -->
           <div>
-            <h3 class="font-display font-bold text-sm tracking-widest uppercase mb-1">{t("docs.flows.lean.title")}</h3>
-            <p class="text-muted text-xs mb-4">{t("docs.flows.lean.desc")}</p>
+            <h3 class="font-display font-semibold text-lg mb-1">{t("docs.flows.lean.title")}</h3>
+            <p class="text-muted text-sm mb-4">{t("docs.flows.lean.desc")}</p>
             <div class="flex flex-wrap items-center gap-2">
               <span class="flow-node">{t("docs.flows.nodes.new")}<br/><span class="flow-cmd">/add-new</span></span>
               <span class="flow-arrow">→</span>
@@ -350,36 +352,36 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
 
           <!-- Convergence -->
           <div>
-            <h3 class="font-display font-bold text-sm tracking-widest uppercase mb-1" style="color:#ffaa00">{t("docs.flows.automatic.title")}</h3>
-            <p class="text-muted text-xs mb-4">{t("docs.flows.automatic.desc")}</p>
+            <h3 class="font-display font-semibold text-lg mb-1" style="color:#8a5200">{t("docs.flows.automatic.title")}</h3>
+            <p class="text-muted text-sm mb-4">{t("docs.flows.automatic.desc")}</p>
             <div class="flex flex-wrap items-center gap-2">
               <span class="flow-node">{t("docs.flows.nodes.brainstorm")}<br/><span class="flow-cmd">/add-brainstorm</span></span>
-              <span class="flow-arrow" style="color:#ffaa00">→</span>
+              <span class="flow-arrow" style="color:#8a5200">→</span>
               <span class="flow-node">{t("docs.flows.nodes.new")}<br/><span class="flow-cmd">/add-new</span></span>
-              <span class="flow-arrow" style="color:#ffaa00">→</span>
+              <span class="flow-arrow" style="color:#8a5200">→</span>
               <span class="flow-node">{t("docs.flows.nodes.plan")}<br/><span class="flow-cmd">/add-plan</span></span>
-              <span class="flow-arrow" style="color:#ffaa00">→</span>
-              <span class="flow-node" style="border-color:#ffaa00;background:rgba(255,170,0,0.05)">{t("docs.flows.nodes.buildFinal")}<br/><span class="flow-cmd" style="color:#ffaa00">/add-build</span></span>
-              <span class="flow-arrow" style="color:#ffaa00">→</span>
+              <span class="flow-arrow" style="color:#8a5200">→</span>
+              <span class="flow-node" style="border-color:#8a5200;background:#fdf8ee">{t("docs.flows.nodes.buildFinal")}<br/><span class="flow-cmd" style="color:#8a5200">/add-build</span></span>
+              <span class="flow-arrow" style="color:#8a5200">→</span>
               <span class="flow-node">{t("docs.flows.nodes.prQuestion")}</span>
             </div>
           </div>
 
           <!-- Emergency -->
           <div>
-            <h3 class="font-display font-bold text-sm tracking-widest uppercase mb-1" style="color:#ff4444">{t("docs.flows.emergency.title")}</h3>
-            <p class="text-muted text-xs mb-4">{t("docs.flows.emergency.desc")}</p>
+            <h3 class="font-display font-semibold text-lg mb-1" style="color:#b42318">{t("docs.flows.emergency.title")}</h3>
+            <p class="text-muted text-sm mb-4">{t("docs.flows.emergency.desc")}</p>
             <div class="flex flex-wrap items-center gap-2">
-              <span class="flow-node" style="border-color:#ff4444;background:rgba(255,68,68,0.05)">{t("docs.flows.nodes.hotfix")}<br/><span class="flow-cmd" style="color:#ff4444">/add-hotfix</span></span>
-              <span class="flow-arrow" style="color:#ff4444">→</span>
+              <span class="flow-node" style="border-color:#b42318;background:#fef6f5">{t("docs.flows.nodes.hotfix")}<br/><span class="flow-cmd" style="color:#b42318">/add-hotfix</span></span>
+              <span class="flow-arrow" style="color:#b42318">→</span>
               <span class="flow-node">{t("docs.flows.nodes.done")}<br/><span class="flow-cmd">/add-done</span></span>
             </div>
           </div>
 
           <!-- Exploration -->
           <div>
-            <h3 class="font-display font-bold text-sm tracking-widest uppercase mb-1">{t("docs.flows.exploration.title")}</h3>
-            <p class="text-muted text-xs mb-4">{t("docs.flows.exploration.desc")}</p>
+            <h3 class="font-display font-semibold text-lg mb-1">{t("docs.flows.exploration.title")}</h3>
+            <p class="text-muted text-sm mb-4">{t("docs.flows.exploration.desc")}</p>
             <div class="flex flex-wrap items-center gap-2">
               <span class="flow-node">{t("docs.flows.nodes.brainstorm")}<br/><span class="flow-cmd">/add-brainstorm</span></span>
               <span class="flow-arrow">→</span>
@@ -394,24 +396,24 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
       </section>
 
       <!-- Divider -->
-      <div class="border-t border-white/5 my-16"></div>
+      <div class="border-t border-line my-16"></div>
 
       <!-- SCENARIOS -->
       <section id="scenarios" class="mb-20">
-        <p class="font-mono text-accent text-xs tracking-widest uppercase mb-4">{t("docs.sidebar.groups.reference")}</p>
-        <h2 id="scenarios-heading" class="font-display font-bold text-2xl sm:text-3xl mb-6">{t("docs.scenarios.heading")}</h2>
+        <p class="text-muted text-base mb-2">{t("docs.sidebar.groups.reference")}</p>
+        <h2 id="scenarios-heading" class="font-display font-semibold text-2xl sm:text-3xl leading-tight tracking-[-0.02em] mb-6">{t("docs.scenarios.heading")}</h2>
         <p class="text-muted-light mb-8">{t("docs.scenarios.intro")}</p>
 
         <div class="space-y-6">
           {t<ScenarioEntry[]>("docs.scenarios.items").map((sc, i) => (
-            <div class="border border-white/5 rounded-xl p-6 bg-white/[0.02]">
+            <div class="border border-line rounded-xl p-6 bg-surface">
               <div class="flex items-center gap-3 mb-3">
                 {scenarioTone[i] === "accent" ? (
                   <span class="text-accent font-mono text-xs px-2 py-0.5 rounded bg-accent/10 border border-accent/20">{sc.badge}</span>
                 ) : scenarioTone[i] === "amber" ? (
-                  <span class="font-mono text-xs px-2 py-0.5 rounded border" style="color:#ffaa00;background:rgba(255,170,0,0.1);border-color:rgba(255,170,0,0.2)">{sc.badge}</span>
+                  <span class="font-mono text-xs px-2 py-0.5 rounded border" style="color:#8a5200;background:#fbf3e4;border-color:#ead5ac">{sc.badge}</span>
                 ) : (
-                  <span class="font-mono text-xs px-2 py-0.5 rounded border" style="color:#ff4444;background:rgba(255,68,68,0.1);border-color:rgba(255,68,68,0.2)">{sc.badge}</span>
+                  <span class="font-mono text-xs px-2 py-0.5 rounded border" style="color:#b42318;background:#fdf0ee;border-color:#f1c9c4">{sc.badge}</span>
                 )}
                 <h3 class="font-display font-semibold">"{sc.title}"</h3>
               </div>
@@ -420,11 +422,11 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
                 {sc.steps.map((step, j) => (
                   <>
                     {scenarioStepTone[i][j] === "accent" ? (
-                      <span class="text-accent">{step.cmd}</span>
+                      <span class="text-foreground">{step.cmd}</span>
                     ) : scenarioStepTone[i][j] === "amber" ? (
-                      <span style="color:#ffaa00">{step.cmd}</span>
+                      <span style="color:#8a5200">{step.cmd}</span>
                     ) : (
-                      <span style="color:#ff4444">{step.cmd}</span>
+                      <span style="color:#b42318">{step.cmd}</span>
                     )} → {step.text}{j < sc.steps.length - 1 && <br/>}
                   </>
                 ))}
@@ -442,19 +444,19 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
       </section>
 
       <!-- Divider -->
-      <div class="border-t border-white/5 my-16"></div>
+      <div class="border-t border-line my-16"></div>
 
       <!-- SKILLS -->
       <section id="skills" class="mb-20">
-        <p class="font-mono text-accent text-xs tracking-widest uppercase mb-4">{t("docs.sidebar.groups.deepDive")}</p>
-        <h2 id="skills-heading" class="font-display font-bold text-2xl sm:text-3xl mb-4">{t("docs.skills.heading")}</h2>
+        <p class="text-muted text-base mb-2">{t("docs.sidebar.groups.deepDive")}</p>
+        <h2 id="skills-heading" class="font-display font-semibold text-2xl sm:text-3xl leading-tight tracking-[-0.02em] mb-4">{t("docs.skills.heading")}</h2>
         <p class="text-muted-light mb-8">{t("docs.skills.intro")}</p>
 
-        <div class="grid sm:grid-cols-2 gap-3">
+        <div class="border-t border-line-strong">
           {t<NamedEntry[]>("docs.skills.items").map((s) => (
-            <div class="flex items-start gap-3 p-3 rounded-lg border border-white/5 bg-white/[0.02]">
-              <code class="text-accent font-mono text-xs whitespace-nowrap mt-0.5">{s.name}</code>
-              <span class="text-muted-light text-xs">{s.desc}</span>
+            <div class="grid sm:grid-cols-[16rem_minmax(0,1fr)] gap-x-6 gap-y-1 py-3 border-b border-line">
+              <code class="text-foreground font-mono text-sm leading-6 break-all">{s.name}</code>
+              <span class="text-muted-light text-sm leading-6">{s.desc}</span>
             </div>
           ))}
         </div>
@@ -462,22 +464,22 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
 
       <!-- OPTIONAL FEATURES -->
       <section id="features" class="mb-20">
-        <h2 id="features-heading" class="font-display font-bold text-2xl sm:text-3xl mb-4">{t("docs.features.heading")}</h2>
+        <h2 id="features-heading" class="font-display font-semibold text-2xl sm:text-3xl leading-tight tracking-[-0.02em] mb-4">{t("docs.features.heading")}</h2>
         <p class="text-muted-light mb-6" set:html={t("docs.features.intro")} />
 
         <div class="space-y-3">
           {t<NamedEntry[]>("docs.features.items").map((feat) => (
-            <div class="border border-white/5 rounded-lg p-4 bg-white/[0.02]">
+            <div class="border border-line rounded-lg p-4 bg-surface">
               <div class="flex items-center gap-3 mb-2">
                 <code class="text-accent font-mono text-sm">{feat.name}</code>
                 {feat.name === "tdd-pipeline" ? (
-                  <span class="text-xs text-surface bg-accent/80 px-2 py-0.5 rounded font-mono">{t("docs.features.enabledByDefault")}</span>
+                  <span class="text-xs text-white bg-ink px-2 py-0.5 rounded font-mono">{t("docs.features.enabledByDefault")}</span>
                 ) : (
-                  <span class="text-xs text-muted-light bg-white/10 px-2 py-0.5 rounded font-mono">{t("docs.features.disabledByDefault")}</span>
+                  <span class="text-xs text-muted-light bg-line px-2 py-0.5 rounded font-mono">{t("docs.features.disabledByDefault")}</span>
                 )}
               </div>
               <p class="text-muted-light text-sm mb-1" set:html={feat.desc} />
-              <p class="text-muted text-xs">{t("docs.features.injectedInto")} {featureTargets[feat.name].map((cmd, k) => (<>{k > 0 && ", "}<code class="font-mono">{cmd}</code></>))}</p>
+              <p class="text-muted text-sm">{t("docs.features.injectedInto")} {featureTargets[feat.name].map((cmd, k) => (<>{k > 0 && ", "}<code class="font-mono">{cmd}</code></>))}</p>
             </div>
           ))}
         </div>
@@ -486,7 +488,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
 
       <!-- AGENT MODE -->
       <section id="agent-mode" class="mb-20">
-        <h2 id="agent-mode-heading" class="font-display font-bold text-2xl sm:text-3xl mb-4">{t("docs.agentMode.heading")}</h2>
+        <h2 id="agent-mode-heading" class="font-display font-semibold text-2xl sm:text-3xl leading-tight tracking-[-0.02em] mb-4">{t("docs.agentMode.heading")}</h2>
         <p class="text-muted-light mb-6">{t("docs.agentMode.intro")}</p>
 
         <div class="space-y-6">
@@ -494,7 +496,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
             <p class="text-foreground text-sm font-semibold mb-2">{t("docs.agentMode.turnOn")}</p>
             <div class="space-y-2">
               <CommandLine command="npx codeadd install --providers claude --enable-feature agent-mode" />
-              <p class="text-muted text-xs" set:html={t("docs.agentMode.alreadyUsing")} />
+              <p class="text-muted text-sm" set:html={t("docs.agentMode.alreadyUsing")} />
             </div>
           </div>
 
@@ -502,7 +504,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
             <p class="text-foreground text-sm font-semibold mb-3">{t("docs.agentMode.howTitle")}</p>
             <ol class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {t<{ title: string; desc: string }[]>("docs.agentMode.steps").map((step, i) => (
-                <li class="bg-white/[0.03] border border-white/10 rounded-lg p-4">
+                <li class="bg-canvas border border-line rounded-lg p-4">
                   <p class="text-accent font-mono text-xs mb-1">{i + 1}</p>
                   <p class="text-foreground text-sm font-semibold mb-1">{step.title}</p>
                   <p class="text-muted-light text-sm">{step.desc}</p>
@@ -525,65 +527,65 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
             <blockquote class="border-l-2 border-accent pl-4 text-foreground text-sm italic">{t("docs.agentMode.quote")}</blockquote>
           </div>
 
-          <p class="text-muted text-xs" set:html={t("docs.agentMode.footer")} />
+          <p class="text-muted text-sm" set:html={t("docs.agentMode.footer")} />
         </div>
         <DocsVideoEmbed sectionId="agent-mode" />
       </section>
 
       <!-- PLUGINS -->
       <section id="plugins" class="mb-20">
-        <h2 id="plugins-heading" class="font-display font-bold text-2xl sm:text-3xl mb-4">{t("docs.plugins.heading")}</h2>
+        <h2 id="plugins-heading" class="font-display font-semibold text-2xl sm:text-3xl leading-tight tracking-[-0.02em] mb-4">{t("docs.plugins.heading")}</h2>
         <p class="text-muted-light mb-6" set:html={t("docs.plugins.intro")} />
 
         <div class="grid sm:grid-cols-3 gap-4 mb-8">
-          <div class="p-4 rounded-lg border border-white/5 bg-white/[0.02] hover:border-accent/20 transition-colors">
+          <div class="p-4 rounded-lg border border-line bg-surface hover:border-line-strong transition-colors">
             <div class="flex items-center gap-2 mb-2">
               <code class="text-accent font-mono text-sm font-bold">gitnexus</code>
-              <span class="text-xs text-muted border border-white/10 px-2 py-0.5 rounded font-mono">mcp</span>
+              <span class="text-xs text-muted border border-line px-2 py-0.5 rounded font-mono">mcp</span>
             </div>
             <p class="text-muted-light text-sm mb-2">{t("docs.plugins.gitnexus.card")}</p>
-            <p class="text-muted text-xs" set:html={`${t("docs.plugins.usedBy")} ${codeList(gitnexusCommands)}`} />
+            <p class="text-muted text-sm" set:html={`${t("docs.plugins.usedBy")} ${codeList(gitnexusCommands)}`} />
           </div>
-          <div class="p-4 rounded-lg border border-white/5 bg-white/[0.02] hover:border-accent/20 transition-colors">
+          <div class="p-4 rounded-lg border border-line bg-surface hover:border-line-strong transition-colors">
             <div class="flex items-center gap-2 mb-2">
               <code class="text-accent font-mono text-sm font-bold">playwright</code>
-              <span class="text-xs text-muted border border-white/10 px-2 py-0.5 rounded font-mono">mcp</span>
+              <span class="text-xs text-muted border border-line px-2 py-0.5 rounded font-mono">mcp</span>
             </div>
             <p class="text-muted-light text-sm mb-2">{t("docs.plugins.playwright.card")}</p>
-            <p class="text-muted text-xs" set:html={`${t("docs.plugins.usedBy")} ${codeList(["add-review"])}`} />
+            <p class="text-muted text-sm" set:html={`${t("docs.plugins.usedBy")} ${codeList(["add-review"])}`} />
           </div>
-          <div class="p-4 rounded-lg border border-white/5 bg-white/[0.02] hover:border-accent/20 transition-colors">
+          <div class="p-4 rounded-lg border border-line bg-surface hover:border-line-strong transition-colors">
             <div class="flex items-center gap-2 mb-2">
               <code class="text-accent font-mono text-sm font-bold">design</code>
-              <span class="text-xs text-muted border border-white/10 px-2 py-0.5 rounded font-mono">skill</span>
+              <span class="text-xs text-muted border border-line px-2 py-0.5 rounded font-mono">skill</span>
             </div>
             <p class="text-muted-light text-sm mb-2">{t("docs.plugins.design.card")}</p>
-            <p class="text-muted text-xs" set:html={`${t("docs.plugins.usedBy")} ${codeList(["add-plan"])}`} />
+            <p class="text-muted text-sm" set:html={`${t("docs.plugins.usedBy")} ${codeList(["add-plan"])}`} />
           </div>
         </div>
-        <p class="text-muted text-xs mb-8" set:html={t("docs.plugins.notSure")} />
+        <p class="text-muted text-sm mb-8" set:html={t("docs.plugins.notSure")} />
 
         <!-- gitnexus -->
-        <div class="border border-white/5 rounded-xl p-6 bg-white/[0.02] space-y-6">
+        <div class="border border-line rounded-xl p-6 bg-surface space-y-6">
 
           <!-- Header -->
           <div>
             <div class="flex flex-wrap items-center gap-3 mb-2">
               <code class="text-accent font-mono text-lg font-bold">gitnexus</code>
-              <span class="text-xs text-muted border border-white/10 px-2 py-0.5 rounded font-mono">{t("docs.plugins.disabledByDefault")}</span>
-              <span class="text-xs text-muted border border-white/10 px-2 py-0.5 rounded font-mono">mcp</span>
+              <span class="text-xs text-muted border border-line px-2 py-0.5 rounded font-mono">{t("docs.plugins.disabledByDefault")}</span>
+              <span class="text-xs text-muted border border-line px-2 py-0.5 rounded font-mono">mcp</span>
             </div>
             <p class="text-muted-light text-sm mb-1">{t("docs.plugins.gitnexus.summary")}</p>
-            <p class="text-muted text-xs mb-1" set:html={`${t("docs.plugins.injectsInto")} ${codeList(gitnexusCommands)}`} />
-            <p class="text-muted text-xs mb-1" set:html={`${t("docs.plugins.injectsAgents")} ${codeList(["discovery-agent", "architecture-agent", "system-design-agent", "backend-agent", "database-agent", "frontend-agent", "ux-agent", "ux-flow-agent", "reviewer-agent"])}`} />
-            <p class="text-muted text-xs" set:html={`${t("docs.plugins.activatesSkill")} ${codeList(["add--gitnexus"])} ${t("docs.plugins.gitnexus.skillDesc")}`} />
-            <p class="text-muted text-xs mt-1"><a href="https://github.com/abhigyanpatwari/GitNexus" target="_blank" rel="noopener" class="text-accent underline underline-offset-2 hover:text-accent-dim">github.com/abhigyanpatwari/GitNexus</a></p>
+            <p class="text-muted text-sm mb-1" set:html={`${t("docs.plugins.injectsInto")} ${codeList(gitnexusCommands)}`} />
+            <p class="text-muted text-sm mb-1" set:html={`${t("docs.plugins.injectsAgents")} ${codeList(["discovery-agent", "architecture-agent", "system-design-agent", "backend-agent", "database-agent", "frontend-agent", "ux-agent", "ux-flow-agent", "reviewer-agent"])}`} />
+            <p class="text-muted text-sm" set:html={`${t("docs.plugins.activatesSkill")} ${codeList(["add--gitnexus"])} ${t("docs.plugins.gitnexus.skillDesc")}`} />
+            <p class="text-muted text-sm mt-1"><a href="https://github.com/abhigyanpatwari/GitNexus" target="_blank" rel="noopener" class="text-accent underline underline-offset-2 hover:text-accent-dim">github.com/abhigyanpatwari/GitNexus</a></p>
           </div>
 
           <!-- Step 1: Install prerequisite -->
           <div>
             <p class="text-foreground text-sm font-semibold mb-2">{t("docs.plugins.gitnexus.installTitle")}</p>
-            <p class="text-muted-light text-xs mb-2" set:html={t("docs.plugins.gitnexus.installText")} />
+            <p class="text-muted-light text-sm mb-2" set:html={t("docs.plugins.gitnexus.installText")} />
             <CommandLine command="npm install -g gitnexus" />
           </div>
 
@@ -592,7 +594,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
             <p class="text-foreground text-sm font-semibold mb-2">{t("docs.plugins.enableTitle")}</p>
             <div class="space-y-2">
               <CommandLine command="npx codeadd plugins enable gitnexus" />
-              <div class="flex items-center gap-2 bg-white/[0.03] border border-white/10 rounded-lg px-4 py-3 font-mono text-sm">
+              <div class="flex items-center gap-2 bg-canvas border border-line rounded-lg px-4 py-3 font-mono text-sm">
                 <span class="text-muted select-none">{t("docs.plugins.disableLater")}</span>
               </div>
               <CommandLine command="npx codeadd plugins disable gitnexus" />
@@ -602,36 +604,36 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
           <!-- Step 3: Post-enable setup -->
           <div>
             <p class="text-foreground text-sm font-semibold mb-2">{t("docs.plugins.gitnexus.wireTitle")}</p>
-            <p class="text-muted-light text-xs mb-2" set:html={t("docs.plugins.gitnexus.wireText")} />
+            <p class="text-muted-light text-sm mb-2" set:html={t("docs.plugins.gitnexus.wireText")} />
             <div class="space-y-2">
               <CommandLine command="claude mcp add gitnexus -- npx -y gitnexus@latest mcp" />
               <CommandLine command="gitnexus analyze --skip-agents-md" />
             </div>
-            <p class="text-muted text-xs mt-2" set:html={t("docs.plugins.gitnexus.verify")} />
+            <p class="text-muted text-sm mt-2" set:html={t("docs.plugins.gitnexus.verify")} />
           </div>
 
         </div>
 
         <!-- playwright -->
-        <div class="border border-white/5 rounded-xl p-6 bg-white/[0.02] space-y-6 mt-6">
+        <div class="border border-line rounded-xl p-6 bg-surface space-y-6 mt-6">
 
           <!-- Header -->
           <div>
             <div class="flex flex-wrap items-center gap-3 mb-2">
               <code class="text-accent font-mono text-lg font-bold">playwright</code>
-              <span class="text-xs text-muted border border-white/10 px-2 py-0.5 rounded font-mono">{t("docs.plugins.disabledByDefault")}</span>
-              <span class="text-xs text-muted border border-white/10 px-2 py-0.5 rounded font-mono">mcp</span>
+              <span class="text-xs text-muted border border-line px-2 py-0.5 rounded font-mono">{t("docs.plugins.disabledByDefault")}</span>
+              <span class="text-xs text-muted border border-line px-2 py-0.5 rounded font-mono">mcp</span>
             </div>
             <p class="text-muted-light text-sm mb-1">{t("docs.plugins.playwright.summary")}</p>
-            <p class="text-muted text-xs mb-1" set:html={`${t("docs.plugins.injectsInto")} ${codeList(["add-review"])}`} />
-            <p class="text-muted text-xs" set:html={`${t("docs.plugins.injectsAgent")} ${codeList(["qa-agent"])}`} />
-            <p class="text-muted text-xs mt-1"><a href="https://github.com/microsoft/playwright-mcp" target="_blank" rel="noopener" class="text-accent underline underline-offset-2 hover:text-accent-dim">github.com/microsoft/playwright-mcp</a></p>
+            <p class="text-muted text-sm mb-1" set:html={`${t("docs.plugins.injectsInto")} ${codeList(["add-review"])}`} />
+            <p class="text-muted text-sm" set:html={`${t("docs.plugins.injectsAgent")} ${codeList(["qa-agent"])}`} />
+            <p class="text-muted text-sm mt-1"><a href="https://github.com/microsoft/playwright-mcp" target="_blank" rel="noopener" class="text-accent underline underline-offset-2 hover:text-accent-dim">github.com/microsoft/playwright-mcp</a></p>
           </div>
 
           <!-- Step 1: Install prerequisite -->
           <div>
             <p class="text-foreground text-sm font-semibold mb-2">{t("docs.plugins.playwright.installTitle")}</p>
-            <p class="text-muted-light text-xs mb-2" set:html={t("docs.plugins.playwright.installText")} />
+            <p class="text-muted-light text-sm mb-2" set:html={t("docs.plugins.playwright.installText")} />
             <CommandLine command="npx --yes @playwright/mcp@latest --version" />
           </div>
 
@@ -640,7 +642,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
             <p class="text-foreground text-sm font-semibold mb-2">{t("docs.plugins.enableTitle")}</p>
             <div class="space-y-2">
               <CommandLine command="npx codeadd plugins enable playwright" />
-              <div class="flex items-center gap-2 bg-white/[0.03] border border-white/10 rounded-lg px-4 py-3 font-mono text-sm">
+              <div class="flex items-center gap-2 bg-canvas border border-line rounded-lg px-4 py-3 font-mono text-sm">
                 <span class="text-muted select-none">{t("docs.plugins.disableLater")}</span>
               </div>
               <CommandLine command="npx codeadd plugins disable playwright" />
@@ -650,41 +652,41 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
           <!-- Step 3: Set up and run -->
           <div>
             <p class="text-foreground text-sm font-semibold mb-2">{t("docs.plugins.playwright.runTitle")}</p>
-            <p class="text-muted-light text-xs mb-2">{t("docs.plugins.playwright.runText")}</p>
+            <p class="text-muted-light text-sm mb-2">{t("docs.plugins.playwright.runText")}</p>
             <div class="space-y-2">
               <CommandLine command="/add-qa-setup" />
               <CommandLine command={"/add-review <feature-id>"} />
             </div>
-            <p class="text-muted text-xs mt-2" set:html={t("docs.plugins.playwright.verify")} />
+            <p class="text-muted text-sm mt-2" set:html={t("docs.plugins.playwright.verify")} />
           </div>
 
         </div>
 
         <!-- design -->
-        <div class="border border-white/5 rounded-xl p-6 bg-white/[0.02] space-y-6 mt-6">
+        <div class="border border-line rounded-xl p-6 bg-surface space-y-6 mt-6">
 
           <!-- Header -->
           <div>
             <div class="flex flex-wrap items-center gap-3 mb-2">
               <code class="text-accent font-mono text-lg font-bold">design</code>
-              <span class="text-xs text-muted border border-white/10 px-2 py-0.5 rounded font-mono">{t("docs.plugins.disabledByDefault")}</span>
-              <span class="text-xs text-muted border border-white/10 px-2 py-0.5 rounded font-mono">skill</span>
+              <span class="text-xs text-muted border border-line px-2 py-0.5 rounded font-mono">{t("docs.plugins.disabledByDefault")}</span>
+              <span class="text-xs text-muted border border-line px-2 py-0.5 rounded font-mono">skill</span>
             </div>
             <p class="text-muted-light text-sm mb-1" set:html={t("docs.plugins.design.summary")} />
-            <p class="text-muted text-xs mb-1" set:html={`${t("docs.plugins.injectsInto")} ${codeList(["add-plan"])}`} />
-            <p class="text-muted text-xs" set:html={`${t("docs.plugins.injectsAgents")} ${codeList(["ux-flow-agent", "ux-layout-agent"])}, ${codeList(["ux-agent"])} ${t("docs.plugins.critiqueMode")}`} />
-            <p class="text-muted text-xs mt-1"><a href="https://github.com/nextlevelbuilder/ui-ux-pro-max-skill" target="_blank" rel="noopener" class="text-accent underline underline-offset-2 hover:text-accent-dim">github.com/nextlevelbuilder/ui-ux-pro-max-skill</a></p>
+            <p class="text-muted text-sm mb-1" set:html={`${t("docs.plugins.injectsInto")} ${codeList(["add-plan"])}`} />
+            <p class="text-muted text-sm" set:html={`${t("docs.plugins.injectsAgents")} ${codeList(["ux-flow-agent", "ux-layout-agent"])}, ${codeList(["ux-agent"])} ${t("docs.plugins.critiqueMode")}`} />
+            <p class="text-muted text-sm mt-1"><a href="https://github.com/nextlevelbuilder/ui-ux-pro-max-skill" target="_blank" rel="noopener" class="text-accent underline underline-offset-2 hover:text-accent-dim">github.com/nextlevelbuilder/ui-ux-pro-max-skill</a></p>
           </div>
 
           <!-- Step 1: Install prerequisite -->
           <div>
             <p class="text-foreground text-sm font-semibold mb-2">{t("docs.plugins.design.installTitle")}</p>
-            <p class="text-muted-light text-xs mb-2" set:html={t("docs.plugins.design.installText")} />
+            <p class="text-muted-light text-sm mb-2" set:html={t("docs.plugins.design.installText")} />
             <div class="space-y-2">
               <CommandLine command="/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill" />
               <CommandLine command="/plugin install ui-ux-pro-max@ui-ux-pro-max-skill" />
             </div>
-            <p class="text-muted-light text-xs mt-3 mb-2" set:html={t("docs.plugins.design.anyProvider")} />
+            <p class="text-muted-light text-sm mt-3 mb-2" set:html={t("docs.plugins.design.anyProvider")} />
             <div class="space-y-2">
               <CommandLine command="npm install -g ui-ux-pro-max-cli" />
               <CommandLine command={"uipro init --ai <claude|codex|cursor|antigravity|opencode|zcode>"} />
@@ -696,12 +698,12 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
             <p class="text-foreground text-sm font-semibold mb-2">{t("docs.plugins.enableTitle")}</p>
             <div class="space-y-2">
               <CommandLine command="npx codeadd plugins enable design" />
-              <div class="flex items-center gap-2 bg-white/[0.03] border border-white/10 rounded-lg px-4 py-3 font-mono text-sm">
+              <div class="flex items-center gap-2 bg-canvas border border-line rounded-lg px-4 py-3 font-mono text-sm">
                 <span class="text-muted select-none">{t("docs.plugins.disableLater")}</span>
               </div>
               <CommandLine command="npx codeadd plugins disable design" />
             </div>
-            <p class="text-muted text-xs mt-2" set:html={t("docs.plugins.design.pythonNote")} />
+            <p class="text-muted text-sm mt-2" set:html={t("docs.plugins.design.pythonNote")} />
           </div>
 
         </div>
@@ -711,7 +713,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
 
       <!-- PROVIDERS -->
       <section id="providers" class="mb-20">
-        <h2 id="providers-heading" class="font-display font-bold text-2xl sm:text-3xl mb-6">{t("docs.providers.heading")}</h2>
+        <h2 id="providers-heading" class="font-display font-semibold text-2xl sm:text-3xl leading-tight tracking-[-0.02em] mb-6">{t("docs.providers.heading")}</h2>
         <p class="text-muted-light mb-8">
           {t("docs.providers.intro")}
         </p>
@@ -719,13 +721,13 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
             <thead>
-              <tr class="border-b border-white/10">
+              <tr class="border-b border-line">
                 <th class="text-left py-3 pr-4 font-display font-semibold text-foreground">{t("docs.providers.provider")}</th>
                 <th class="text-left py-3 pr-4 font-display font-semibold text-foreground">{t("docs.providers.directory")}</th>
                 <th class="text-left py-3 font-display font-semibold text-foreground">{t("docs.providers.format")}</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-white/5">
+            <tbody class="divide-y divide-line">
               {providers.map((p) => (
                 <tr>
                   <td class="py-3 pr-4 text-muted-light">{p.name}</td>
@@ -736,19 +738,19 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
             </tbody>
           </table>
         </div>
-        <p class="text-muted text-xs mt-4" set:html={t("docs.providers.caveat")} />
+        <p class="text-muted text-sm mt-4" set:html={t("docs.providers.caveat")} />
         <DocsVideoLink sectionId="providers" />
       </section>
 
       <!-- STRUCTURE -->
       <section id="docs-branch" class="mb-20">
-        <h2 id="docs-branch-heading" class="font-display font-bold text-2xl sm:text-3xl mb-4">{t("docs.docsBranch.heading")}</h2>
+        <h2 id="docs-branch-heading" class="font-display font-semibold text-2xl sm:text-3xl leading-tight tracking-[-0.02em] mb-4">{t("docs.docsBranch.heading")}</h2>
         <p class="text-muted-light mb-6" set:html={t("docs.docsBranch.intro")} />
 
         <div class="space-y-3">
           {t<{ label: string; desc: string }[]>("docs.docsBranch.rows").map((row) => (
-            <div class="flex items-start gap-4 p-4 rounded-lg border border-white/5 bg-white/[0.02]">
-              <span class="text-accent font-mono text-sm whitespace-nowrap">{row.label}</span>
+            <div class="flex flex-col sm:flex-row items-start gap-1 sm:gap-4 p-4 rounded-lg border border-line bg-surface">
+              <span class="text-foreground text-sm font-semibold sm:w-40 shrink-0">{row.label}</span>
               <span class="text-muted-light text-sm" set:html={row.desc} />
             </div>
           ))}
@@ -756,7 +758,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
 
         <h3 class="font-display font-semibold text-lg mt-8 mb-4">{t("docs.docsBranch.migrateTitle")}</h3>
         <p class="text-muted-light mb-4" set:html={t("docs.docsBranch.migrateIntro")} />
-        <div class="bg-white/[0.03] border border-white/10 rounded-xl p-6 font-mono text-sm space-y-3">
+        <div class="bg-canvas border border-line rounded-xl p-6 font-mono text-sm space-y-3">
           <CommandLine command="npx codeadd docs migrate --dry-run" bare />
           <CommandLine command="npx codeadd docs migrate" bare />
         </div>
@@ -764,12 +766,12 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
       </section>
 
       <section id="structure" class="mb-20">
-        <h2 id="structure-heading" class="font-display font-bold text-2xl sm:text-3xl mb-6">{t("docs.structure.heading")}</h2>
+        <h2 id="structure-heading" class="font-display font-semibold text-2xl sm:text-3xl leading-tight tracking-[-0.02em] mb-6">{t("docs.structure.heading")}</h2>
         <p class="text-muted-light mb-6">
           {t("docs.structure.intro")}
         </p>
 
-        <div class="bg-white/[0.03] border border-white/10 rounded-xl p-6 font-mono text-sm leading-loose">
+        <div class="bg-canvas border border-line rounded-xl p-6 font-mono text-sm leading-loose">
           <span class="text-accent">code-addiction/</span><br/>
           <span class="text-foreground">├── agent-mode/</span><span class="text-muted ml-4">{t("docs.structure.agentMode")}</span><br/>
           <span class="text-foreground">├── cli/</span><span class="text-muted ml-12">{t("docs.structure.cli")}</span><br/>
@@ -783,8 +785,8 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
 
       <!-- ECOSYSTEM MAP -->
       <section id="ecosystem" class="mb-20">
-        <p class="font-mono text-accent text-xs tracking-widest uppercase mb-4">{t("docs.sidebar.groups.deepDive")}</p>
-        <h2 id="ecosystem-heading" class="font-display font-bold text-2xl sm:text-3xl mb-4">{t("docs.ecosystem.heading")}</h2>
+        <p class="text-muted text-base mb-2">{t("docs.sidebar.groups.deepDive")}</p>
+        <h2 id="ecosystem-heading" class="font-display font-semibold text-2xl sm:text-3xl leading-tight tracking-[-0.02em] mb-4">{t("docs.ecosystem.heading")}</h2>
         <p class="text-muted-light mb-6">
           {t("docs.ecosystem.intro")}
         </p>
@@ -792,44 +794,44 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
         <!-- Legend + filters -->
         <div class="flex flex-wrap items-center gap-4 mb-4">
           <div class="flex items-center gap-4 text-xs text-muted-light">
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#a78bfa"></span>{t("docs.ecosystem.commands")}</span>
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#22d3ee"></span>{t("docs.ecosystem.skills")}</span>
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#34d399"></span>{t("docs.ecosystem.agents")}</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#1b4fd1"></span>{t("docs.ecosystem.commands")}</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#0f7b83"></span>{t("docs.ecosystem.skills")}</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#8a5200"></span>{t("docs.ecosystem.agents")}</span>
           </div>
           <div class="flex items-center gap-2 ml-auto flex-wrap">
-            <input id="eco-search" type="text" placeholder={t("docs.ecosystem.filterPlaceholder")} aria-label={t("docs.ecosystem.filterAria")} class="bg-white/[0.04] border border-white/10 rounded-md px-2.5 py-1 text-xs text-foreground placeholder-muted focus:border-accent/40 font-mono w-32"/>
-            <button data-filter="all" class="eco-btn text-xs px-3 py-1 rounded-md border border-accent bg-accent text-surface font-mono">{t("docs.ecosystem.all")}</button>
-            <button data-filter="command" class="eco-btn text-xs px-3 py-1 rounded-md border border-white/10 text-muted-light hover:text-foreground font-mono">{t("docs.ecosystem.commands")}</button>
-            <button data-filter="skill" class="eco-btn text-xs px-3 py-1 rounded-md border border-white/10 text-muted-light hover:text-foreground font-mono">{t("docs.ecosystem.skills")}</button>
-            <button data-filter="agent" class="eco-btn text-xs px-3 py-1 rounded-md border border-white/10 text-muted-light hover:text-foreground font-mono">{t("docs.ecosystem.agents")}</button>
+            <input id="eco-search" type="text" placeholder={t("docs.ecosystem.filterPlaceholder")} aria-label={t("docs.ecosystem.filterAria")} class="bg-surface border border-line rounded-md px-2.5 py-1 text-xs text-foreground placeholder-muted focus:border-accent/40 font-mono w-32"/>
+            <button data-filter="all" class="eco-btn text-xs px-3 py-1 rounded-md border border-ink bg-ink text-white font-mono">{t("docs.ecosystem.all")}</button>
+            <button data-filter="command" class="eco-btn text-xs px-3 py-1 rounded-md border border-line text-muted-light hover:text-foreground font-mono">{t("docs.ecosystem.commands")}</button>
+            <button data-filter="skill" class="eco-btn text-xs px-3 py-1 rounded-md border border-line text-muted-light hover:text-foreground font-mono">{t("docs.ecosystem.skills")}</button>
+            <button data-filter="agent" class="eco-btn text-xs px-3 py-1 rounded-md border border-line text-muted-light hover:text-foreground font-mono">{t("docs.ecosystem.agents")}</button>
           </div>
         </div>
 
         <!-- Graph + browse sidebar -->
         <div class="flex flex-col lg:flex-row gap-4 items-stretch lg:items-start">
           <div id="eco-graph-wrap" class="flex-1 relative min-w-0">
-            <div id="eco-cy" class="h-[60vh] lg:h-[720px] rounded-xl border border-white/10 bg-[#0a0a0f] text-sm text-muted-light p-4"></div>
-            <div class="absolute top-3 right-3 flex flex-col gap-1 bg-[#0a0a0f]/80 border border-white/10 rounded-lg p-1 backdrop-blur-sm">
+            <div id="eco-cy" class="h-[60vh] lg:h-[720px] rounded-xl border border-line bg-canvas text-sm text-muted-light p-4"></div>
+            <div class="absolute top-3 right-3 flex flex-col gap-1 bg-surface/90 border border-line rounded-lg p-1 backdrop-blur-sm">
               <button id="eco-zoom-in" title={t("docs.ecosystem.zoomIn")} class="eco-ctrl"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v12m6-6H6"/></svg></button>
               <button id="eco-zoom-out" title={t("docs.ecosystem.zoomOut")} class="eco-ctrl"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M18 12H6"/></svg></button>
               <button id="eco-fit" title={t("docs.ecosystem.fit")} class="eco-ctrl"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg></button>
-              <div class="h-px bg-white/10 my-0.5"></div>
+              <div class="h-px bg-line my-0.5"></div>
               <button id="eco-fullscreen" title={t("docs.ecosystem.fullscreen")} class="eco-ctrl"><svg id="eco-fs-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4h4M16 4h4v4M4 16v4h4M16 20h4v-4"/></svg></button>
             </div>
-            <div class="absolute bottom-3 left-3 text-xs text-muted-light font-mono pointer-events-none select-none bg-[#0a0a0f]/70 px-2 py-1 rounded">
+            <div class="absolute bottom-3 left-3 text-xs text-muted-light font-mono pointer-events-none select-none bg-surface/90 px-2 py-1 rounded">
               {t("docs.ecosystem.hint")}
             </div>
           </div>
-          <aside id="eco-sidebar" class="flex w-full lg:w-60 h-[360px] lg:h-[720px] shrink-0 rounded-xl border border-white/10 bg-white/[0.02] flex-col">
-            <div id="eco-inspect" class="hidden border-b border-white/10 p-4 shrink-0">
+          <aside id="eco-sidebar" class="flex w-full lg:w-60 h-[360px] lg:h-[720px] shrink-0 rounded-xl border border-line bg-surface flex-col">
+            <div id="eco-inspect" class="hidden border-b border-line p-4 shrink-0">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <p id="eco-panel-name" class="font-mono text-foreground font-bold text-sm break-all leading-tight"></p>
-                  <p id="eco-panel-type" class="font-mono text-xs uppercase tracking-widest mt-0.5"></p>
+                  <p id="eco-panel-type" class="font-mono text-sm mt-0.5"></p>
                 </div>
                 <button id="eco-panel-close" class="text-muted hover:text-foreground text-xs leading-none shrink-0">✕</button>
               </div>
-              <div id="eco-panel-body" class="text-xs text-muted-light space-y-2 mt-3 max-h-48 overflow-y-auto"></div>
+              <div id="eco-panel-body" class="text-sm text-muted-light space-y-2 mt-3 max-h-48 overflow-y-auto"></div>
             </div>
             <div id="eco-browse" class="flex-1 overflow-y-auto p-3 space-y-3 min-h-0"></div>
             <p id="eco-empty" class="hidden p-4 text-xs text-muted-light" set:html={t("docs.ecosystem.empty")} />
@@ -838,10 +840,10 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
       </section>
 
       <!-- Footer -->
-      <footer class="border-t border-white/5 pt-8 mt-16 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted">
+      <footer class="border-t border-line pt-8 mt-16 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted">
         <div class="flex items-center gap-2">
-          <span class="font-display font-bold text-foreground"><span class="text-accent">+</span> code addiction</span>
-          <span class="ml-2">by brabos.ai</span>
+          <Logo />
+          <span class="ml-2">{t("home.footer.by")}</span>
         </div>
         <div class="flex items-center gap-4">
           <a href="https://github.com/brabos-ai/code-addiction" target="_blank" rel="noopener" class="hover:text-accent transition-colors">GitHub</a>
@@ -853,9 +855,9 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
   </div>
 
   <!-- Docs search: Pagefind UI, loaded on first open -->
-  <dialog id="docs-search" aria-label={t("docs.search.title")} class="m-auto mt-20 w-[min(42rem,calc(100vw-2rem))] max-h-[80vh] overflow-y-auto rounded-xl border border-white/10 bg-[#0a0a0f] p-4 text-foreground backdrop:bg-black/70">
+  <dialog id="docs-search" aria-label={t("docs.search.title")} class="m-auto mt-20 w-[min(42rem,calc(100vw-2rem))] max-h-[80vh] overflow-y-auto rounded-xl border border-line bg-canvas p-4 text-foreground backdrop:bg-ink/60">
     <div class="flex items-center justify-between mb-3">
-      <p class="font-mono text-accent text-xs tracking-widest uppercase">{t("docs.search.title")}</p>
+      <p class="text-foreground text-sm font-semibold">{t("docs.search.title")}</p>
       <button type="button" id="docs-search-close" class="text-muted-light hover:text-foreground text-sm" aria-label={t("docs.search.close")}>Esc</button>
     </div>
     <div id="docs-search-ui"></div>
@@ -986,7 +988,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
       const spy = new IntersectionObserver((entries) => {
         // The band is a thin strip near the top, so one section crosses it at a time.
         entries.forEach(entry => { if (entry.isIntersecting) setCurrent(entry.target.id); });
-      }, { rootMargin: '-72px 0px -75% 0px' });
+      }, { rootMargin: '-80px 0px -75% 0px' });
       document.querySelectorAll('section[id]').forEach(section => spy.observe(section));
     }
     }
@@ -994,8 +996,8 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
   </script>
 
   <style is:global>
-    .eco-list-item--active { background: rgba(255,255,255,0.06); }
-    .eco-list-item--active span:last-child { color: #f1f5f9; }
+    .eco-list-item--active { background: #e6edfc; }
+    .eco-list-item--active span:last-child { color: #141a22; }
     .eco-ctrl {
       display: flex;
       align-items: center;
@@ -1003,17 +1005,17 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
       width: 28px;
       height: 28px;
       border-radius: 4px;
-      color: #94a3b8;
+      color: #4d5866;
       transition: background-color 120ms, color 120ms;
     }
-    .eco-ctrl:hover { background: rgba(255,255,255,0.06); color: #f1f5f9; }
-    .eco-ctrl:active { background: rgba(255,255,255,0.1); }
+    .eco-ctrl:hover { background: #dde2e8; color: #141a22; }
+    .eco-ctrl:active { background: #c3cbd5; }
     #eco-graph-wrap.is-fullscreen {
       position: fixed;
       inset: 0;
       z-index: 100;
       padding: 16px;
-      background: #0a0a0f;
+      background: #ffffff;
     }
     #eco-graph-wrap.is-fullscreen #eco-cy {
       height: 100% !important;
@@ -1075,10 +1077,10 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
               'text-valign': 'bottom',
               'text-halign': 'center',
               'text-margin-y': 6,
-              'color': '#cbd5e1',
+              'color': '#141a22',
               'text-wrap': 'wrap',
               'text-max-width': 140,
-              'text-outline-color': '#0a0a0f',
+              'text-outline-color': '#f4f6f8',
               'text-outline-width': 2,
               'shape': 'ellipse',
               'width': 'mapData(degree, 1, 12, 10, 38)',
@@ -1095,29 +1097,29 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
           {
             selector: 'node[type="command"]',
             style: {
-              'background-color': '#a78bfa',
+              'background-color': '#1b4fd1',
               'label': 'data(label)',
             }
           },
           {
             selector: 'node[type="skill"]',
             style: {
-              'background-color': '#22d3ee',
+              'background-color': '#0f7b83',
             }
           },
           {
             selector: 'node[type="agent"]',
             style: {
-              'background-color': '#34d399',
+              'background-color': '#8a5200',
             }
           },
           {
             selector: 'node.highlighted',
             style: {
               'border-width': 2,
-              'border-color': '#ffffff',
+              'border-color': '#141a22',
               'border-opacity': 0.85,
-              'color': '#f1f5f9',
+              'color': '#141a22',
               'font-size': 11,
               'z-index': 999,
             }
@@ -1126,7 +1128,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
             selector: 'edge',
             style: {
               'width': 0.8,
-              'line-color': '#334155',
+              'line-color': '#aab5c2',
               'curve-style': 'bezier',
               'opacity': 0.55,
               'target-arrow-shape': 'none',
@@ -1136,7 +1138,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
             selector: 'edge.highlighted',
             style: {
               'width': 1.4,
-              'line-color': '#cbd5e1',
+              'line-color': '#4d5866',
               'opacity': 1,
               'z-index': 998,
             }
@@ -1248,17 +1250,17 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
         document.getElementById('eco-panel-name').textContent = n.data('id');
         var typeEl = document.getElementById('eco-panel-type');
         typeEl.textContent = (S.ecoTypes && S.ecoTypes[n.data('type')]) || n.data('type');
-        typeEl.style.color = TYPE_COLOR[n.data('type')] || '#cbd5e1';
+        typeEl.style.color = TYPE_COLOR[n.data('type')] || '#4d5866';
         var out = n.outgoers('node');
         var inc = n.incomers('node');
         var html = '';
         if (out.length) {
-          html += '<div><span class="text-foreground font-mono text-xs uppercase tracking-wide">' + S.ecoLoadsDispatches + '</span><ul class="mt-1 space-y-0.5">';
+          html += '<div><span class="text-foreground font-mono text-sm">' + S.ecoLoadsDispatches + '</span><ul class="mt-1 space-y-0.5">';
           out.each(function(x) { html += '<li class="font-mono text-xs truncate hover:text-foreground cursor-pointer eco-link" data-id="' + x.id() + '">' + x.id() + '</li>'; });
           html += '</ul></div>';
         }
         if (inc.length) {
-          html += '<div><span class="text-foreground font-mono text-xs uppercase tracking-wide">' + S.ecoUsedBy + '</span><ul class="mt-1 space-y-0.5">';
+          html += '<div><span class="text-foreground font-mono text-sm">' + S.ecoUsedBy + '</span><ul class="mt-1 space-y-0.5">';
           inc.each(function(x) { html += '<li class="font-mono text-xs truncate hover:text-foreground cursor-pointer eco-link" data-id="' + x.id() + '">' + x.id() + '</li>'; });
           html += '</ul></div>';
         }
@@ -1269,7 +1271,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
           li.addEventListener('click', function() { focusNode(li.dataset.id); });
         });
       }
-      var TYPE_COLOR = { command: '#a78bfa', skill: '#22d3ee', agent: '#34d399' };
+      var TYPE_COLOR = { command: '#1b4fd1', skill: '#0f7b83', agent: '#8a5200' };
 
       // Hover: highlight neighborhood + reveal labels (Obsidian-style)
       cy.on('mouseover', 'node', function(e) { highlightNode(e.target.id()); });
@@ -1286,15 +1288,15 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
         var items = nodes.filter(function(n) { return n.data.type === g.type; })
           .sort(function(a, b) { return a.data.id.localeCompare(b.data.id); });
         var lis = items.map(function(n) {
-          return '<li class="eco-list-item flex items-center gap-2 px-2 py-1 rounded cursor-pointer hover:bg-white/[0.04] transition-colors" data-id="' + n.data.id + '">' +
+          return '<li class="eco-list-item flex items-center gap-2 px-2 py-1 rounded cursor-pointer hover:bg-line/60 transition-colors" data-id="' + n.data.id + '">' +
             '<span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:' + g.color + '"></span>' +
-            '<span class="font-mono text-[11px] text-muted-light truncate">' + n.data.id + '</span></li>';
+            '<span class="font-mono text-xs text-muted-light truncate">' + n.data.id + '</span></li>';
         }).join('');
         var collapsedAttr = g.collapsed ? 'true' : 'false';
         var listStyle = g.collapsed ? ' style="display:none"' : '';
         var chevStyle = g.collapsed ? ' style="transform:rotate(-90deg)"' : '';
         return '<div data-type="' + g.type + '" data-collapsed="' + collapsedAttr + '">' +
-          '<button type="button" class="eco-group-toggle font-mono text-xs uppercase tracking-widest mb-1.5 px-2 w-full flex items-center justify-between hover:bg-white/[0.03] rounded py-0.5 transition-colors" style="color:' + g.color + '">' +
+          '<button type="button" class="eco-group-toggle font-mono text-sm mb-1.5 px-2 w-full flex items-center justify-between hover:bg-line/60 rounded py-0.5 transition-colors" style="color:' + g.color + '">' +
             '<span class="flex items-center gap-1.5">' +
               '<svg class="eco-chevron w-2.5 h-2.5 transition-transform"' + chevStyle + ' fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 9l-7 7-7-7"/></svg>' +
               g.label +
@@ -1363,9 +1365,9 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
       document.querySelectorAll('.eco-btn').forEach(function(btn) {
         btn.addEventListener('click', function() {
           document.querySelectorAll('.eco-btn').forEach(function(b) {
-            b.className = 'eco-btn text-xs px-3 py-1 rounded-md border border-white/10 text-muted-light hover:text-foreground font-mono';
+            b.className = 'eco-btn text-xs px-3 py-1 rounded-md border border-line text-muted-light hover:text-foreground font-mono';
           });
-          this.className = 'eco-btn text-xs px-3 py-1 rounded-md border border-accent bg-accent text-surface font-mono';
+          this.className = 'eco-btn text-xs px-3 py-1 rounded-md border border-ink bg-ink text-white font-mono';
           listState.filter = this.dataset.filter;
           applyListFilter();
         });
@@ -1484,9 +1486,9 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
           s.textContent =
             "import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';" +
             "mermaid.initialize({ startOnLoad: false, theme: 'base', securityLevel: 'strict', themeVariables: {" +
-            "background: '#050505', primaryColor: '#0b1f17', primaryTextColor: '#e8e8e8', primaryBorderColor: '#00ff88'," +
-            "secondaryColor: '#111111', tertiaryColor: '#050505', lineColor: '#00cc6a', textColor: '#e8e8e8'," +
-            "fontFamily: '\"Outfit Variable\", Outfit, sans-serif' } });" +
+            "background: '#ffffff', primaryColor: '#f4f6f8', primaryTextColor: '#141a22', primaryBorderColor: '#1b4fd1'," +
+            "secondaryColor: '#e6edfc', tertiaryColor: '#ffffff', lineColor: '#4d5866', textColor: '#141a22'," +
+            "fontFamily: '\"Instrument Sans Variable\", sans-serif' } });" +
             "var graphNode = document.getElementById('artefact-graph');" +
             "if (graphNode) Promise.resolve(mermaid.run({ nodes: [graphNode] })).catch(function (e) { console.warn('Diagram render skipped', e); });";
           document.body.appendChild(s);
@@ -1508,6 +1510,6 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
   document.addEventListener('astro:page-load', initMermaidGraph);
   </script>
   <style is:global>
-    section[id] { scroll-margin-top: 4.5rem; }
+    section[id] { scroll-margin-top: 5rem; }
   </style>
 </Layout>
