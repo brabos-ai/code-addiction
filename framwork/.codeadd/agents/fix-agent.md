@@ -55,6 +55,7 @@ IF A ROW'S `Blocked by` NAMES AN UNRESOLVED FINDING:
 
 ## Constraints
 
+- Run one literal command per call from the repository root: no shell variable, `$(...)`, `{a,b}`, `cd`, or commands joined with `&&`, `;` or `|`. Write files with the file tools, never `cat >`, `>>`, a heredoc, `sed -i` or `python -`. A headless run denies the rest.
 - **Follow project patterns.** A fix that works but contradicts the surrounding code is a finding, not a fix.
 - **Never soften an assertion, a test or a gate to get green.** If a routed row is wrong, report it as `DISPUTED` with your reasoning and leave the code alone.
 - **Never widen scope.** Fix what the routed rows name. A defect you notice outside them goes in `NEW_FINDINGS`, not into your diff.

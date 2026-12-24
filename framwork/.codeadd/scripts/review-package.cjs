@@ -27,6 +27,7 @@
 // ============================================
 
 const fs = require('node:fs');
+const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const USAGE = `Usage: review-package.cjs <BASE> <HEAD> <OUT_DIR>
@@ -76,6 +77,30 @@ function stripTrailingNewlines(s) {
 }
 
 /**
+ * A TDD plan (T-TEST lines under `## TDD` in the tasks.md beside OUT_DIR) is
+ * reviewed only after @test-agent's tests are committed: the ledger beside it
+ * must hold a `<area>: tests (` line. Refusing here stops the validator before
+ * it runs; the ledger alone refuses only after. No tasks.md or ledger: no check.
+ * @param {string} outDir - <FEATURE_DIR>/_build
+ * @returns {string} the refusal, or '' when packaging may go on
+ */
+function tddWithoutTests(outDir) {
+  const dir = path.dirname(path.resolve(outDir));
+  let tasks;
+  let ledger;
+  try {
+    tasks = fs.readFileSync(path.join(dir, 'tasks.md'), 'utf8');
+    ledger = fs.readFileSync(path.join(dir, 'build-ledger.md'), 'utf8');
+  } catch {
+    return '';
+  }
+  const tdd = tasks.split(/^## /m).find((part) => /^TDD\b/.test(part)) || '';
+  if (!/^- \[[ xX!]\] T-TEST-\d+/m.test(tdd)) return '';
+  if (/^[a-z][a-z-]*: tests \(/m.test(ledger)) return '';
+  return 'TDD plan, but build-ledger.md has no `<area>: tests (` line: dispatch @test-agent and commit its tests first, then package for the validator';
+}
+
+/**
  * Run the entry. Returns the process exit code; output goes to stdout/stderr.
  * @param {string[]} argv - arguments after the executable
  * @returns {number}
@@ -108,6 +133,9 @@ function buildPackage(argv) {
   if (commits === 0 && diff === '') {
     return refuse(`Empty range ${base}..${headRef} — there is nothing to review`);
   }
+
+  const untested = tddWithoutTests(outDir);
+  if (untested) return refuse(untested);
 
   const filesChanged = git(['diff', '--name-only', baseSha, headSha]).stdout
     .split('\n')

@@ -14,6 +14,8 @@ STEP tdd-pipeline.test-spec: Generate contract test cases
 
 **When to create:** ALWAYS — runs after all area subagents complete.
 
+**One specialist selected** (STEP add-plan.analyze-scope): ⛔ read {{skill:add--test-specification/SKILL.md}} first, whole (it is short): its rules decide how many cases each RF and RN gets. Then write `plan-test-spec.md` yourself, from the task and output format below, and dispatch nothing.
+
 **MANDATORY:** Load skill BEFORE dispatch: {{skill:add--test-specification/SKILL.md}}
 
 **Dispatch prompt:**
@@ -43,6 +45,8 @@ Rules:
 - Tests validate CONTRACT (input/output), NEVER internal implementation
 - Each RF generates at least 1 test case
 - Each RN generates positive AND negative test cases
+- Case IDs are C01, C02… (never T01, which names a plan task); one test per case, its name starting with the case ID
+- A behaviour that must stay unchanged is a case only with a real test that asserts it (a comment or an empty test is refused at commit); otherwise leave it out of the cases
 - Use nomenclature: [area]-[RF/RN]-[scenario]
 - Map test cases to test files
 
@@ -57,19 +61,19 @@ Use the EXACT format from the {{skill:add--test-specification/SKILL.md}} skill:
 
 | ID | Test Case | Area | RF/RN | Input | Expected Output | Verify |
 |----|-----------|------|-------|-------|-----------------|--------|
-| T01 | [max 10 words] | [backend/frontend/database] | [RF/RN ID] | [request/action] | [response/result] | [assertion] |
+| C01 | [max 10 words] | [backend/frontend/database] | [RF/RN ID] | [request/action] | [response/result] | [assertion] |
 
 ### Test File Mapping
 
 | Area | Test File | Test IDs |
 |------|-----------|----------|
-| [area] | [path] | [T01, T02...] |
+| [area] | [path] | [C01, C02...] |
 
 ### Coverage vs Requirements
 
 | RF/RN | Test Cases | Status |
 |-------|------------|----------|
-| [RF01] | [T01, T03] | ✅ |
+| [RF01] | [C01, C03] | ✅ |
 
 ## Rules
 - NO implementation code — only test specifications

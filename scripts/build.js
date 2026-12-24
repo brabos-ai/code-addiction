@@ -1684,9 +1684,14 @@ function assertArtefactGraph(graph) {
 const METADATA = {
   /** YAML frontmatter for markdown-based providers */
   mdFrontmatter(meta) {
-    return meta.skillFormat
-      ? `---\nname: ${meta.name}\ndescription: ${meta.description}\n---\n\n`
-      : `---\ndescription: ${meta.description}\n---\n\n`;
+    if (meta.skillFormat) return `---\nname: ${meta.name}\ndescription: ${meta.description}\n---\n\n`;
+    // `userOnly` is resolved per provider by commandStrategy.meta: a command that merges or
+    // pushes (`userOnly: true` in provider-map.json) on a provider whose capabilities declare
+    // `userOnlyCommands`. Claude Code lets the model invoke a command on its own unless the
+    // command says otherwise, so these carry the flag that keeps that call for the user.
+    const lines = [`description: ${meta.description}`];
+    if (meta.userOnly) lines.push('disable-model-invocation: true');
+    return `---\n${lines.join('\n')}\n---\n\n`;
   },
 };
 
@@ -2130,10 +2135,11 @@ const commandStrategy = {
   resolveProviders: (entry, map) => entry.providers ?? Object.keys(map.providers),
   outRoot: (provider) => provider.commandsDir || provider.dir,
   injectionKind: 'command',
-  meta: (name, entry, resolvedPattern) => ({
+  meta: (name, entry, resolvedPattern, _key, provider) => ({
     name,
     description: entry.description,
     skillFormat: resolvedPattern.includes('SKILL.md'),
+    userOnly: entry.userOnly === true && provider?.capabilities?.userOnlyCommands === true,
   }),
 };
 

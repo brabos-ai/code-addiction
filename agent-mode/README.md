@@ -32,6 +32,7 @@ approval, even under `Autônomo`.
 | --- | --- |
 | Claude Code harness (`claude -p`) | `agent-mode/harnesses/claude-code.md` |
 | Antigravity harness (`agy -p`) | `agent-mode/harnesses/antigravity.md` |
+| Claude Duet (PM and Tech Lead channels, Claude Code sessions) | `agent-mode/harnesses/claude-duet.md` |
 | Technical PM skill (Layer 1) | `agent-mode/skills/codeadd-pm/SKILL.md` |
 | Tech Lead skill (Layer 2) | `agent-mode/skills/codeadd-tech-lead/SKILL.md` |
 | Runtime output schema (single source of truth) | `../framwork/.codeadd/agent-mode/result.schema.json` (installed at `.codeadd/agent-mode/result.schema.json`) |
@@ -91,6 +92,10 @@ for PM (`codeadd-pm`) merge approval before invoking `/add-done`. Any other stat
 finished, `stopped` ended on purpose at a gate, `failed` hit an error nobody planned for.
 
 `/add-done` runs `git push` and `gh pr merge`, so a destructive-command hook used in autonomous runs must allow them for that step.
+
+On Claude Code, `/add-done` and `/add-pull-request` carry `disable-model-invocation: true`: Claude Code runs
+them only when the prompt itself names the command, never on the model's own initiative. A bot or a brief
+starts them by naming them (`claude -p "/add-done 0001F"`), not by describing the step.
 
 The guide does not list the stops of each command. They change with the commands. Read `reason`.
 
@@ -210,7 +215,7 @@ A team separates product governance, technical coordination, and code execution 
   `/add-plan`, `/add-build` (and `/add-hotfix` for bugs), verifies PR + green CI + `stderr`/artefacts,
   and returns the PR to `codeadd-pm` without merging. Only after PM merge approval does the Tech Lead
   dispatch `/add-done`.
-- Layer 3 coding sessions run headless in their own git worktrees using the harness guides (`agent-mode/harnesses/claude-code.md`, `agent-mode/harnesses/antigravity.md`).
+- Layer 3 coding sessions run headless in their own git worktrees using the harness guides (`agent-mode/harnesses/claude-code.md`, `agent-mode/harnesses/antigravity.md`). On Claude Duet, the PM and the Tech Lead are separate channels and every Layer 3 session is a separate Claude Code session (`agent-mode/harnesses/claude-duet.md`).
 
 Repo-local override: generic `agent-mode/` team governance enforces the PM merge gate, while an
 individual repository may declare a local override (for instance, in the `code-addiction` repository
@@ -230,8 +235,10 @@ Rules for the team, every time:
   (`.codeadd/docs/brainstorm/<timestamp>-<slug>-intent.md`) and the feature folder
   `.codeadd/docs/features/<id>-<slug>/`, both on `codeadd-docs`. Section 10 covers the case where the
   card is the intent.
-- Push `codeadd-docs` before the handoff: `/add-new` commits locally and pushes nothing, and another
-  worktree does not see a commit that was never pushed.
+- `codeadd-docs` must be pushed before the handoff, because another worktree or a fresh clone does not
+  see a commit that was never pushed. With the `agent-mode` feature on, `/add-new`, `/add-plan` and
+  `/add-build` push it at their close (`add--agent-interaction`, Closing) and report a `DOCS_PUSH=` line.
+  When that line is not `pushed`, run `node .codeadd/scripts/docs-branch.cjs push` before handing over.
 - `/add-review` is optional (section 4). Another coding session may run it in its own worktree.
 
 ## 10. Track work in Notion (optional)

@@ -1,0 +1,17 @@
+{
+  "description": "Tasks the benchmark gives the agent on the notes-api fixture. The prompt is all the agent sees; the acceptance files stay hidden and run after the flow.",
+  "tasks": {
+    "tags": {
+      "kind": "feature",
+      "flows": ["standard", "lean"],
+      "prompt": "Add tags to notes. POST /notes accepts an optional \"tags\" field: a list of strings. Each tag is trimmed and lowercased, and duplicates are dropped; a note created without tags has an empty list. Reject with 400 a \"tags\" value that is not a list, or that holds anything other than non-empty strings. GET /notes?tag=<tag> returns only the notes that have that tag, matching case-insensitively; GET /notes without the parameter keeps listing every note.",
+      "acceptance": ["feature-tags.accept.cjs"]
+    },
+    "missing-note": {
+      "kind": "bug",
+      "flows": ["hotfix"],
+      "prompt": "GET /notes/<id> for an id that does not exist answers 200 with an empty body. It should answer 404 with the JSON body {\"error\":\"not found\"}, as other unknown routes do. An existing note must keep answering 200.",
+      "acceptance": ["bug-404.accept.cjs"]
+    }
+  }
+}

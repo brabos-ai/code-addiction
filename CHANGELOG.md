@@ -6,6 +6,34 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-24
+
+This release makes `/add-plan` and `/add-build` follow their own steps by script instead of by memory, so a headless run (agent mode, or any run with no one watching) cannot skip a step or mark one done by hand. In the project's own benchmark every run since these changes delivers the feature with all acceptance tests passing.
+
+### Upgrading from 1.13.0
+- **A TDD build that started on 1.13.0** (`tdd-pipeline`, `tasks.md` with `T-TEST-NN` tasks) has no `<area>: tests` line in its ledger. `review-package.cjs` and the closing check now ask for one: dispatch `@test-agent` for each area and commit its tests with `batch-commit.cjs` before the area is validated or a fix round is re-reviewed.
+- **A plan written on 1.13.0** whose test cases are numbered `T01` keeps working in `/add-build`. Re-running `/add-plan` on it renumbers the cases `C01`, `C02` and lists them on each `T-TEST-NN` line, because `interface-check.cjs` now refuses a TDD plan without them.
+- **A ledger line that closes a task** (`T0N: complete`, `<area>: tests`, `<area>: validated`, `Publish:`) can no longer be appended by hand: only `batch-commit.cjs` and the steps that produce it write them. Lines already in the ledger are not re-checked.
+
+### Changed
+- **Plan checks run as scripts:** `/add-plan` runs `interface-check.cjs` (each `Consumes` matches the `Produces` it names, TDD order, every spec case covered by a `T-TEST-NN` task, no duplicate test task) and `/add-new` and `/add-plan` run `doc-gate.cjs` for the document's frontmatter and sections.
+- **One call closes a task:** `batch-commit.cjs` runs the task's verify commands, stages the task's files, commits with `Task-Id` and `Feature-Id` trailers and writes the ledger line, filling in the commit range, `BUILD_STATUS` and the test count itself. A failing verify commits nothing.
+- **Test-first is checked:** spec cases are numbered `C01`, `C02`; each becomes one test named with its ID, a `T-TEST-NN` commit must fail (`--expect-red`) and name a test for each of its cases, and `@test-agent` runs after an area's last task and before its validator, asked to cover every exported function of the area.
+- **The build closes with one check:** `close-check.cjs`, run after the Final Review, compares `tasks.md` with the ledger and lists everything still missing (a task's `complete` line or tick, an area's `tests` or `validated` line, a fix round's re-review), each with what to do.
+- **Lighter commands:** `/add-build` reads its DEVELOPMENT, CORRECTION, fix-dispatch and epic-close parts only when the run needs them, and loads `add--subagent-driven-development` only in SUBAGENTS mode (start context about 130 KB, from about 165 KB). `/add-plan` no longer loads `add--plan-review` or `add--tasks-checklist` itself and skips the second review when the first is `ok`. `add--doc-schemas` is split into one file per schema.
+- **Headless runs:** agent mode pushes the docs branch at every close, never skips a step because of a budget or turn limit, writes files only with the file tools, and avoids the shell forms an engine denies (shell variables, `$(...)`, chained commands, `cd`). `/add-build` asks before any `gh` call and records the publish question in the ledger.
+- **`/add-done` and `/add-pull-request` run only when you name them on Claude Code** (`disable-model-invocation: true`). Other providers are unchanged.
+- **Claude Duet guide:** `agent-mode/harnesses/claude-duet.md` explains how to run the PM and Tech Lead channels in Claude Duet.
+
+### Fixed
+- A single-area `/add-build` now runs the area validator before the commit.
+- The Final review line is numbered by the script, so it cannot cite a review that does not exist.
+- `doc-gate.cjs` accepts `None` alone under `## Relations`.
+
+### Internal
+- Dependencies: `@clack/prompts` 1.9.0 in the CLI, `vitest` and `@vitest/coverage-v8` 5.1.2 for development, `astro` 7.4.7 for the website.
+- End-to-end benchmark in `scripts/bench/` (`bench.cjs`, `measure.cjs --tokens`) and a context budget for every command, checked in CI (`scripts/context-budget.cjs`).
+
 ## [1.13.0] - 2026-12-18
 
 ### Added

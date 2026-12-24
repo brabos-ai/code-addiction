@@ -20,6 +20,8 @@ Derive **contract** test cases (input → expected output) from `about.md` requi
 
 - Each **RF** generates at least 1 test case.
 - Each **RN** generates a **positive AND a negative** case.
+- Each case has an ID `C01`, `C02`… — never `T01`, which names a plan task.
+- One test per case, and its name starts with the case ID (`test('C03 rejects a non-list tags', …)`): the build checks that every ID of a `T-TEST` task appears in its test file.
 - Nomenclature: `[area]-[RF/RN]-[scenario]`.
 - Tests assert observable behavior (request/response, action/result) — not internals.
 - Coverage vs Requirements MUST show 100%.
@@ -37,19 +39,19 @@ Write to `.codeadd/docs/features/${FEATURE_ID}/plan-test-spec.md`:
 
 | ID | Test Case | Area | RF/RN | Input | Expected Output | Verify |
 |----|-----------|------|-------|-------|-----------------|--------|
-| T01 | [max 10 words] | [backend/frontend/database] | [RF/RN ID] | [request/action] | [response/result] | [assertion] |
+| C01 | [max 10 words] | [backend/frontend/database] | [RF/RN ID] | [request/action] | [response/result] | [assertion] |
 
 ### Test File Mapping
 
 | Area | Test File | Test IDs |
 |------|-----------|----------|
-| [area] | [path] | [T01, T02...] |
+| [area] | [path] | [C01, C02...] |
 
 ### Coverage vs Requirements
 
 | RF/RN | Test Cases | Status |
 |-------|------------|----------|
-| [RF01] | [T01, T03] | ✅ |
+| [RF01] | [C01, C03] | ✅ |
 
 ## Handoff to RED
 

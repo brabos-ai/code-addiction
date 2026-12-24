@@ -14,11 +14,11 @@
 OVERRIDE execution with TDD ordering:
 - EXECUTION ORDER (TDD): test tasks FIRST → database → backend → frontend
 - TDD CYCLE:
-   a. Implement TEST tasks first (create test files with failing tests)
+   a. Implement TEST tasks first (create test files with failing tests); commit each `T-TEST-NN` alone, `--task-id T-TEST-NN --tasks`, with `--expect-red "<test runner> <its test file>"`, the path written out as on its `## TDD` line (a command that does not name the file is refused) and the line `T-TEST-NN: complete (commits {BASE}..{HEAD}, BUILD_STATUS={STATUS})` as written: never `red` by hand
    b. Implement DATABASE tasks
    c. Implement BACKEND tasks → run tests as gate (not just build)
    d. Implement FRONTEND tasks → run tests as gate
-   e. IF tests fail after implementation: iterate until tests pass (max 3 attempts)
+   e. IF tests fail after implementation: iterate until tests pass (max 3 attempts); a task whose own tests still need a later task commits them as `--partial`
 <!-- /section:tasks-flow -->
 
 <!-- section:gate -->
@@ -110,7 +110,8 @@ scenarios.
 ### Test Generation Dispatch (tdd-pipeline)
 
 Dispatch `@test-agent` for an area **AFTER that area's implementation agent has
-returned**, interleaved into the sequential order STEP add-build.dependency-order already runs:
+returned**, interleaved into the sequential order STEP add-build.dependency-order already runs. In DIRECT mode
+you are that implementation agent: dispatch it once your own work on the area is done, the same way:
 
 ```
 DB → test:DB → Backend → test:Backend → Frontend → test:Frontend
@@ -132,13 +133,14 @@ order fixes.** The agent is told to read the source completely and identify ever
 testable export; run alongside the implementer, it reads a moving target and
 writes coverage for a shape that no longer exists by the time the area lands.
 
-**In TASKS MODE the unit of this order is the area, not the task.** Dispatch `@test-agent` after the area's LAST task is committed and BEFORE the area validator, and commit what it writes as one batch of its own with the area name as `Task-Id:`. The validator's `AREA_BASE..HEAD` range then includes the tests.
+**In TASKS MODE the unit of this order is the area, not the task.** Dispatch `@test-agent` after the area's LAST task is committed and BEFORE the area validator, and commit what it writes as one batch of its own with the area name as `Task-Id:` and the ledger line `<area>: tests ({ADDED} added, …)`, which STEP add-build.comply checks. The plan's `T-TEST-NN` contract tests, committed before the code, are not this batch: `@test-agent` writes new tests after the code. If it ends green with no new test file, that area cannot be validated: STOP and report it, as a hard stop. The validator's `AREA_BASE..HEAD` range then includes the tests.
 
 **One agent in flight at a time**, implementer or test agent — STEP add-build.dependency-order owns that
 rule and this ordering sits inside it.
 
 **DISPATCH AGENT: `@test-agent`** [full-access, standard] — one per area, sequential, after that area's implementer.
 - **Inputs:** `AREA`, `MODE` (this build's detected mode), `TEST_FRAMEWORK`, `TEST_COMMAND`, `AREA_FILES`, feature docs, `CONTRACT_TESTS`, `COVERED_REQUIREMENTS`, `KNOWN_FAILURES`, `ATTEMPT`, `MAX_ATTEMPTS = 3`.
+- **The ask is the area's exports, whole.** Name each exported function of `AREA_FILES` as the target: every success, error and edge path the `CONTRACT_TESTS` do not already assert. Pass no size limit ("keep it small", a count) and no closed list of cases: the agent decides what is missing after reading the code.
 - **`ATTEMPT` is supplied here, never by the agent.** A leaf agent cannot see its own history, so the cap lives where the loop can see it — the same route and the same value `@fix-agent` already uses.
 - **On the FINAL attempt only**, pass an explicit `MODEL` one tier above the agent's declared model, matching `@fix-agent`'s round-3 escalation. Pass no `MODEL` on any earlier attempt.
 - **Report:** `FILES_CREATED`, `FILES_MODIFIED`, `TESTS_PASSING`, `TEST_COUNT`, `BLOCKED`, `ERRORS`, `CONCERNS`, plus `RED_TEST` in CORRECTION mode.

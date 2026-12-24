@@ -13,6 +13,7 @@ description: Schema and tick rules for tasks.md across plan/build/review.
 - command: /add-wiki
 - mention: /add-done
 - mention: add--doc-schemas
+- mention: interface-check.cjs
 -->
 
 ## Overview
@@ -63,8 +64,8 @@ schema: {{doc-schema}}
 
 ## TDD
 
-- [ ] T-TEST-01 Contract test for RF01 — `path/file.spec.ts`
-- [ ] T-TEST-02 Contract test for RN01 — `path/file.spec.ts`
+- [ ] T-TEST-01 Contract test for RF01 (C01, C02) — `path/file.spec.ts`
+- [ ] T-TEST-02 Contract test for RN01 (C03) — `path/file.spec.ts`
 
 ## Execution
 
@@ -129,8 +130,9 @@ IF A TASK OR ACCEPTANCE ITEM WOULD APPLY MIGRATIONS TO, DEPLOY TO OR PUBLISH TO 
 
 ### `## TDD`
 
-- One line per contract test. Format: `- [ ] T-TEST-NN <description> — \`path/file.spec.ts\``.
+- One line per contract test file. Format: `- [ ] T-TEST-NN <description> (C01, C02) — \`path/file.spec.ts\``: the spec's case IDs it covers, in parentheses. Every case of the spec belongs to exactly one `T-TEST` line.
 - TDD tasks MUST come before their corresponding Execution tasks (architect ordering rule).
+- With a `## TDD` section, no `## Execution` task writes tests: no `Service: test` task there, and no task whose `Files` repeat a `T-TEST` file. `interface-check.cjs` refuses both.
 - **Tick rule:** validator ticks `[x]` when the test file is added or modified in the diff AND the test command exits 0 for that file. If file added but tests fail or assertions are trivially empty (no `expect(...)`), set `[!]` with reason.
 
 ### `## Execution`

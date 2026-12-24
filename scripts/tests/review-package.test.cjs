@@ -291,3 +291,23 @@ test('review-package:EXTRA a refused write exits 1 with ERROR= and no PACKAGE= c
     cleanup();
   }
 });
+
+test('review-package#018 a TDD plan packages only after its tests line is in the ledger', () => {
+  const { repo, cleanup } = h.makeRepo();
+  try {
+    makeCommits(repo);
+    const base = sha(repo, 'HEAD~2');
+    const dir = path.join(repo, path.dirname(OUT));
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'tasks.md'), '# Tasks\n\n## TDD\n\n- [x] T-TEST-01 Contract (C01) — `test/a.test.js`\n\n## Execution\n');
+    fs.writeFileSync(path.join(dir, 'build-ledger.md'), 'T01: complete (commits a..b, BUILD_STATUS=pass)\n');
+    const early = h.runScript('review-package', [base, 'HEAD', OUT], { cwd: repo });
+    assert.equal(early.status, 2, early.output);
+    assert.match(early.stderr, /dispatch @test-agent and commit its tests first/);
+    assert.equal(fs.existsSync(path.join(dir, '_build')), false, 'nothing is written before the refusal');
+    fs.appendFileSync(path.join(dir, 'build-ledger.md'), 'backend: tests (2 added, commits a..b, BUILD_STATUS=pass)\n');
+    assert.equal(h.runScript('review-package', [base, 'HEAD', OUT], { cwd: repo }).status, 0);
+  } finally {
+    cleanup();
+  }
+});

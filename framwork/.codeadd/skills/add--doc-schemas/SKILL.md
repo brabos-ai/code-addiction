@@ -6,7 +6,7 @@ description: Source of truth for ADD doc rules, depth floors, IDs, refs, validat
 # Documentation Schemas & Standards
 
 <!-- uses:
-- skill: add--agents-md-style
+- skill: add--agents-md-style (conditional)
 - skill: add--feature-readback
 - skill: add--id-convention
 - skill: add--plan-review
@@ -15,7 +15,7 @@ description: Source of truth for ADD doc rules, depth floors, IDs, refs, validat
 - skill: add--token-efficiency
 - mention: add--commit
 - mention: delivered.cjs
-- command: /add-audit
+- command: /add-audit (conditional)
 - command: /add-done
 - command: /add-hotfix
 - command: /add-new
@@ -23,12 +23,15 @@ description: Source of truth for ADD doc rules, depth floors, IDs, refs, validat
 - command: /add-pull-request
 - script: build-setup.cjs
 - script: docs-branch.cjs
-- script: docs-root.cjs
+- script: doc-gate.cjs
+- script: docs-root.cjs (conditional)
 - script: status.cjs
 - skill: add--doc-schemas/references/delivery-index.md
 - skill: add--doc-schemas/references/fix.md
 - skill: add--doc-schemas/references/history.md
+- skill: add--doc-schemas/references/maintaining.md
 - skill: add--doc-schemas/references/new-feature.md
+- skill: add--doc-schemas/references/schemas/feature.md
 - skill: add--doc-schemas/references/receipt.md
 - skill: add--doc-schemas/references/review.md
 - skill: add--doc-schemas/references/strategy.md
@@ -255,12 +258,6 @@ The grammar is `- [<category>] <text>` with optional `#tag` words at the end. Th
 
 **Observations are extractive like every other section.** A line that restates the TL;DR is filler; a line carrying a measurement, a constraint or an observed effect is what the section exists for.
 
-### What `related:` Does Now
-
-**`related:` is unchanged and stays exactly as the Reference Syntax section above defines it.** It is not deprecated and it is not rewritten.
-
-It has one added role: it is **migration input**. The `codeadd update` migration reads the existing `related:` ids of a brownfield project and harvests them into `## Relations` as `links_to` edges. A document keeps both — the frontmatter list it always had, and the typed section derived from it.
-
 ### The TL;DR Is the Node's Rejection Surface
 
 `## TL;DR` is already required by Universal Document Requirements below, and nothing about its content changes. What changes is that something now reads it: a graph search returns a **snippet** (about 200 characters) of the field that matched, with a score, so an agent discards an irrelevant work item without opening the document. The summary and the full section come on a follow-up `get`.
@@ -301,23 +298,15 @@ Optional: `by:` (last editor — human or agent identifier), `status:`, `slug:`.
 
 ## Schema Version
 
-**`schema:` is the doc format version** — an integer in the YAML frontmatter that says which version of this skill's document standard the file was written to. Always write it as the build variable `{{doc-schema}}`, never as a number: the build resolves it, and a build lint warns on any literal `schema: <digit>` in markdown source, fenced examples included.
-
-- **It moves only when the doc format changes.** It never follows the package version.
-- **A document without it is schema `0` — legacy.** The one resolver is `docSchemaOf` in `.codeadd/scripts/docs-root.cjs`; nothing else decides what a missing field means.
-- **Future doc migrations key off the number**, not off a guess about the file's shape.
-- **JSONL outputs carry a per-line `v` instead.** The delivery index and the iteration log each keep their own `v`; neither takes a frontmatter field.
-- **Files once written without frontmatter now carry a minimal one**: `iterations.md`, `build-ledger.md`, `tasks.md`, health-check reports, `design-system.md` and `code-quality-review.md` open with `type` and `schema`, and nothing more is required of them.
-- **`codeadd docs migrate` stamps a legacy doc only when its deterministic checks pass, and lists every other one in the migration report** — the narrow, stated case of "stamp what you applied": the checks are what a script can verify, and the rest is the migration report's list for an agent to bring up to standard.
-- **Never stamp a version you did not apply.** A command that writes a doc stamps the current value. A command that only adjusts an existing doc keeps the stamp it finds unless it brought the whole file up to the current standard.
+**`schema:` is the doc format version.** Always write it as the build variable `{{doc-schema}}`, never as a number. A command that writes a doc stamps the current value; one that only adjusts an existing doc keeps the stamp it finds unless it brought the whole file up to the current standard. A document without it is schema `0`, legacy. The rest (migrations, JSONL `v`, files given a minimal frontmatter) is in `references/maintaining.md`.
 
 ## Schema Index by Category
 
-Schemas are grouped by **doc purpose**, not by producing command. Each category file owns its schemas plus the section-shape conventions and notation rules shared by them. Commands resolve their schema by name — the category file holding it is below.
+Schemas are grouped by **doc purpose**, not by producing command. Commands resolve their schema by name in the table below.
 
 | Category | File | Schemas |
 |----------|------|---------|
-| `new-feature` | `references/new-feature.md` | feature, feature-plan, feature-design, brainstorm, brainstorm-intent, epic |
+| `new-feature` | `references/new-feature.md` + `references/schemas/<schema>.md` | feature, feature-plan, feature-design, brainstorm, brainstorm-intent, epic |
 | `fix` | `references/fix.md` | hotfix |
 | `review` | `references/review.md` | audit-report, diagnose-report, review, qa-validation |
 | `history` | `references/history.md` | changelog |
@@ -325,39 +314,33 @@ Schemas are grouped by **doc purpose**, not by producing command. Each category 
 | ~~`marketing`~~ | **retired** | `saas-copy` and `landing-page` were dropped with their category file; nothing writes either, and a command asking for one gets no schema |
 | `receipt` | `references/receipt.md` | setup-receipt (legacy — current receipts are sections of `.codeadd/settings.json`; schema in `add--settings`) |
 
-**Loading discipline.** A command that produces, say, a `feature` loads this `SKILL.md` (universal rules + ID + gate) plus `references/new-feature.md` (its category). It does NOT load every category file — JIT by category.
+**Loading discipline.** A command that produces a `feature` loads this `SKILL.md`, `references/new-feature.md` (shared notation) and `references/schemas/feature.md`, never every category or schema file.
 
 **Schema name → category lookup.** Use the table above. Adding a new schema = (1) place it in the right category file, (2) update this table, (3) if a new ID prefix is needed, add it to the ID Prefixes table.
 
 ## Format References (NOT Doc Schemas)
 
-`references/` also holds files that describe a **machine-readable format**, not a Markdown document an agent authors. They carry no frontmatter template, no `id:` under the ID convention, no TL;DR, no depth floors and no Decision Log, and **they are deliberately absent from the Schema Index above** — listing one there would declare a machine log to be a doc, and the validation gate would then run against something that has no schema type.
-
-| File | Describes | Read it when |
-|------|-----------|--------------|
-| `references/delivery-index.md` | `.codeadd/docs/delivered.jsonl` — the per-project delivery index: one JSONL line per delivered feature, its `{what, at, find}` item anchor, the four statuses, the corpus rule, the nine hard bans and the `REFUSED=` vocabulary | authoring or reading a delivery-index entry, or changing `.codeadd/scripts/delivered.cjs` |
+`references/delivery-index.md` describes a machine format (`.codeadd/docs/delivered.jsonl`), not a doc: no frontmatter, no TL;DR, no gate. Read it when you author or read a delivery-index entry or change `.codeadd/scripts/delivered.cjs`.
 
 ## Validation Gate Block
 
 Every generator command MUST paste the following block as **the final STEP that operates on the doc** — i.e. after every step that writes, edits, or transforms the doc, and before any post-doc step (completion summary, fresh-reader review via `add--plan-review` then the comprehension readback via `add--feature-readback`, next-step routing, merge execution, iteration logging). Steps that do not modify the gated doc may follow the gate. The block is self-contained and imperative. Replace `<SCHEMA>` with the schema type in use.
 
-**Known gap — generators with no fresh-reader review.** Only `add-new` and `add-plan` run the fresh-reader review, and only `add-plan` runs the readback. Every other generator that writes a schema-gated doc (`add-hotfix`, `add-wiki`, `add-audit`, `add-diagnose`) passes the validation gate and stops there. An earlier version of this line routed those "other generators" to a question-only reviewer, but no command ever implemented that step and the agent it named was deleted in plan 0076. The route is not restored here: pointing at a reviewer nobody dispatches is what produced the confusion in the first place. Giving those commands a real review step is open work, not a documented behaviour.
+Its first step runs `doc-gate.cjs`.
 
 ```markdown
 ## STEP N: Validation Gate (add--doc-schemas)
 
 Run these checks against the doc you just wrote. DO NOT skip. DO NOT mark the command complete until every check passes or warns.
 
+**Run the script first:** `node .codeadd/scripts/doc-gate.cjs <doc path> <SCHEMA>`. `doc-gate.cjs` checks the frontmatter, `type:`, `schema:`, the feature `branch:` and each `## Relations` line, and prints `GATE=pass|fail`. Its `FAIL` is a FAIL here; reading does not replace the run.
+
 ⛔ **A schema that explicitly narrows a Universal Document Requirement is exempt from the check that enforces it.** Universal Document Requirements says the rules bind "unless the schema explicitly relaxes them", and this is where that sentence takes effect: a frontmatter field the schema's own **Frontmatter** line does not name, and a `## TL;DR` or TOC the schema's **Sections** list does not name, are not missing — they were declared out. Checks 1, 2, 3 and 9 all read this rule. A schema that is merely silent narrows nothing; the narrowing has to be written down in the schema.
 
-1. **Frontmatter presence.** Grep `^---$` at line 1. Confirm YAML block closes. Required fields for `<SCHEMA>`:
+1. **Frontmatter presence.** `doc-gate.cjs` checked that the block opens and closes, `type: <SCHEMA>` exact match, that `schema:` is present on a document being written now, and the feature `branch:` (a legacy doc without one warns). Check the rest for `<SCHEMA>`:
    - `id:` matches the prefix rule in the ID Convention section of this skill
-   - `type: <SCHEMA>` exact match
    - `created:` and `updated:` are ISO dates (YYYY-MM-DD)
-   - `related:` is a YAML list (may be empty `[]`)
-   - `tags:` is a YAML list (may be empty `[]`)
-   - `schema:` is present on a document being written now (FAIL when absent on a document this command creates or brings up to the current standard; a legacy document that is only read or lightly edited stays schema `0` — see Schema Version)
-   - **`feature` only** — `branch:` present, matches `^[a-z]+/[0-9]{4}[A-Z]-[a-z0-9-]+$`, and its post-`/` slug equals the docs dir name (Hard Invariant). Legacy docs predating this field: **warn**, do not FAIL.
+   - `related:` and `tags:` are YAML lists (may be empty `[]`)
    If any field is missing: STOP. Fix the doc. Re-run this gate.
 
 2. **TL;DR present and complete.** Grep `^## TL;DR$`. The body MUST convey: what the doc is, why it exists, and the headline outcome/decision. If any is missing: rewrite extractively — do NOT summarize abstractively, do NOT shrink by dropping the headline.
@@ -370,9 +353,7 @@ Run these checks against the doc you just wrote. DO NOT skip. DO NOT mark the co
 
 6. **Doc refs resolve.** For every `{{doc:<ID>}}` in the doc, run reverse grep: `rg "^id: <ID>$" .codeadd/docs/`. Each ref MUST return ≥1 hit. Unresolved refs = WARNING (not error); print them in the command output for the user to fix.
 
-7. **`## Relations` lines are well-formed, and every target resolves.** For each line under `## Relations`, confirm it matches `- <type> [[<id>]]` with an optional ` — <why>` tail, that `<type>` is one of `caused_by`, `depends_on`, `part_of`, `links_to`, and that `<id>` resolves with the same reverse grep as check 6. Any of the three failing = **FAIL**, not a warning: STOP, fix the line, re-run this gate.
-
-   **This is deliberately stricter than check 6, and the difference is what the two are for.** A `{{doc:}}` reference is prose that names another document, so a stale one costs a reader one dead link. A `## Relations` line is an edge in a graph other commands query, so a stale one returns a hit nobody can open and is indistinguishable from a real one at the point it is read. A relation whose target genuinely no longer exists is deleted, never left dangling.
+7. **`## Relations` lines are well-formed, and every target resolves.** `doc-gate.cjs` checked each line: `- <type> [[<id>]]` with an optional ` — <why>` tail, `<type>` one of `caused_by`, `depends_on`, `part_of`, `links_to`, and an `<id>` that resolves. `None` alone passes; an empty section fails. Its failure is a **FAIL**, not a warning, because a `## Relations` line is a graph edge and a stale one reads as a real hit: STOP, fix the line, re-run this gate.
 
 8. **Hard bans absent.** Confirm none of the schema's "Hard bans" items are present (emojis in headers, ASCII art where forbidden, aspirational language, abstractive paraphrase, forbidden content types).
 
@@ -386,26 +367,4 @@ Output at end:
 - list of fixes applied (if any)
 ```
 
-## Self-Governance
-
-This skill is itself at risk of becoming unmaintainable. Rules:
-
-- **One category = one file under `references/`.** Adding a schema goes into the right category file, not into a new top-level file. If a schema does not fit any existing category, evaluate creating a new category (and update the Schema Index).
-- **No inline examples of full docs.** Reference by `{{doc:}}` to a canonical example when the example exceeds a small snippet.
-- **Changes to the schema registry are breaking by default.** Bump the framework version and list affected commands.
-- **Audit trigger:** if `SKILL.md` or any category file exceeds 900 lines, run `/add-audit` on this skill and split.
-
-## Cross-references
-
-- `{{skill:add--token-efficiency/SKILL.md}}` — generic compression patterns for authoring commands/skills (compression patterns only; output length is governed here)
-- `{{skill:add--resource-path-convention/SKILL.md}}` — build-time resource refs (`{{cmd:}}` / `{{skill:}}`)
-- `{{skill:add--tasks-checklist/SKILL.md}}` — `tasks.md` schema (sibling, not absorbed here)
-- `{{skill:add--feature-readback/SKILL.md}}` — cold-read comprehension readback; takes a doc set and a scope, never a `schema_name`, and runs after the review's fixes land
-- `{{skill:add--agents-md-style/SKILL.md}}` — AGENTS.md generation rules (separate pipeline)
-- `{{doc:PRD0009}}` — Documentation Context Engineering (originating PRD)
-- `{{doc:PRD0012}}` — Doc Skills Consolidation
-- `{{doc:PRD0019}}` — Documentation Standards Refactor (current structure: schemas by category, no length caps)
-
----
-
-> **Migration note (2026-05-09, PRD0019):** Length authority extended to all agent-generated docs — advisory caps removed, depth floors and density are the universal rule. Schemas reorganized by purpose category in `references/<category>.md`. `business.md` and `technical.md` deleted; their voice principles moved to this `SKILL.md` (Universal Rules), schema-specific notation moved to the relevant category file, and JSON/compression discipline already lived in `add--token-efficiency`.
+Maintaining this skill (self-governance, cross-references, the 2026-05 migration note, schema version history): `references/maintaining.md`.

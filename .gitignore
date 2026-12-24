@@ -1,5 +1,6 @@
 # Logs
 .test-artifacts/
+.bench/
 logs
 *.log
 npm-debug.log*

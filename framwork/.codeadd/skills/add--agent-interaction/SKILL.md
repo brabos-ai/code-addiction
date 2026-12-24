@@ -10,6 +10,7 @@ description: "Use when a command runs for a bot instead of a person — how to a
 - mention: add--delivery-mode
 - mention: add--human-interaction
 - mention: /add-qa-setup
+- script: docs-branch.cjs
 -->
 
 > **LANG:** Respond in user's native language (detect from input). Tech terms always in English. Short sentences, one idea each; the common word over the rare one; a technical term explained in one line the first time it appears.
@@ -122,6 +123,21 @@ of `/add-qa-setup` presents a command and waits for a yes, so it stays a decidin
 
 ## Closing
 
+**Publish the docs branch before the closing.** A bot often runs the next command in another clone
+or another session: a Claude Code session in the cloud starts from a fresh clone, and a commit to
+`codeadd-docs` that was never pushed does not reach it. The next session then finds no `about.md`,
+no `plan.md` and no build ledger. So when this run printed `DOCS_COMMIT=committed` and no
+`DOCS_PUSH=` line yet, run `docs-branch.cjs push` once, after the command's own docs commit:
+
+```bash
+node .codeadd/scripts/docs-branch.cjs push
+```
+
+This pushes `codeadd-docs` only. The code branch keeps its own publish stop, and nothing here
+replaces it. Report the `DOCS_PUSH=` line in the closing. `rejected`, `offline` or `failed` is not a
+stop: the documents stay committed locally. Say so in one line, and on a run whose status is `done`
+make it the result's `reason`, because the next session will not see those documents.
+
 Close in this order, and nothing after it:
 
 1. The seven blocks of `{{skill:add--final-report/SKILL.md}}`, then the command's own mandatory
@@ -133,6 +149,12 @@ Close in this order, and nothing after it:
 **Close only after every agent and command the run started has finished.** Ending a turn to wait for
 one is forbidden: in this mode the end of a turn IS the end of the run, and whatever is still pending
 is lost.
+
+**Before the closing, look back at every validation gate and every `DISPATCH AGENT` step the run passed
+through.** One that was skipped, or done inline while the engine can dispatch, runs now. If it cannot
+run, the closing is an error stop that names it, never a finished run. Saying it was skipped is not
+running it. A budget, a turn limit or the cost of a step is never a reason to skip it or do it inline:
+a step the budget cannot cover is that error stop.
 
 On an `automatic` delivery the command follows the next command in the same session, as
 `{{skill:add--delivery-mode/SKILL.md}}` says; this order is for a closing that ends the call.
@@ -153,9 +175,13 @@ ALWAYS:
 - End the turn at a deciding stop, with the batch as the last thing printed
 - Print a confirming stop's content in full, then continue
 - End the closing on the next command
+- Push `codeadd-docs` before the closing when the run committed to it and did not push it yet
 
 NEVER:
 - Call a structured-question tool or any tool that waits on a person
 - Offer a continuation, or end a run with a yes/no question
 - Ask a question the step does not need answered to move on
 - Offer an alternative, exception or workaround at an error stop
+- Put a shell variable, a `$(...)`, or commands chained with `&&`, `;` or `|` in one shell call: write the values out and run one command per call, because no one is there to approve a command the engine's safety check holds back
+- Write a file through the shell (`cat >`, `>>`, a heredoc, `sed -i`, `node -e`) or `cd` away from the repository root: edit with the file tools, and run every command from the root
+- Set or use a shell variable (`L=...`, `$L`) or `$(...)`, or join commands with `&&`, `;` or `|`: run one literal command per call, with the value written out

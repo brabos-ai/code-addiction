@@ -184,6 +184,15 @@ describe('L1.5 (F8) -- add--agent-interaction exists and speaks behaviour only',
     expect(text).toMatch(/no continuation offer/i);
   });
 
+  it('publishes codeadd-docs at the close, so a fresh clone finds what the run wrote', () => {
+    const text = agent();
+    const closing = text.slice(text.indexOf('## Closing'), text.indexOf('## Rules'));
+    expect(closing).toContain('node .codeadd/scripts/docs-branch.cjs push');
+    expect(closing).toContain('DOCS_COMMIT=committed');
+    expect(closing).toMatch(/not a\s+stop/);
+    expect(closing).toMatch(/code branch keeps its own publish stop/);
+  });
+
   it('the human skill names it as the bot counterpart', () => {
     expect(readNorm(path.join(SKILLS, 'add--human-interaction', 'SKILL.md'))).toContain('`add--agent-interaction`');
   });

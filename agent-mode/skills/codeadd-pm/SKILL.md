@@ -71,7 +71,7 @@ WHEN I close the tab with unsaved text THEN on reopening I see the draft
 
 The flow: you refine in the card body, the stakeholder reviews it in Backlog, you run `/add-new` (answering its questions from the card body's `Decided` section), the card moves to To do, and you hand off.
 
-Stop once `/add-new` wrote `.codeadd/docs/features/<id>-<slug>/about.md`. Run `node .codeadd/scripts/docs-branch.cjs push` and report its `DOCS_PUSH=` line, then hand it to `codeadd-tech-lead`. Do not hand over before that.
+Stop once `/add-new` wrote `.codeadd/docs/features/<id>-<slug>/about.md`. Check that the run reported `DOCS_PUSH=pushed` (with the `agent-mode` feature on, `/add-new` pushes `codeadd-docs` at its close). When it did not, run `node .codeadd/scripts/docs-branch.cjs push` and report its `DOCS_PUSH=` line. Then hand it to `codeadd-tech-lead`. Do not hand over before the docs are pushed.
 
 ## Boundaries
 

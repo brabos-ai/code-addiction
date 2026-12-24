@@ -7,7 +7,8 @@ description: Generate a code-free QA/E2E specification (reachability intent, UX 
 
 <!-- uses:
 - skill: add--doc-schemas
-- skill: add--doc-schemas/references/new-feature.md
+- skill: add--doc-schemas/references/new-feature.md (conditional)
+- skill: add--doc-schemas/references/schemas/feature-design.md
 - mention: add--qa
 - mention: add--test-specification
 - agent: e2e-agent
@@ -28,7 +29,7 @@ description: Generate a code-free QA/E2E specification (reachability intent, UX 
 ## Inputs
 
 - `about.md` — RF/RN + acceptance criteria.
-- `design.md` — UX contract (layout/hierarchy/spacing/tokens/state). Resolve it per the `feature-design` **Location** rule in `{{skill:add--doc-schemas/references/new-feature.md}}` (SF-level first, feature-level fallback).
+- `design.md` — UX contract (layout/hierarchy/spacing/tokens/state). Resolve it per the `feature-design` **Location** rule in `{{skill:add--doc-schemas/references/schemas/feature-design.md}}` (SF-level first, feature-level fallback).
 - Area `plan-*.md` (plan-database.md, plan-backend.md, plan-frontend.md) — technical contracts, if they exist.
 - `FEATURE_DIR/_tests/screens.json` — the existing catalog (scaffolded by `add-qa-setup`, or written by a previous plan run). Absent on a first run.
 - `.codeadd/settings.json` → `qa.viewports` — default viewport set (required to resolve the viewports column).
