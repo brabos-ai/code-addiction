@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "membershipCount": 98,
-  "slotCount": 91,
+  "membershipCount": 102,
+  "slotCount": 95,
   "grouping": "maximal run of standalone marker pairs separated only by whitespace",
   "providers": {
     "command": [
@@ -315,6 +315,24 @@
               "namespace": "plugin",
               "name": "design",
               "section": "direction"
+            }
+          ]
+        },
+        {
+          "id": "design.data",
+          "fallback": "fallbacks/empty.md",
+          "sourceOrder": [
+            {
+              "namespace": "plugin",
+              "name": "design",
+              "section": "data"
+            }
+          ],
+          "expectedOrder": [
+            {
+              "namespace": "plugin",
+              "name": "design",
+              "section": "data"
             }
           ]
         }
@@ -1327,6 +1345,60 @@
               "namespace": "plugin",
               "name": "design",
               "section": "plan"
+            }
+          ]
+        },
+        {
+          "id": "design.flow-prompt",
+          "fallback": "fallbacks/empty.md",
+          "sourceOrder": [
+            {
+              "namespace": "plugin",
+              "name": "design",
+              "section": "flow-prompt"
+            }
+          ],
+          "expectedOrder": [
+            {
+              "namespace": "plugin",
+              "name": "design",
+              "section": "flow-prompt"
+            }
+          ]
+        },
+        {
+          "id": "design.layout-prompt",
+          "fallback": "fallbacks/empty.md",
+          "sourceOrder": [
+            {
+              "namespace": "plugin",
+              "name": "design",
+              "section": "layout-prompt"
+            }
+          ],
+          "expectedOrder": [
+            {
+              "namespace": "plugin",
+              "name": "design",
+              "section": "layout-prompt"
+            }
+          ]
+        },
+        {
+          "id": "design.critique-prompt",
+          "fallback": "fallbacks/empty.md",
+          "sourceOrder": [
+            {
+              "namespace": "plugin",
+              "name": "design",
+              "section": "critique-prompt"
+            }
+          ],
+          "expectedOrder": [
+            {
+              "namespace": "plugin",
+              "name": "design",
+              "section": "critique-prompt"
             }
           ]
         },
@@ -2391,6 +2463,10 @@
         {
           "id": "product/agent/ux-layout-agent",
           "via": "INJECTS_INTO"
+        },
+        {
+          "id": "product/agent/ux-flow-agent",
+          "via": "DISPATCHES"
         },
         {
           "id": "product/skill/add--ux-design",

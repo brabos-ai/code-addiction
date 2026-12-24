@@ -57,6 +57,11 @@ Write the inspection to temp `design-context.md` (extractive JSON, no prose):
 }
 ```
 
+<!-- slot:design.data fallback="fallbacks/empty.md" -->
+<!-- plugin:design:data -->
+<!-- /plugin:design:data -->
+<!-- /slot:design.data -->
+
 ### Step 1 — Flow & interaction analysis
 
 Read `about.md` and `discovery.md` for the feature. Load skill `add--ux-design` files `ux-laws-principles.md` and `modern-patterns.md` and apply them.

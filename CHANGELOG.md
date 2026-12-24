@@ -7,7 +7,12 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 ## [Unreleased]
 
 ### Added
-- **The `design` plugin accepts a second skill, `frontend-design` (Anthropic):** it sets the visual direction (palette, type, layout rules) when `/add-plan` designs a new project with no design system. `ui-ux-pro-max` stays the data source for style, palette, typography and charts. Install one or both; the plugin enables with either. Inspected project tokens and `.codeadd/docs/design-system.md` still win, and an install with only `ui-ux-pro-max` behaves as before.
+- **The `design` plugin accepts a second skill, `frontend-design` (Anthropic):** it sets the visual direction (palette, type, layout rules) when `/add-plan` designs a new project with no design system. `ui-ux-pro-max` stays the data source for style, palette, typography and charts. Install one or both; the plugin enables with either. Inspected project tokens and `.codeadd/docs/design-system.md` still win, and an install with only `ui-ux-pro-max` keeps its one search for the project's design system.
+
+### Fixed
+- **The `design` plugin's lines reach all three UX agents:** each `/add-plan` dispatch step now carries its own, next to the prompt it belongs to. `@ux-agent` used to run without them.
+- **One `ui-ux-pro-max` search per question in a plan:** `@ux-flow-agent` searches style, color and typography, once, after `design-context.md` is written and only for what is still empty; `@ux-layout-agent` searches only chart types; `@ux-agent` only UX evidence.
+- **The skill lookup works in a headless run:** it uses the file tools, not `ls` on the home directory. The Claude Code harness guide names the `Bash(python3:*)` permission the search needs.
 
 ## [1.14.0] - 2026-12-24
 
