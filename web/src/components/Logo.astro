@@ -1,0 +1,15 @@
+---
+// The mark is a diff's plus sign: a line added to the repository.
+interface Props {
+  class?: string;
+}
+const { class: extra = "" } = Astro.props;
+---
+
+<span class:list={["inline-flex items-center gap-2.5 whitespace-nowrap font-semibold text-lg tracking-[-0.015em]", extra]}>
+  <svg class="w-[26px] h-[26px] shrink-0" viewBox="0 0 26 26" aria-hidden="true">
+    <rect width="26" height="26" rx="5" fill="#141a22" />
+    <path d="M13 7.5v11M7.5 13h11" stroke="#fff" stroke-width="2.2" />
+  </svg>
+  Code Addiction
+</span>

@@ -1,0 +1,359 @@
+---
+// The product as the page's picture: one example feature and the document each command writes.
+// Headings, field names and verdicts are the literal ones the commands use (add--doc-schemas,
+// add--tasks-checklist, /add-review), so they stay in English in both locales; the example's
+// own content is translated.
+import { useT } from "../i18n";
+
+const t = useT(Astro.currentLocale ?? "en");
+const FEATURE = t("home.panel.slug");
+const steps = [
+  { key: "new", state: "ok" },
+  { key: "plan", state: "ok" },
+  { key: "build", state: "ok" },
+  { key: "review", state: "open" },
+  { key: "done", state: "next" },
+];
+const selected = "review";
+const hidden = (key: string) => key !== selected;
+---
+
+<div class="panel" data-panel>
+  <div class="steps">
+    <p>{t("home.panel.example")}</p>
+    <div role="tablist" aria-label={t("home.panel.stepsAria")}>
+      {steps.map((s) => (
+        <button
+          type="button"
+          role="tab"
+          id={`step-${s.key}`}
+          aria-controls={`doc-${s.key}`}
+          aria-selected={s.key === selected ? "true" : "false"}
+          tabindex={s.key === selected ? 0 : -1}
+        >
+          <svg viewBox="0 0 16 16" fill="none" stroke-width="1.6" aria-hidden="true" class={s.state}>
+            {s.state === "ok" ? <path d="M3 8.5l3.2 3.2L13 5" /> : <circle cx="8" cy="8" r="4.6" />}
+          </svg>
+          <span><span class="prefix">/add-</span>{s.key}<small>{t(`home.panel.outputs.${s.key}`)}</small></span>
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div class="doc" role="tabpanel" id="doc-new" aria-labelledby="step-new" tabindex="0" hidden={hidden("new")}>
+    <p class="path"><b>{FEATURE}/about.md</b><span>{t("home.panel.kinds.new")}</span></p>
+    <div class="md">
+      <p class="h"><i>##</i> Scope</p>
+      <p class="h"><i>###</i> Includes</p>
+      <p><i>-</i> <mark>RF01</mark> {t("home.panel.about.rf01")}</p>
+      <p><i>-</i> <mark>RN01</mark> {t("home.panel.about.rn01")}</p>
+      <p class="h"><i>###</i> Does NOT Include</p>
+      <p><i>-</i> {t("home.panel.about.out")}</p>
+      <p class="h"><i>##</i> Success Metrics</p>
+      <p><i>-</i> {t("home.panel.about.metric")}</p>
+    </div>
+  </div>
+
+  <div class="doc" role="tabpanel" id="doc-plan" aria-labelledby="step-plan" tabindex="0" hidden={hidden("plan")}>
+    <p class="path"><b>{FEATURE}/tasks.md</b><span>{t("home.panel.kinds.plan")}</span></p>
+    <div class="md">
+      <p class="h"><i>##</i> Requirements Coverage</p>
+      <p><i>- [ ]</i> <mark>RF01</mark> {t("home.panel.tasks.rf01")}</p>
+      <p><i>- [ ]</i> <mark>RN01</mark> {t("home.panel.tasks.rn01")}</p>
+      <p class="h"><i>##</i> Execution</p>
+      <p><i>- [ ]</i> T01 {t("home.panel.tasks.t01")}</p>
+      <p class="sub"><i>- Files:</i> coupon.service.ts</p>
+      <p class="sub"><i>- Produces:</i> isValid(coupon: Coupon): boolean</p>
+      <p><i>- [ ]</i> T02 {t("home.panel.tasks.t02")}</p>
+      <p class="sub"><i>- Deps:</i> T01</p>
+      <p class="h"><i>##</i> Acceptance Checklist</p>
+      <p><i>- [ ]</i> {t("home.panel.tasks.accept")} (<mark>RN01</mark>)</p>
+    </div>
+  </div>
+
+  <div class="doc" role="tabpanel" id="doc-build" aria-labelledby="step-build" tabindex="0" hidden={hidden("build")}>
+    <p class="path"><b>src/checkout/coupon.service.ts</b><span>feature/{FEATURE}</span></p>
+    <div class="md">
+      <pre><i>{"  export class CouponService {"}</i>
+<ins>{`+   isValid(coupon: Coupon): boolean {
++     return coupon.active;
++   }`}</ins>
+
+<ins>{`+   apply(order: Order, c: Coupon) {
++     if (!this.isValid(c)) {
++       throw new InvalidCouponError();
++     }
++     return order.discount(c.percent);
++   }`}</ins>
+<i>{"  }"}</i></pre>
+    </div>
+  </div>
+
+  <div class="doc" role="tabpanel" id="doc-review" aria-labelledby="step-review" tabindex="0" hidden={hidden("review")}>
+    <p class="path"><b>{FEATURE}/review-001.md</b><span>{t("home.panel.kinds.review")}</span></p>
+    <div class="md">
+      <p class="h"><i>##</i> Quality Gate Report</p>
+      <table>
+        <tr><th scope="row">Build</th><td class="good">PASSED</td></tr>
+        <tr><th scope="row">Spec Compliance</th><td class="bad">DIVERGENT</td></tr>
+        <tr><th scope="row">Overall</th><td class="bad">BLOCKED</td></tr>
+      </table>
+      <p class="h"><i>##</i> Fix Routing</p>
+      <table>
+        <tr><th scope="row">Severity</th><td>major</td></tr>
+        <tr><th scope="row">Route</th><td>@backend-agent</td></tr>
+        <tr><th scope="row">File</th><td>coupon.service.ts</td></tr>
+        <tr><th scope="row">Symptom</th><td><mark>RN01</mark> {t("home.panel.review.symptom")}</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="doc" role="tabpanel" id="doc-done" aria-labelledby="step-done" tabindex="0" hidden={hidden("done")}>
+    <p class="path"><b>feature/{FEATURE}</b><span>{t("home.panel.kinds.done")}</span></p>
+    <div class="md">
+      <p class="h">{t("home.panel.done.before")}</p>
+      <p><i>-</i> {t("home.panel.done.checks")}</p>
+      <p class="h">{t("home.panel.done.written")}</p>
+      {t<string[]>("home.panel.done.outputs").map((o) => <p><i>-</i> {o}</p>)}
+      <p class="h">Merge</p>
+      <p><i>-</i> {t("home.panel.done.merge")}</p>
+      <p><i>-</i> {t("home.panel.done.deploy")}</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Tabs: click or arrow keys. Without JS the review document stays on screen.
+  // Bound to elements of this page, so nothing outlives a client-router swap.
+  function initPanel() {
+    document.querySelectorAll<HTMLElement>("[data-panel]").forEach((panel) => {
+      const tabs = [...panel.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+      const open = (tab: HTMLButtonElement) =>
+        tabs.forEach((other) => {
+          const on = other === tab;
+          other.setAttribute("aria-selected", String(on));
+          other.tabIndex = on ? 0 : -1;
+          document.getElementById(other.getAttribute("aria-controls") ?? "")!.hidden = !on;
+        });
+      tabs.forEach((tab, i) => {
+        tab.addEventListener("click", () => open(tab));
+        tab.addEventListener("keydown", (event) => {
+          const to = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[event.key];
+          if (to === undefined) return;
+          event.preventDefault();
+          const next = tabs[(to + tabs.length) % tabs.length];
+          open(next);
+          next.focus();
+        });
+      });
+    });
+  }
+  document.addEventListener("astro:page-load", initPanel);
+</script>
+
+<style>
+  .panel {
+    display: grid;
+    grid-template-columns: 292px minmax(0, 1fr);
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--color-night);
+    color: var(--color-night-text);
+    box-shadow: 0 1px 2px rgb(20 26 34 / 0.2), 0 14px 30px -16px rgb(20 26 34 / 0.34);
+  }
+  .panel :focus-visible {
+    outline-color: #9dbcff;
+    outline-offset: -3px;
+  }
+  .steps {
+    padding: 18px 0 14px;
+    border-right: 1px solid var(--color-night-line);
+    background: var(--color-night-raised);
+  }
+  .steps > p {
+    padding: 0 20px 12px;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--color-night-muted);
+  }
+  button {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    width: 100%;
+    height: 66px;
+    padding: 11px 20px;
+    text-align: left;
+    font: 400 15px/1.35 var(--font-mono);
+    cursor: pointer;
+  }
+  button:hover {
+    background: #222c3a;
+  }
+  button[aria-selected="true"] {
+    background: var(--color-night);
+    color: #fff;
+  }
+  button svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+  }
+  .ok {
+    stroke: #8fd3ae;
+  }
+  .open {
+    stroke: #ff9c91;
+  }
+  .next {
+    stroke: #6d7b8d;
+  }
+  small {
+    display: block;
+    font: 400 15px/1.35 var(--font-body);
+    color: var(--color-night-muted);
+  }
+  .doc {
+    display: flex;
+    flex-direction: column;
+    min-height: 482px;
+  }
+  .doc[hidden] {
+    display: none;
+  }
+  .path {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 20px;
+    padding: 14px 26px;
+    border-bottom: 1px solid var(--color-night-line);
+    font: 400 14px/1.45 var(--font-mono);
+    color: var(--color-night-muted);
+  }
+  .path b {
+    font-weight: 400;
+    color: var(--color-night-text);
+  }
+  .md {
+    padding: 20px 26px 26px;
+    font: 400 15px/1.72 var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+  .md p {
+    padding-left: 2ch;
+    text-indent: -2ch;
+    text-wrap: wrap;
+  }
+  .md .sub {
+    padding-left: 4ch;
+  }
+  .md .h {
+    margin-top: 16px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .md .h:first-child {
+    margin-top: 0;
+  }
+  .md i {
+    font-style: normal;
+    color: var(--color-night-muted);
+  }
+  .md mark {
+    margin: 0 -1px;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: #24386b;
+    color: #cfdeff;
+  }
+  .md ins {
+    text-decoration: none;
+  }
+  .md ins,
+  .good {
+    color: #8fd3ae;
+  }
+  .bad {
+    color: #ff9c91;
+  }
+  .md pre {
+    font: inherit;
+    white-space: pre-wrap;
+  }
+  .md table {
+    width: 100%;
+    max-width: 640px;
+    margin: 8px 0 4px;
+    border-collapse: collapse;
+    line-height: 1.5;
+  }
+  .md th,
+  .md td {
+    padding: 6px 16px 6px 0;
+    border-bottom: 1px solid var(--color-night-line);
+    text-align: left;
+    vertical-align: top;
+    font-weight: 400;
+  }
+  .md th {
+    width: 11.5em;
+    color: var(--color-night-muted);
+  }
+
+  @media (max-width: 900px) {
+    .panel {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .steps {
+      padding: 14px 0 0;
+      border-right: 0;
+      border-bottom: 1px solid var(--color-night-line);
+    }
+    .steps > p {
+      padding: 0 16px 8px;
+    }
+    [role="tablist"] {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    button {
+      display: block;
+      height: 44px;
+      padding: 0 2px;
+      text-align: center;
+      font-size: 14px;
+      line-height: 44px;
+    }
+    button svg,
+    small {
+      display: none;
+    }
+    .doc {
+      min-height: 470px;
+    }
+  }
+  @media (max-width: 560px) {
+    .path {
+      padding: 12px 16px;
+    }
+    .md {
+      padding: 16px 16px 22px;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    /* Kept for screen readers: the visible label is just "plan", "build"... */
+    .prefix {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .md th {
+      width: 9.6em;
+    }
+  }
+</style>

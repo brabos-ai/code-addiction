@@ -19,7 +19,7 @@ export const SAME_IN_BOTH: string[] = [
   "home.footer.linkedin",
   "home.footer.npm",
   // docs: brand and product names
-  "docs.title", // "Docs — Code Addiction": the word "Docs" and the brand are used as is
+  "docs.title", // "Docs | Code Addiction": the word "Docs" and the brand are used as is
   "docs.nav.github",
   "docs.agentMode.heading", // the name of the agent-mode feature
   // docs: words Brazilian devs use as is

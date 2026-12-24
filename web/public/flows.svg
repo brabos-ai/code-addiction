@@ -1,176 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 680" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 582" role="img" aria-label="Code Addiction flows and the commands each one runs">
   <style>
-    .title { fill: #e8e8e8; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; }
-    .cmd { fill: #00ff88; font-family: 'JetBrains Mono', monospace; font-size: 9px; }
-    .desc { fill: #666; font-family: 'Outfit', sans-serif; font-size: 9px; }
-    .node { fill: #111; stroke: #222; stroke-width: 1.2; }
-    .node-on { fill: #0a1f14; stroke: #00ff88; stroke-width: 1.2; }
-    .node-warn { fill: #1f1a0a; stroke: #ffaa00; stroke-width: 1.2; }
-    .node-err { fill: #1f0a0a; stroke: #ff4444; stroke-width: 1.2; }
-    .ntxt { fill: #e8e8e8; font-family: 'Syne', sans-serif; font-size: 10px; font-weight: 600; }
-    .arrow { stroke: #00ff88; stroke-width: 1.2; fill: none; marker-end: url(#ag); opacity: 0.6; }
-    .arrow-w { stroke: #ffaa00; stroke-width: 1.2; fill: none; marker-end: url(#aw); opacity: 0.6; }
-    .arrow-e { stroke: #ff4444; stroke-width: 1.2; fill: none; marker-end: url(#ae); opacity: 0.6; }
-    .arrow-dim { stroke: #333; stroke-width: 1; fill: none; stroke-dasharray: 4 3; opacity: 0.4; }
-    .label { fill: #e8e8e8; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800; letter-spacing: 0.05em; }
-    .sublabel { fill: #666; font-family: 'Outfit', sans-serif; font-size: 10px; }
-    .badge { fill: #00ff88; font-family: 'JetBrains Mono', monospace; font-size: 8px; font-weight: 600; }
-    .badge-bg { fill: #0a1f14; stroke: #00ff88; stroke-width: 0.8; rx: 4; }
+    .page { fill: #ffffff; }
+    .band { fill: #f4f6f8; }
+    .rule { stroke: #c3cbd5; stroke-width: 1; }
+    .title { fill: #141a22; font-weight: 600; font-size: 24px; font-family: 'Instrument Sans', 'Segoe UI', sans-serif; }
+    .name { fill: #141a22; font-weight: 600; font-size: 16px; font-family: 'Instrument Sans', 'Segoe UI', sans-serif; }
+    .desc { fill: #4d5866; font-weight: 400; font-size: 14px; font-family: 'Instrument Sans', 'Segoe UI', sans-serif; }
+    .cmd { fill: #141a22; font-weight: 400; font-size: 14px; font-family: 'Commit Mono', Consolas, monospace; }
+    .last { fill: #1b4fd1; }
   </style>
-  <defs>
-    <marker id="ag" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="7" markerHeight="5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#00ff88"/></marker>
-    <marker id="aw" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="7" markerHeight="5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#ffaa00"/></marker>
-    <marker id="ae" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="7" markerHeight="5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#ff4444"/></marker>
-  </defs>
-
-  <!-- ============ COMPLETE FLOW ============ -->
-  <text x="40" y="30" class="label">COMPLETE FLOW</text>
-  <text x="40" y="44" class="sublabel">Complex features with UI — full discovery, planning, implementation, review (/add-plan runs the UX pipeline)</text>
-
-  <g transform="translate(40, 60)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-on"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Brainstorm</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd">/add-brainstorm</text>
-  </g>
-  <line x1="144" y1="82" x2="168" y2="82" class="arrow"/>
-  <g transform="translate(172, 60)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-on"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Feature</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd">/add-new</text>
-  </g>
-  <line x1="276" y1="82" x2="300" y2="82" class="arrow"/>
-  <g transform="translate(304, 60)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-on"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Design</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd">/add.design</text>
-  </g>
-  <line x1="408" y1="82" x2="432" y2="82" class="arrow"/>
-  <g transform="translate(436, 60)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-on"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Plan</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd">/add-plan</text>
-  </g>
-  <line x1="540" y1="82" x2="564" y2="82" class="arrow"/>
-  <g transform="translate(568, 60)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-on"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Code</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd">/add-build</text>
-  </g>
-  <line x1="672" y1="82" x2="696" y2="82" class="arrow-w"/>
-  <g transform="translate(700, 60)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-warn"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Review</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd" style="fill:#ffaa00">/add-review</text>
-  </g>
-  <line x1="804" y1="82" x2="828" y2="82" class="arrow"/>
-  <g transform="translate(832, 60)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-on"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Ship</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd">/add-done</text>
-  </g>
-  <text x="40" y="120" class="sublabel" style="fill:#999">/add-review runs code review and spec audit over working evidence (plus dual-judge QA when qa-pipeline is enabled); /add-done validates and promotes it to immutable final snapshots (findings may remain)</text>
-
-  <!-- ============ STANDARD FLOW ============ -->
-  <text x="40" y="150" class="label">STANDARD FLOW</text>
-  <text x="40" y="164" class="sublabel">Features without complex UI — skip brainstorm and design</text>
-
-  <g transform="translate(40, 178)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-on"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Feature</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd">/add-new</text>
-  </g>
-  <line x1="144" y1="200" x2="168" y2="200" class="arrow"/>
-  <g transform="translate(172, 178)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-on"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Plan</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd">/add-plan</text>
-  </g>
-  <line x1="276" y1="200" x2="300" y2="200" class="arrow"/>
-  <g transform="translate(304, 178)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-on"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Code</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd">/add-build</text>
-  </g>
-  <line x1="408" y1="200" x2="432" y2="200" class="arrow"/>
-  <g transform="translate(436, 178)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-on"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Ship</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd">/add-done</text>
-  </g>
-
-  <!-- ============ LEAN FLOW ============ -->
-  <text x="40" y="268" class="label">LEAN FLOW</text>
-  <text x="40" y="282" class="sublabel">Small changes, quick tasks — minimal ceremony</text>
-
-  <g transform="translate(40, 296)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-on"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Feature</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd">/add-new</text>
-  </g>
-  <line x1="144" y1="318" x2="168" y2="318" class="arrow"/>
-  <g transform="translate(172, 296)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-on"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Code</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd">/add-build</text>
-  </g>
-  <line x1="276" y1="318" x2="300" y2="318" class="arrow"/>
-  <g transform="translate(304, 296)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-on"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Ship</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd">/add-done</text>
-  </g>
-
-  <!-- ============ AUTONOMOUS FLOW ============ -->
-  <text x="40" y="386" class="label" style="fill:#ffaa00">CONVERGENCE FLOW</text>
-  <text x="40" y="400" class="sublabel">Bounded build + review loop, 3x max — converges and hands control back</text>
-
-  <g transform="translate(40, 414)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-on"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Feature</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd">/add-new</text>
-  </g>
-  <line x1="144" y1="436" x2="168" y2="436" class="arrow-w"/>
-  <g transform="translate(172, 414)">
-    <rect x="0" y="0" width="130" height="44" rx="6" class="node-warn"/>
-    <text x="65" y="18" text-anchor="middle" class="ntxt">Plan to Ready</text>
-    <text x="65" y="32" text-anchor="middle" class="cmd" style="fill:#ffaa00">/add.plan-to-ready</text>
-  </g>
-  <line x1="306" y1="436" x2="330" y2="436" class="arrow-w"/>
-  <g transform="translate(334, 414)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-on"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Ship</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd">/add-done</text>
-  </g>
-
-  <!-- ============ EMERGENCY FLOW ============ -->
-  <text x="40" y="504" class="label" style="fill:#ff4444">EMERGENCY FLOW</text>
-  <text x="40" y="518" class="sublabel">Critical bug in production — fast track to fix</text>
-
-  <g transform="translate(40, 532)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-err"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Hotfix</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd" style="fill:#ff4444">/add-hotfix</text>
-  </g>
-  <line x1="144" y1="554" x2="168" y2="554" class="arrow-e"/>
-  <g transform="translate(172, 532)">
-    <rect x="0" y="0" width="100" height="44" rx="6" class="node-on"/>
-    <text x="50" y="18" text-anchor="middle" class="ntxt">Ship</text>
-    <text x="50" y="32" text-anchor="middle" class="cmd">/add-done</text>
-  </g>
-
-  <!-- ============ EXPLORATION FLOW ============ -->
-  <text x="40" y="622" class="label">EXPLORATION FLOW</text>
-  <text x="40" y="636" class="sublabel">Don't know where to start? Brainstorm first, then pick any flow above</text>
-
-  <g transform="translate(40, 648)">
-    <rect x="0" y="0" width="100" height="26" rx="6" class="node-on"/>
-    <text x="50" y="17" text-anchor="middle" class="cmd">/add-brainstorm</text>
-  </g>
-  <line x1="144" y1="661" x2="168" y2="661" class="arrow"/>
-  <g transform="translate(172, 648)">
-    <rect x="0" y="0" width="100" height="26" rx="6" class="node-on"/>
-    <text x="50" y="17" text-anchor="middle" class="cmd">/add-new</text>
-  </g>
-  <line x1="276" y1="661" x2="300" y2="661" class="arrow-dim"/>
-  <text x="320" y="665" class="sublabel" style="fill:#999">...pick your flow</text>
+  <rect class="page" width="1100" height="582"/>
+  <text x="40" y="46" class="title">Flows</text>
+  <line x1="40" y1="70" x2="1060" y2="70" class="rule"/>
+  <text x="40" y="100" class="name">Lean</text>
+  <text x="40" y="122" class="desc">Small changes and quick tasks</text>
+  <text x="490" y="100" class="cmd">/add-new</text>
+  <text x="710" y="100" class="cmd">/add-build</text>
+  <text x="960" y="100" class="cmd last">/add-done</text>
+  <line x1="40" y1="146" x2="1060" y2="146" class="rule"/>
+  <text x="40" y="176" class="name">Standard</text>
+  <text x="40" y="198" class="desc">Features without complex UI</text>
+  <text x="490" y="176" class="cmd">/add-new</text>
+  <text x="600" y="176" class="cmd">/add-plan</text>
+  <text x="710" y="176" class="cmd">/add-build</text>
+  <text x="830" y="176" class="cmd">/add-review</text>
+  <text x="960" y="176" class="cmd last">/add-done</text>
+  <line x1="40" y1="222" x2="1060" y2="222" class="rule"/>
+  <text x="40" y="252" class="name">Complete</text>
+  <text x="40" y="274" class="desc">Complex features with UI</text>
+  <text x="340" y="252" class="cmd">/add-brainstorm</text>
+  <text x="490" y="252" class="cmd">/add-new</text>
+  <text x="600" y="252" class="cmd">/add-plan</text>
+  <text x="710" y="252" class="cmd">/add-build</text>
+  <text x="830" y="252" class="cmd">/add-review</text>
+  <text x="960" y="252" class="cmd last">/add-done</text>
+  <line x1="40" y1="298" x2="1060" y2="298" class="rule"/>
+  <text x="40" y="328" class="name">Emergency</text>
+  <text x="40" y="350" class="desc">Critical bug in production</text>
+  <text x="710" y="328" class="cmd">/add-hotfix</text>
+  <text x="960" y="328" class="cmd last">/add-done</text>
+  <line x1="40" y1="374" x2="1060" y2="374" class="rule"/>
+  <text x="40" y="404" class="name">Automatic</text>
+  <text x="40" y="426" class="desc">One approval, then it asks to publish</text>
+  <text x="340" y="404" class="cmd">/add-brainstorm</text>
+  <text x="490" y="404" class="cmd">/add-new</text>
+  <text x="600" y="404" class="cmd">/add-plan</text>
+  <text x="710" y="404" class="cmd">/add-build</text>
+  <text x="830" y="404" class="desc">asks before opening the PR</text>
+  <line x1="40" y1="450" x2="1060" y2="450" class="rule"/>
+  <text x="40" y="480" class="name">Exploration</text>
+  <text x="40" y="502" class="desc">Not sure where to start</text>
+  <text x="340" y="480" class="cmd">/add-brainstorm</text>
+  <text x="490" y="480" class="cmd">/add-new</text>
+  <text x="600" y="480" class="desc">then pick any flow above</text>
+  <line x1="40" y1="526" x2="1060" y2="526" class="rule"/>
+  <text x="40" y="558" class="desc">/add-review is optional in every flow: /add-build already runs its own final review.</text>
 </svg>

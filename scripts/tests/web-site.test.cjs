@@ -52,10 +52,11 @@ test('F1: the v3 tailwind.config.mjs is gone', () => {
   assert.equal(exists('tailwind.config.mjs'), false);
 });
 
-test('F1: web/package.json lists the three fontsource packages', () => {
+test('F1: web/package.json lists the two fontsource packages the stylesheet loads', () => {
   const deps = JSON.parse(read('package.json')).dependencies;
-  for (const p of ['@fontsource-variable/outfit', '@fontsource/syne', '@fontsource-variable/jetbrains-mono']) {
+  for (const p of ['@fontsource-variable/instrument-sans', '@fontsource/commit-mono']) {
     assert.ok(deps[p], `${p} missing from dependencies`);
+    assert.ok(CSS().includes(p), `${p} is not loaded by global.css`);
   }
 });
 
@@ -79,10 +80,8 @@ test('F2: neither page keeps a hand-rolled clipboard handler, cmd- id or copyCmd
 });
 
 // ------------------------------------------------------ F3 mobile overflow
-test('F3: the home hero section clips its glow and the docs main can shrink', () => {
-  const hero = HOME().match(/<section class="min-h-screen[^>]*>/);
-  assert.ok(hero, 'hero section not found');
-  assert.match(hero[0], /overflow-hidden/);
+test('F3: the body clips sideways overflow and the docs main can shrink', () => {
+  assert.match(CSS(), /body\s*\{[^}]*overflow-x:\s*clip/);
   const main = DOCS().match(/<main class="flex-1 lg:ml-64[^>]*>/);
   assert.ok(main, 'docs main not found');
   assert.match(main[0], /min-w-0/);
@@ -106,10 +105,21 @@ const contrast = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-test('F5: --color-muted reaches 4.5:1 against the #050505 surface', () => {
-  const m = CSS().match(/--color-muted:\s*(#[0-9a-fA-F]{6})/);
-  assert.ok(m, '--color-muted not found');
-  assert.ok(contrast(m[1], '#050505') >= 4.5, `${m[1]} is ${contrast(m[1], '#050505').toFixed(2)}:1`);
+test('F5: every text colour reaches 4.5:1 on both page backgrounds, and in the dark panel', () => {
+  const token = name => {
+    const m = CSS().match(new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`));
+    assert.ok(m, `--color-${name} not found`);
+    return m[1];
+  };
+  const pairs = [];
+  for (const text of ['foreground', 'muted-light', 'muted', 'accent', 'danger']) {
+    for (const bg of ['surface', 'canvas']) pairs.push([text, bg]);
+  }
+  pairs.push(['accent-dim', 'accent-soft'], ['night-text', 'night'], ['night-muted', 'night'], ['night-muted', 'night-raised']);
+  for (const [a, b] of pairs) {
+    const ratio = contrast(token(a), token(b));
+    assert.ok(ratio >= 4.5, `${a} on ${b} is ${ratio.toFixed(2)}:1`);
+  }
 });
 
 test('F5: no 10px text in either page or the flow-diagram label', () => {
@@ -119,24 +129,21 @@ test('F5: no 10px text in either page or the flow-diagram label', () => {
 });
 
 // ---------------------------------------------------------- F6 reduced motion
-test('F6: a prefers-reduced-motion block turns off fade-up, bounce, cursor blink and smooth scroll', () => {
+test('F6: a prefers-reduced-motion block turns off smooth scroll, transitions and animations', () => {
   const css = CSS();
   const at = css.indexOf('@media (prefers-reduced-motion: reduce)');
   assert.ok(at >= 0, 'no reduced-motion block');
   const block = css.slice(at);
-  for (const s of ['.fade-up', '.animate-bounce', '.cursor-blink', 'scroll-behavior']) {
+  for (const s of ['scroll-behavior: auto', 'transition-duration', 'animation-duration']) {
     assert.ok(block.includes(s), `${s} not covered`);
   }
 });
 
-test('F6: hero text never starts at opacity 0', () => {
-  const css = CSS();
-  const rule = css.match(/\.fade-up\s*\{[^}]*\}/);
-  assert.ok(rule, '.fade-up rule missing');
-  assert.doesNotMatch(rule[0], /opacity:\s*0\b/);
-  const kf = css.match(/@keyframes fadeUp\s*\{[\s\S]*?\n\}/);
-  assert.ok(kf, 'fadeUp keyframes missing');
-  assert.doesNotMatch(kf[0], /opacity:\s*0\b/);
+test('F6: home text is never hidden before a script runs', () => {
+  const home = HOME();
+  assert.doesNotMatch(home, /opacity:\s*0\b|opacity-0/);
+  assert.doesNotMatch(home, /class="[^"]*\breveal\b/);
+  assert.doesNotMatch(CSS(), /opacity:\s*0\b/);
 });
 
 test('F6: the Cytoscape zoom and fit calls honour reduced motion', () => {
@@ -146,15 +153,18 @@ test('F6: the Cytoscape zoom and fit calls honour reduced motion', () => {
 });
 
 // ------------------------------------------------------------- F7 copy slips
-test('F7: home page copy: no Portuguese accessible names, a space before the hero break, Why anchor', () => {
+test('F7: home page copy: no Portuguese accessible names, and the Why anchor', () => {
   // Home copy lives in en.ts since 0069B; the Portuguese one is correct in pt-br.ts only.
   const home = HOME() + read('src/i18n/en.ts');
   for (const s of ['Ver imagem', 'ampliar', 'Fechar']) assert.ok(!home.includes(s), `${s} still present`);
   assert.doesNotMatch(home, /#flows/);
   assert.doesNotMatch(home, /id="flows"/);
-  assert.match(home, /delivery\. <br class="hidden sm:block"\/>/);
   assert.equal((home.match(/href="#why"/g) || []).length, 2, 'desktop and mobile links both point at #why');
   assert.match(home, /<!-- Why section -->\s*<section id="why"/);
+});
+
+test('F7: the home keeps the anchors older links point at', () => {
+  for (const id of ['trail', 'why', 'start']) assert.match(HOME(), new RegExp(`<section id="${id}"`));
 });
 
 test('F7: the docs page keeps its own #flows section', () => {
@@ -217,12 +227,9 @@ test('F9: both menu toggles expose aria-controls and aria-expanded', () => {
   assert.match(docs[0], /aria-controls="docs-sidebar"/);
 });
 
-test('F9: Escape closes the menus, and the lightbox is a native dialog opened with showModal', () => {
-  assert.match(HOME(), /<dialog id="flowchart-modal"/);
-  assert.match(HOME(), /\.showModal\(\)/);
+test('F9: Escape closes the menus', () => {
   assert.match(HOME(), /'Escape'|"Escape"/);
   assert.match(DOCS(), /'Escape'|"Escape"/);
-  assert.doesNotMatch(HOME(), /id="flowchart-modal"[^>]*class="hidden/);
 });
 
 // ------------------------------------------------------------ F10 where am I
@@ -247,7 +254,7 @@ test('F11: the layout carries og:image, a large twitter card, a canonical link a
   assert.match(layout, /property="og:image"/);
   assert.match(layout, /name="twitter:card"\s+content="summary_large_image"/);
   assert.match(layout, /rel="canonical"/);
-  assert.match(layout, /name="color-scheme"\s+content="dark"/);
+  assert.match(layout, /name="color-scheme"\s+content="light"/);
 });
 
 test('F11: the Astro config sets site to the public origin', () => {
@@ -255,15 +262,17 @@ test('F11: the Astro config sets site to the public origin', () => {
 });
 
 test('F11: og.png is 1200x630 by its PNG header', () => {
-  assert.ok(exists('public/og.png'), 'og.png missing');
-  const buf = fs.readFileSync(path.join(WEB, 'public', 'og.png'));
-  assert.equal(buf.toString('latin1', 1, 4), 'PNG');
-  assert.equal(buf.readUInt32BE(16), 1200);
-  assert.equal(buf.readUInt32BE(20), 630);
+  for (const file of ['og.png', 'og-pt-br.png']) {
+    assert.ok(exists(`public/${file}`), `${file} missing`);
+    const buf = fs.readFileSync(path.join(WEB, 'public', file));
+    assert.equal(buf.toString('latin1', 1, 4), 'PNG');
+    assert.equal(buf.readUInt32BE(16), 1200);
+    assert.equal(buf.readUInt32BE(20), 630);
+  }
 });
 
-test('F11: :root declares color-scheme: dark and Mermaid gets brand themeVariables', () => {
-  assert.match(CSS(), /:root\s*\{[^}]*color-scheme:\s*dark/);
+test('F11: :root declares color-scheme: light and Mermaid gets brand themeVariables', () => {
+  assert.match(CSS(), /:root\s*\{[^}]*color-scheme:\s*light/);
   assert.match(DOCS(), /themeVariables/);
 });
 
@@ -313,65 +322,51 @@ test('F17: #eco-search has an accessible name and the list has an empty state', 
   assert.match(docs, /id="eco-empty"/);
 });
 
-// -------------------------------------------------------- F18 terminal session
-test('F18: a static /add-plan to /add-build session sits between the hero and the trail, in the HTML', () => {
-  const home = HOME();
-  const at = home.indexOf('id="session"');
-  assert.ok(at > home.indexOf('<!-- Hero -->'), 'session block missing or before the hero');
-  assert.ok(at < home.indexOf('id="trail"'), 'session block must come right after the hero');
-  const block = home.slice(at, home.indexOf('id="trail"'));
-  assert.match(block, /\/add-plan/);
-  assert.match(block, /\/add-build/);
-  assert.doesNotMatch(block, /<video/);
+// ------------------------------------------------- the home's product panel
+const PANEL = () => read('src/components/ProductPanel.astro');
+
+test('home panel: one tab per step, each with its document, and one document visible without JS', () => {
+  assert.match(HOME(), /<ProductPanel \/>/);
+  const panel = PANEL();
+  const keys = [...panel.matchAll(/\{ key: "(\w+)", state:/g)].map(m => m[1]);
+  assert.deepEqual(keys, ['new', 'plan', 'build', 'review', 'done']);
+  for (const k of keys) {
+    assert.match(panel, new RegExp(`role="tabpanel" id="doc-${k}" aria-labelledby="step-${k}"[^>]*hidden=\\{hidden\\("${k}"\\)\\}`));
+  }
+  assert.match(panel, /const selected = "review"/);
+  for (const k of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) assert.ok(panel.includes(k), `${k} not handled`);
+  assert.match(panel, /astro:page-load/);
 });
 
-test('F18: the typing effect is a transform-only mask, added by JS, and off under reduced motion', () => {
-  const css = CSS();
-  assert.match(css, /\.js-typing \.term-line::after/);
-  const kf = css.match(/@keyframes termReveal\s*\{[\s\S]*?\n\}/);
-  assert.ok(kf, 'termReveal keyframes missing');
-  assert.match(kf[0], /transform:/);
-  assert.doesNotMatch(kf[0], /(width|opacity|height|left)\s*:/);
-  const rm = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
-  assert.ok(rm.includes('.term-line'), 'reduced-motion block does not cover .term-line');
-  assert.doesNotMatch(css.match(/\.term-line\s*\{[^}]*\}/)[0], /opacity:\s*0/);
+test('home panel: headings and verdicts are the ones the commands really write', () => {
+  const src = rel => fs.readFileSync(path.join(ROOT, 'framwork', '.codeadd', rel), 'utf8');
+  const tasks = src('skills/add--tasks-checklist/SKILL.md');
+  for (const h of ['## Requirements Coverage', '## Execution', '## Acceptance Checklist']) assert.ok(tasks.includes(h), `${h} left tasks.md`);
+  const review = src('commands/add-review.md') + src('skills/add--doc-schemas/references/review.md');
+  for (const w of ['Quality Gate Report', 'Fix Routing', 'Spec Compliance', 'DIVERGENT', 'BLOCKED', 'PASSED', 'Symptom']) assert.ok(review.includes(w), `${w} left the review schema`);
 });
 
-// ------------------------------------------- F19 scroll reveal and spotlight
-test('F19: reveal targets are marked in the HTML but only the page script hides them', () => {
-  const home = HOME();
-  // Decided 9: at most 1-2 animated elements per view. A section header is one element (its h2), the
-  // Why cards reveal as one grid, so a view never animates more than two.
-  assert.equal((home.match(/<\w+ data-reveal/g) || []).length, 5, 'four section h2 and the Why grid');
-  assert.doesNotMatch(home, /<p data-reveal/, 'eyebrow lines do not animate on their own');
-  assert.doesNotMatch(home, /<div[^>]*(why-card[^>]*data-reveal|data-reveal[^>]*why-card)/, 'cards reveal through their grid');
-  assert.match(home, /<div data-reveal class="grid sm:grid-cols-2 lg:grid-cols-4/);
-  assert.doesNotMatch(home, /class="[^"]*\breveal\b/, 'a hidden state in the markup would hide content without JS');
-  assert.match(home, /classList\.add\('reveal'\)/);
-  assert.match(home, /new IntersectionObserver/);
+// ----------------------------------------------- flows agree with the framework
+test('flows: the home table and the docs diagrams run the commands of the ecosystem map', () => {
+  const map = fs.readFileSync(path.join(ROOT, 'framwork', '.codeadd', 'skills', 'add--ecosystem', 'SKILL.md'), 'utf8');
+  const chain = name => map.match(new RegExp(`^\\| ${name} \\| ([^|]+) \\|`, 'm'))[1].split('→').map(x => '/add-' + x.trim());
+  const docs = DOCS();
+  for (const [name, key] of [['Complete', 'complete'], ['Standard', 'standard'], ['Lean', 'lean'], ['Emergency', 'emergency']]) {
+    const row = HOME().match(new RegExp(`key: "${key}", commands: \\[([^\\]]+)\\]`))[1];
+    assert.deepEqual([...row.matchAll(/"(\/[^"]+)"/g)].map(m => m[1]), chain(name), `home: ${name}`);
+    const at = docs.indexOf(`<!-- ${name} -->`);
+    const block = docs.slice(at, docs.indexOf('<!-- ', at + 10));
+    assert.deepEqual([...block.matchAll(/flow-cmd"[^>]*>(\/[^<]+)</g)].map(m => m[1]), chain(name), `docs: ${name}`);
+  }
 });
 
-test('F19: the reveal hidden state is transform and opacity only and is cleared under reduced motion', () => {
-  const css = CSS();
-  const hidden = css.match(/\.reveal\s*\{[^}]*\}/);
-  assert.ok(hidden, '.reveal rule missing');
-  assert.match(hidden[0], /opacity:\s*0/);
-  assert.doesNotMatch(hidden[0], /(width|height|top|left|margin)\s*:/);
-  assert.match(css, /\.reveal\.is-visible\s*\{/);
-  const rm = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
-  assert.ok(rm.includes('.reveal'), 'reduced-motion block does not cover .reveal');
-});
-
-test('F19: the Why-card spotlight follows the pointer on hover devices only, never under reduced motion', () => {
-  const css = CSS();
-  const home = HOME();
-  assert.match(css, /@media \(hover: hover\)[\s\S]*?\.why-card::before/);
-  assert.match(css, /--mx/);
-  assert.match(home, /pointermove/);
-  assert.match(home, /--mx/);
-  assert.ok((home.match(/why-card/g) || []).length >= 4, 'four Why cards');
-  assert.match(home, /hover: hover/);
-  assert.match(home, /prefers-reduced-motion: reduce/);
+test('no public file names a command that does not exist', () => {
+  const commands = new Set(fs.readdirSync(path.join(ROOT, 'framwork', '.codeadd', 'commands')).map(f => '/' + f.replace(/\.md$/, '')));
+  for (const f of ['commands.svg', 'flows.svg', 'flowchart.svg']) {
+    const svg = read(`public/${f}`);
+    assert.doesNotMatch(svg, /\/add\./, `${f}: old dotted command`);
+    for (const [cmd] of svg.matchAll(/\/add-[a-z-]+/g)) assert.ok(commands.has(cmd), `${f}: ${cmd}`);
+  }
 });
 
 // -------------------------------------------------- F20 page transition
