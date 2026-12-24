@@ -23,6 +23,7 @@ This release makes `/add-plan` and `/add-build` follow their own steps by script
 - **Lighter commands:** `/add-build` reads its DEVELOPMENT, CORRECTION, fix-dispatch and epic-close parts only when the run needs them, and loads `add--subagent-driven-development` only in SUBAGENTS mode (start context about 130 KB, from about 165 KB). `/add-plan` no longer loads `add--plan-review` or `add--tasks-checklist` itself and skips the second review when the first is `ok`. `add--doc-schemas` is split into one file per schema.
 - **Headless runs:** agent mode pushes the docs branch at every close, never skips a step because of a budget or turn limit, writes files only with the file tools, and avoids the shell forms an engine denies (shell variables, `$(...)`, chained commands, `cd`). `/add-build` asks before any `gh` call and records the publish question in the ledger.
 - **`/add-done` and `/add-pull-request` run only when you name them on Claude Code** (`disable-model-invocation: true`). Other providers are unchanged.
+- **Claude Duet guide:** `agent-mode/harnesses/claude-duet.md` explains how to run the PM and Tech Lead channels in Claude Duet.
 
 ### Fixed
 - A single-area `/add-build` now runs the area validator before the commit.
@@ -30,6 +31,7 @@ This release makes `/add-plan` and `/add-build` follow their own steps by script
 - `doc-gate.cjs` accepts `None` alone under `## Relations`.
 
 ### Internal
+- Dependencies: `@clack/prompts` 1.9.0 in the CLI, `vitest` and `@vitest/coverage-v8` 5.1.2 for development, `astro` 7.4.7 for the website.
 - End-to-end benchmark in `scripts/bench/` (`bench.cjs`, `measure.cjs --tokens`) and a context budget for every command, checked in CI (`scripts/context-budget.cjs`).
 
 ## [1.13.0] - 2026-12-18
