@@ -140,6 +140,7 @@ rule and this ordering sits inside it.
 
 **DISPATCH AGENT: `@test-agent`** [full-access, standard] — one per area, sequential, after that area's implementer.
 - **Inputs:** `AREA`, `MODE` (this build's detected mode), `TEST_FRAMEWORK`, `TEST_COMMAND`, `AREA_FILES`, feature docs, `CONTRACT_TESTS`, `COVERED_REQUIREMENTS`, `KNOWN_FAILURES`, `ATTEMPT`, `MAX_ATTEMPTS = 3`.
+- **The ask is the area's exports, whole.** Name each exported function of `AREA_FILES` as the target: every success, error and edge path the `CONTRACT_TESTS` do not already assert. Pass no size limit ("keep it small", a count) and no closed list of cases: the agent decides what is missing after reading the code.
 - **`ATTEMPT` is supplied here, never by the agent.** A leaf agent cannot see its own history, so the cap lives where the loop can see it — the same route and the same value `@fix-agent` already uses.
 - **On the FINAL attempt only**, pass an explicit `MODEL` one tier above the agent's declared model, matching `@fix-agent`'s round-3 escalation. Pass no `MODEL` on any earlier attempt.
 - **Report:** `FILES_CREATED`, `FILES_MODIFIED`, `TESTS_PASSING`, `TEST_COUNT`, `BLOCKED`, `ERRORS`, `CONCERNS`, plus `RED_TEST` in CORRECTION mode.
