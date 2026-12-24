@@ -1,44 +1,59 @@
-@import "@fontsource-variable/outfit";
-@import "@fontsource-variable/jetbrains-mono";
-
 @import "tailwindcss";
 
-/* Syne (h1/h2 and display labels): only the Latin 600 and 800 faces, self-hosted from
-   @fontsource/syne. font-display: optional keeps the Outfit-to-Syne swap from shifting layout:
-   if the face is not ready on first paint the page keeps the fallback. Layout.astro preloads
-   the 800 face so the hero heading normally has it in time. */
+/* Self-hosted Latin faces only (EN and PT-BR need nothing else). Layout.astro preloads the text face. */
 @font-face {
-  font-family: "Syne";
+  font-family: "Instrument Sans Variable";
   font-style: normal;
-  font-display: optional;
-  font-weight: 600;
-  src: url("@fontsource/syne/files/syne-latin-600-normal.woff2") format("woff2");
-  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Syne";
+  font-family: "Commit Mono";
   font-style: normal;
-  font-display: optional;
-  font-weight: 800;
-  src: url("@fontsource/syne/files/syne-latin-800-normal.woff2") format("woff2");
-  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/commit-mono/files/commit-mono-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Commit Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("@fontsource/commit-mono/files/commit-mono-latin-700-normal.woff2") format("woff2");
 }
 
+/* White, cool grey and graphite carry the page. The accent only marks: links, focus, the current
+   place and a requirement being followed. Red and green mean a status, never decoration. */
 @theme {
-  --color-surface: #050505;
-  --color-accent: #00ff88;
-  --color-accent-dim: #00cc6a;
-  --color-muted: #8a8a8a;
-  --color-muted-light: #999999;
-  --color-foreground: #e8e8e8;
+  --color-surface: #ffffff;
+  --color-canvas: #f4f6f8;
+  --color-line: #dde2e8;
+  --color-line-strong: #c3cbd5;
+  --color-ink: #141a22;
+  --color-ink-soft: #2c3644;
+  --color-foreground: #141a22;
+  --color-muted-light: #4d5866; /* secondary text */
+  --color-muted: #5c6876; /* notes and labels */
+  --color-accent: #1b4fd1;
+  --color-accent-dim: #153fa8;
+  --color-accent-soft: #e6edfc;
+  --color-danger: #a82218;
 
-  --font-display: "Syne", sans-serif;
-  --font-body: "Outfit Variable", "Outfit", sans-serif;
-  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", monospace;
+  /* The dark panel that shows the product's own documents */
+  --color-night: #151b24;
+  --color-night-raised: #1c2430;
+  --color-night-line: #2d3745;
+  --color-night-text: #dfe5ec;
+  --color-night-muted: #97a3b2;
+
+  --font-display: "Instrument Sans Variable", "Segoe UI", sans-serif;
+  --font-body: "Instrument Sans Variable", "Segoe UI", sans-serif;
+  --font-mono: "Commit Mono", Consolas, monospace;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html {
@@ -46,76 +61,20 @@ html {
 }
 
 body {
-  background-color: #050505;
-  color: #e8e8e8;
+  background-color: var(--color-surface);
+  color: var(--color-foreground);
   font-family: var(--font-body);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
-/* Noise texture overlay */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  pointer-events: none;
-  opacity: 0.03;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
-/* Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #050505;
-}
-::-webkit-scrollbar-thumb {
-  background: #222;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #00ff88;
-}
-
-/* Fade-in animation */
-/* Fade-up: transform only. Text is never hidden at opacity 0, so it is readable
-   without JS, before the animation starts and under reduced motion. */
-@keyframes fadeUp {
-  from {
-    transform: translateY(24px);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-.fade-up {
-  animation: fadeUp 0.6s ease-out both;
-}
-
-.fade-up-delay-1 { animation-delay: 0.1s; }
-.fade-up-delay-2 { animation-delay: 0.2s; }
-.fade-up-delay-3 { animation-delay: 0.3s; }
-.fade-up-delay-4 { animation-delay: 0.4s; }
-.fade-up-delay-5 { animation-delay: 0.5s; }
-
-/* Terminal cursor blink */
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
-}
-
-.cursor-blink::after {
-  content: "▋";
-  color: #00ff88;
-  animation: blink 1s step-end infinite;
-  margin-left: 2px;
-}
-
-/* Glow effect */
-.glow {
-  text-shadow: 0 0 20px rgba(0, 255, 136, 0.3), 0 0 40px rgba(0, 255, 136, 0.1);
+p {
+  text-wrap: pretty;
 }
 
 /* Keyboard focus: one visible ring for every control */
@@ -124,132 +83,45 @@ body::before {
   outline-offset: 3px;
 }
 
+::selection {
+  background: #cfdcfa;
+}
+
 /* Docs sidebar: the section being read */
 #docs-sidebar a[aria-current="true"] {
   color: var(--color-accent);
-}
-
-/* Selection */
-::selection {
-  background: rgba(0, 255, 136, 0.2);
-  color: #00ff88;
+  font-weight: 600;
 }
 
 /* Flow diagram nodes */
 .flow-node {
   display: inline-block;
-  padding: 8px 16px;
-  border: 1px solid #00ff88;
-  border-radius: 8px;
-  background: rgba(0, 255, 136, 0.04);
-  font-family: var(--font-display);
-  font-size: 13px;
+  padding: 7px 14px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 6px;
+  background: var(--color-surface);
+  font-size: 15px;
   font-weight: 600;
-  color: #e8e8e8;
-  text-align: center;
   line-height: 1.4;
 }
 
 .flow-cmd {
   display: block;
   font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  color: #00ff88;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-muted-light);
 }
 
 .flow-arrow {
-  color: #00ff88;
-  font-size: 18px;
-  opacity: 0.5;
+  color: var(--color-muted);
   user-select: none;
 }
 
-/* Terminal session: the text is plain HTML. The typing effect is a mask that slides off each
-   line (transform only) and exists only when the page script adds .js-typing, so no-JS readers,
-   crawlers and reduced-motion users see every line from the first paint. */
-.term-line {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  white-space: pre;
-}
-
-.js-typing .term-line::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: #0a0a0a;
-}
-
-.js-typing.is-typing .term-line::after {
-  animation: termReveal 0.7s steps(30, end) both;
-  animation-delay: calc(var(--i) * 0.45s);
-}
-
-@keyframes termReveal {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(101%);
-  }
-}
-
-/* Scroll reveal. The page script adds .reveal to [data-reveal] elements, so the hidden state
-   exists only where JS runs and never under reduced motion. Opacity and transform only. */
-.reveal {
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
-}
-
-.reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Pointer-following spotlight on the Why cards: hover devices only. */
-@media (hover: hover) {
-  .why-card {
-    position: relative;
-    overflow: hidden;
-  }
-  .why-card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.25s ease-out;
-    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(0, 255, 136, 0.09), transparent 70%);
-  }
-  .why-card:hover::before {
-    opacity: 1;
-  }
-}
-
-/* Reduced motion: no fade-up, no bounce, no cursor blink, no smooth scroll */
+/* Reduced motion: no smooth scroll, no transitions */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-  .fade-up,
-  .animate-bounce,
-  .cursor-blink::after,
-  .js-typing .term-line::after {
-    animation: none;
-  }
-  .js-typing .term-line::after {
-    display: none;
-  }
-  .reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-  .why-card::before {
-    display: none;
   }
   *,
   *::before,
@@ -265,17 +137,17 @@ section[id],
 article[id],
 h1[id],
 h2[id] {
-  scroll-margin-top: 4.5rem;
+  scroll-margin-top: 5rem;
 }
 
 /* Pagefind search dialog, in the site's colours */
 #docs-search {
-  --pagefind-ui-primary: #00ff88;
-  --pagefind-ui-text: #e8e8e8;
-  --pagefind-ui-background: #0a0a0f;
-  --pagefind-ui-border: #2a2a2a;
-  --pagefind-ui-tag: #1a1a1a;
+  --pagefind-ui-primary: #1b4fd1;
+  --pagefind-ui-text: #141a22;
+  --pagefind-ui-background: #ffffff;
+  --pagefind-ui-border: #c3cbd5;
+  --pagefind-ui-tag: #f4f6f8;
   --pagefind-ui-border-width: 1px;
-  --pagefind-ui-border-radius: 8px;
+  --pagefind-ui-border-radius: 6px;
   --pagefind-ui-font: var(--font-body);
 }

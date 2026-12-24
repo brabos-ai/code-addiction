@@ -24,7 +24,7 @@ const episodeCopy = t<{ title: string; desc: string }[]>("videos.episodes");
       return (
         <a
           href={localeHref(locale, `videos#ep-${ep.ep}`)}
-          class="inline-flex items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.02] px-3.5 py-2 text-xs sm:text-sm text-muted-light hover:border-accent/30 hover:text-foreground transition-colors"
+          class="inline-flex items-center gap-2.5 rounded-lg border border-line bg-surface px-3.5 py-2 text-sm text-muted-light hover:border-line-strong hover:text-foreground transition-colors"
         >
           <svg class="w-4 h-4 text-accent shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M8 5v14l11-7z" />

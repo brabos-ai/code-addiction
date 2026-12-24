@@ -1,0 +1,18 @@
+---
+import Logo from "./Logo.astro";
+import { useT, localeHref } from "../i18n";
+
+const locale = Astro.currentLocale ?? "en";
+const t = useT(locale);
+const link = "inline-flex items-center min-h-11 text-muted-light hover:text-foreground transition-colors";
+---
+
+<footer class="border-t border-line px-5 py-7">
+  <div class="max-w-[1160px] mx-auto flex flex-wrap items-center gap-x-7 gap-y-1">
+    <p class="flex flex-wrap items-center gap-x-3 w-full sm:w-auto sm:mr-auto text-muted-light"><Logo class="text-foreground" /> {t("home.footer.by")}</p>
+    <a class={link} href={localeHref(locale, "docs")}>{t("home.nav.docs")}</a>
+    <a class={link} href="https://github.com/brabos-ai/code-addiction" target="_blank" rel="noopener">{t("home.footer.github")}</a>
+    <a class={link} href="https://www.npmjs.com/package/codeadd" target="_blank" rel="noopener">{t("home.footer.npm")}</a>
+    <a class={link} href="https://www.linkedin.com/in/maiconmatsubara/" target="_blank" rel="noopener">{t("home.footer.linkedin")}</a>
+  </div>
+</footer>
