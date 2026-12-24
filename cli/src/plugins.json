@@ -57,7 +57,7 @@
     "injects": ["add-plan"],
     "skills": [],
     "agents": [
-      { "agent": "ux-flow-agent", "sections": ["direction", "data"] },
+      { "agent": "ux-flow-agent", "sections": ["direction"] },
       { "agent": "ux-layout-agent", "sections": ["layout"] },
       { "agent": "ux-agent", "sections": ["critique"] }
     ]

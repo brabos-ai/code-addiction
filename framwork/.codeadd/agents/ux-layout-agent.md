@@ -51,4 +51,5 @@ Keep `design-layout.md` under 100 lines.
 - Reuse existing components by path reference; only spec genuinely new components.
 - NO flow analysis — that is already in `design-flow.md`; do not restate it.
 - Mobile-first: every layout starts from the smallest viewport (320px).
+- Write files with the file-write tool only, never `cat >`, a heredoc, `sed -i` or `python`: a headless run denies those.
 - You are a leaf agent — do NOT dispatch other agents.

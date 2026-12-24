@@ -57,11 +57,6 @@ Write the inspection to temp `design-context.md` (extractive JSON, no prose):
 }
 ```
 
-<!-- slot:design.data fallback="fallbacks/empty.md" -->
-<!-- plugin:design:data -->
-<!-- /plugin:design:data -->
-<!-- /slot:design.data -->
-
 ### Step 1 — Flow & interaction analysis
 
 Read `about.md` and `discovery.md` for the feature. Load skill `add--ux-design` files `ux-laws-principles.md` and `modern-patterns.md` and apply them.
@@ -88,4 +83,5 @@ Keep `design-flow.md` under 80 lines.
 - Align with existing theme/layout/patterns — map what exists before proposing anything new.
 - Reuse existing components by path reference; do not spec new components here (`@ux-layout-agent` owns new-component specs).
 - NO layout specs — `@ux-layout-agent` handles that.
+- Write files with the file-write tool only, never `cat >`, a heredoc, `sed -i` or `python`: a headless run denies those.
 - You are a leaf agent — do NOT dispatch other agents.

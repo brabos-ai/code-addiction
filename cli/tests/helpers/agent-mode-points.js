@@ -12,7 +12,7 @@ import path from 'node:path';
  * twelve times. A fragment with a section the sidecar lacks, or a sidecar
  * point with no section, still fails them.
  */
-export const BASELINE_POINTS = 60; // 56 -> 60: the design plugin prompt lines, one per UX dispatch in add-plan, and its data step in ux-flow-agent; 51 -> 54: gitnexus graph-fresh on add-plan, add-hotfix, add-diagnose (F3) and graph-fresh + graph-review on add-review, 54 -> 56 (F4) (plan 2026-11-16T205432-PLAN--gitnexus-integration)
+export const BASELINE_POINTS = 59; // 56 -> 59: the design plugin prompt lines, one per UX dispatch in add-plan; 51 -> 54: gitnexus graph-fresh on add-plan, add-hotfix, add-diagnose (F3) and graph-fresh + graph-review on add-review, 54 -> 56 (F4) (plan 2026-11-16T205432-PLAN--gitnexus-integration)
 
 const FRAGMENTS = path.resolve(import.meta.dirname, '..', '..', '..', 'framwork', '.codeadd', 'fragments', 'agent-mode');
 

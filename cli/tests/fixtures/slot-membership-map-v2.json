@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "membershipCount": 102,
-  "slotCount": 95,
+  "membershipCount": 101,
+  "slotCount": 94,
   "grouping": "maximal run of standalone marker pairs separated only by whitespace",
   "providers": {
     "command": [
@@ -315,24 +315,6 @@
               "namespace": "plugin",
               "name": "design",
               "section": "direction"
-            }
-          ]
-        },
-        {
-          "id": "design.data",
-          "fallback": "fallbacks/empty.md",
-          "sourceOrder": [
-            {
-              "namespace": "plugin",
-              "name": "design",
-              "section": "data"
-            }
-          ],
-          "expectedOrder": [
-            {
-              "namespace": "plugin",
-              "name": "design",
-              "section": "data"
             }
           ]
         }
@@ -2424,6 +2406,10 @@
         {
           "id": "product/agent/ux-layout-agent",
           "via": "DISPATCHES"
+        },
+        {
+          "id": "product/script/design-skills.cjs",
+          "via": "RUNS_SCRIPT"
         },
         {
           "id": "product/skill/add--ux-design",
