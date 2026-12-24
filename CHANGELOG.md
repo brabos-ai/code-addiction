@@ -6,6 +6,9 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+### Added
+- **The `design` plugin accepts a second skill, `frontend-design` (Anthropic):** it sets the visual direction (palette, type, layout rules) when `/add-plan` designs a new project with no design system. `ui-ux-pro-max` stays the data source for style, palette, typography and charts. Install one or both; the plugin enables with either. Inspected project tokens and `.codeadd/docs/design-system.md` still win, and an install with only `ui-ux-pro-max` behaves as before.
+
 ## [1.14.0] - 2026-12-24
 
 This release makes `/add-plan` and `/add-build` follow their own steps by script instead of by memory, so a headless run (agent mode, or any run with no one watching) cannot skip a step or mark one done by hand. In the project's own benchmark every run since these changes delivers the feature with all acceptance tests passing.
