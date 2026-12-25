@@ -365,20 +365,12 @@ sha256sum "${ABOUT_PATH}" | cut -d' ' -f1     # macOS: shasum -a 256 "${ABOUT_PA
 
 - **Output (temp):** `${SCOPE_DIR}/design-layout.md`
 - **Prompt:** name the agent's role for feature `${FEATURE_ID}${SF_SUFFIX}`, then pass ONLY: target directory `${SCOPE_DIR}`, the MANDATORY inputs `${SCOPE_DIR}/design-flow.md` + `${SCOPE_DIR}/design-context.md` (read FIRST), the fallback context `${ABOUT_PATH}` / `${FEATURE_DIR}/discovery.md`, and the output path above. Instruct it to follow its own agent definition — the layout method lives there, not here.
-<!-- slot:design.layout-prompt fallback="fallbacks/empty.md" -->
-<!-- plugin:design:layout-prompt -->
-<!-- /plugin:design:layout-prompt -->
-<!-- /slot:design.layout-prompt -->
 - **Soft-degrade:** if `@ux-layout-agent` is not available in this engine, dispatch a generic subagent with this same directive + the `add--ux-design` skill.
 
 #### STEP add-plan.dispatch-ux-agent DISPATCH @ux-agent (critique mode — adversarial, ONE bounded pass)
 
 - **Output (temp):** `${SCOPE_DIR}/design-review.md`
 - **Prompt:** name the agent's role for feature `${FEATURE_ID}${SF_SUFFIX}` and state **CRITIQUE MODE — read-only**, then pass ONLY: target directory `${SCOPE_DIR}`, the inputs `design-flow.md` / `design-layout.md` / `design-context.md` at that directory, and the output path above. The rubric, the per-defect shape, the severity scale and the empty-critique rule are its agent definition's — do NOT restate them. State that it NEVER edits `design-flow.md`, `design-layout.md`, or `design.md`: it reports, the coordinator decides.
-<!-- slot:design.critique-prompt fallback="fallbacks/empty.md" -->
-<!-- plugin:design:critique-prompt -->
-<!-- /plugin:design:critique-prompt -->
-<!-- /slot:design.critique-prompt -->
 - **Soft-degrade:** if `@ux-agent` is not available in this engine, dispatch a generic subagent with this same directive + the `add--ux-design` skill (the rubric is `{{skill:add--ux-design/critique-rubric.md}}`).
 
 #### STEP add-plan.ux-consolidate Coordinator Consolidation → `design.md`

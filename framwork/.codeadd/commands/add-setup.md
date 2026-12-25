@@ -9,6 +9,7 @@ description: Guided onboarding — diagnoses the project, offers each feature an
 - command: /add-new
 - command: /add-qa-setup
 - command: /add-wiki
+- script: design-skills.cjs
 - script: status.cjs
 - skill: add--delivery-mode
 - skill: add--dev-environment-setup
@@ -61,7 +62,7 @@ IF A STEP FAILS:
   ✅ DO: Stop, name the failing command and its output, list what already ran, then go to STEP add-setup.record
 ```
 
-**Named exception — the one command allowed to run the `codeadd` CLI.** This command alone may run `codeadd modify`, `codeadd features list` and `codeadd plugins list`, and only in STEP add-setup.execute. The help command keeps its rule of running no `codeadd` command but `--help`, and so does every other command.
+**Named exception — the one command allowed to run the `codeadd` CLI.** This command alone may run `codeadd modify`, `codeadd plugins enable design`, `codeadd features list` and `codeadd plugins list`, and only in STEP add-setup.execute. The help command keeps its rule of running no `codeadd` command but `--help`, and so does every other command.
 
 **This command runs no git staging or commit command.** Versioning `.codeadd/settings.json` is reported, never done here.
 
@@ -94,7 +95,7 @@ The items are every row of `Features`, every row of `Plugins`, and `qa-setup`, `
 | **drift** | `offered` says `enabled` or `already-on` but the item is now off in the manifest (a fresh clone, or a manual disable) | Asked again, showing both states |
 | **removed** | An `offered` key is no longer in the tables or the item list | One note line: "no longer offered by this version". Not asked. The key stays |
 
-Three exceptions to the table: `tdd-pipeline` is on by default, but on a first run (name absent from `offered`) it is still asked, as keep on or turn off. `qa-setup` with `SETUP_QA_STALE:yes` counts as **drift**, so a stale QA setup is offered again as a re-run of `/add-qa-setup` only. A legacy value that `{{skill:add--settings/SKILL.md}}` no longer writes is treated as new, so the item is asked again.
+Four exceptions to the table: `tdd-pipeline` is on by default, but on a first run (name absent from `offered`) it is still asked, as keep on or turn off. `qa-setup` with `SETUP_QA_STALE:yes` counts as **drift**, so a stale QA setup is offered again as a re-run of `/add-qa-setup` only. `design` on while `node .codeadd/scripts/design-skills.cjs` prints `DESIGN_SKILLS=none` counts as **drift**. A legacy value that `{{skill:add--settings/SKILL.md}}` no longer writes is treated as new, so the item is asked again.
 
 Newness is the item NAME absent from `offered`. Never compare `framework-version` to decide it. A release that adds no item asks nothing. A `declined` item is never re-asked unless the user names it to revisit in the reply.
 
@@ -133,7 +134,7 @@ If nothing is new, drifted or named to revisit, say the project is fully set up 
 | `qa-pipeline` | yes when a frontend is present and `SETUP_QA:absent`; else no | "guarantees the quality of UI deliveries" |
 | `playwright` and `qa-setup` | yes with `qa-pipeline`. Offered only when `qa-pipeline` is accepted or already on | `playwright` adds live driving to the judge the feature supplies. `SETUP_QA_STALE:yes` re-runs `qa-setup` only |
 | `gitnexus` | yes when `gitnexus --version` fails and the repo has code. Not offered on a repo with no code: nothing to index | Install: `npm install -g gitnexus`, register its MCP server by hand, then `gitnexus analyze --skip-agents-md` from the repo root, then the plugin flag. GitNexus is licensed PolyForm Noncommercial 1.0.0 — commercial use needs a license from its author |
-| `design` | yes when a frontend is present | Needs one of two skills. When neither is installed, show both, to pick one or both: ui-ux-pro-max (style and palette data), `npm install -g ui-ux-pro-max-cli` then `uipro init --ai <provider>`, Python 3 a soft requirement; frontend-design (direction of a new project), `npx --yes skills add anthropics/skills --skill frontend-design --agent <provider> --yes`, with `claude-code` for Claude Code. The CLI's own check stays the authority |
+| `design` | yes when a frontend is present | Needs the frontend-design skill: `npx --yes skills add anthropics/skills --skill frontend-design --agent <provider> --yes`, with `claude-code` for Claude Code. The CLI's own check stays the authority |
 | `agent-mode` | no | Asked as "will a bot drive the commands headless?" |
 | `tdd-pipeline` | yes (keep on) | Asked as keep on or turn off |
 | `docs-pruning` | no | It deletes feature scaffolding, so it is the user's call |
@@ -164,8 +165,8 @@ Only accepted items run. When none is accepted, go to STEP add-setup.record.
 
 Enabling a feature or plugin rewrites the installed command files, so the order is fixed and restricted to the accepted items. Each sub-step runs only when it has an accepted item.
 
-1. **Install the external tools** of the accepted items (gitnexus, ui-ux-pro-max, frontend-design). The per-item yes is the install confirmation, because the batch showed the exact commands. Follow `{{skill:add--dev-environment-setup/SKILL.md}}`: detect, run only non-interactive commands without elevated rights, verify each tool with its trivial check (`gitnexus --version`). A command that needs `sudo` or an interactive installer is shown for the user to run; WAIT, then verify.
-2. **One `codeadd modify` call** carrying only the accepted items: `codeadd modify --enable-feature <a,b> --enable-plugin <c,d>`. Add `--disable-feature tdd-pipeline` only when the user turned it off, and `--global` when only the home manifest exists. When `codeadd` is not on the PATH, run `npx --yes codeadd` with the same arguments. Then run `codeadd features list` and `codeadd plugins list` and check they show every accepted item enabled, next to the items that were already on. Any mismatch is a failure.
+1. **Install the external tools** of the accepted items (gitnexus, frontend-design). The per-item yes is the install confirmation, because the batch showed the exact commands. Follow `{{skill:add--dev-environment-setup/SKILL.md}}`: detect, run only non-interactive commands without elevated rights, verify each tool with its trivial check (`gitnexus --version`). A command that needs `sudo` or an interactive installer is shown for the user to run; WAIT, then verify.
+2. **One `codeadd modify` call** carrying only the accepted items: `codeadd modify --enable-feature <a,b> --enable-plugin <c,d>`. Add `--disable-feature tdd-pipeline` only when the user turned it off, and `--global` when only the home manifest exists. For a drifted `design`, run `codeadd plugins enable design`: `modify` skips a plugin already on. When `codeadd` is not on the PATH, run `npx --yes codeadd` with the same arguments. Then run `codeadd features list` and `codeadd plugins list` and check they show every accepted item enabled, next to the items that were already on. Any mismatch is a failure.
 3. **Register the gitnexus MCP server by hand** when gitnexus is accepted and not yet wired, for each installed provider: `claude mcp add gitnexus -- npx -y gitnexus@latest mcp` for Claude Code, `codex mcp add gitnexus -- npx -y gitnexus@latest mcp` for Codex, and for a provider with no CLI command show the JSON config entry from the editor-setup guide in the GitNexus repository (https://github.com/abhigyanpatwari/GitNexus) for the user to add. Then run **`gitnexus analyze --skip-agents-md`** from the repo root. Do not run `gitnexus setup`: it installs editor hooks. `--skip-agents-md` keeps GitNexus out of `AGENTS.md` and every other context file.
 4. **Re-read the installed command file from disk** (never a copy read before step 2) and run `{{cmd:add-qa-setup}}` inline, when `qa-setup` is accepted. Inline follows the same-session rule of `{{skill:add--delivery-mode/SKILL.md}}`: the same agent, the same session, read the command and run it from its first step, with the `## Setup answers` block in the session.
 5. **MCP checkpoint.** When gitnexus is enabled, check that its MCP server answers in this session (ask it to list the indexed repos). A newly wired server usually loads only in a new session. If it does not answer, STOP after step 4: tell the user to restart the session or reload MCP and run `/add-setup` again, then go to STEP add-setup.record. The second run proposes only the wiki.

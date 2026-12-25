@@ -61,9 +61,6 @@ there. These need one:
 - **Write access to the provider skills folder** (`.claude/skills/` in Claude Code). `/add-qa-setup` writes
   the generated `qa-project` skill there.
 - **`Bash(node:*)`**: the commands and the migrate prompt run the `node` scripts under `.codeadd/scripts/`.
-- **`Bash(python3:*)`**, only for `/add-plan` with the `design` plugin and `ui-ux-pro-max`: the skill's search is a
-  Python script. Without it the plan still finishes, with the framework's own design defaults in place of
-  that data. `frontend-design` needs no permission of its own.
 
 In Claude Code, grant them with `--allowedTools`, and name a permission mode that lets file edits through
 as the alternative:

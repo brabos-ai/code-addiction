@@ -20,6 +20,7 @@ import {
   runMigrations,
   migrate,
   retireBoard,
+  moveDesignToFrontendDesign,
 } from '../src/migrations.js';
 
 let tmpDir;
@@ -331,7 +332,7 @@ describe('0006-retire-board (0075B)', () => {
     if (boardJson) fs.writeFileSync(path.join(tmpDir, '.codeadd', 'board.json'), BOARD_JSON, 'utf8');
   }
 
-  it('the registry reads exactly 0001, 0002, 0003, 0006, 0007, 0008, 0009 — 0004 is gone and 0005 moved to docs migrate', () => {
+  it('the registry reads exactly 0001, 0002, 0003, 0006, 0007, 0008, 0009, 0010 — 0004 is gone and 0005 moved to docs migrate', () => {
     expect(MIGRATIONS.map((m) => m.id)).toEqual([
       '0001-prune-legacy-orphans',
       '0002-harvest-relations',
@@ -340,6 +341,7 @@ describe('0006-retire-board (0075B)', () => {
       '0007-move-qa-auth-seed',
       '0008-remove-qa-auth-seed',
       '0009-antigrav-native-root',
+      '0010-design-frontend-design',
     ]);
     expect(allMigrationIds()).toEqual([...allMigrationIds()].sort());
     expect(MIGRATIONS.find((m) => m.id === '0006-retire-board').description).toMatch(/board/i);
@@ -468,7 +470,7 @@ describe('0007-move-qa-auth-seed is superseded and 0008-remove-qa-auth-seed remo
   });
 
   it('0008 sorts before every later id of allMigrationIds()', () => {
-    expect(allMigrationIds().indexOf(ID8)).toBe(allMigrationIds().length - 2);
+    expect(allMigrationIds().indexOf(ID8)).toBe(allMigrationIds().length - 3);
   });
 
   it('0008 removes the key from the tracked and the local file, keeps every other key, warns BREAKING and prints no value', () => {
@@ -719,3 +721,72 @@ describe('0009-antigrav-native-root (L2.6–L2.8)', () => {
   });
 });
 
+describe('0010-design-frontend-design', () => {
+  const ID = '0010-design-frontend-design';
+  const SKILL = '.claude/skills/ui-ux-pro-max/SKILL.md';
+
+  /** A project with the design plugin on, ui-ux-pro-max installed, and a catalog whose probe answers `found`. */
+  function seedDesign({ found, plugins = { design: { enabled: true } }, ...rest }) {
+    const catalog = path.join(tmpDir, 'catalog.json');
+    fs.writeFileSync(catalog, JSON.stringify({ design: { type: 'skill', detect: `node -e "process.exit(${found ? 0 : 1})"` } }));
+    process.env.CODEADD_PLUGINS_CATALOG = catalog;
+    writeManifestFile(tmpDir, { version: '1.14.0', providers: ['claude', 'cursor'], files: [], plugins, ...rest });
+    fs.mkdirSync(path.dirname(path.join(tmpDir, SKILL)), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, SKILL), '# skill\n');
+  }
+  const run = (providers = [{ key: 'claude' }, { key: 'cursor' }]) => moveDesignToFrontendDesign({ cwd: tmpDir, providers });
+
+  afterEach(() => {
+    delete process.env.CODEADD_PLUGINS_CATALOG;
+  });
+
+  it('with the skill missing: warns with the install and apply commands, and changes nothing on disk', () => {
+    seedDesign({ found: false });
+    const before = fs.readFileSync(path.join(tmpDir, '.codeadd', 'manifest.json'), 'utf8');
+    const { changes, notes, warnings } = run();
+    expect([changes, notes]).toEqual([[], []]);
+    expect(warnings).toHaveLength(1);
+    for (const s of [
+      'npx skills add anthropics/skills --skill frontend-design --agent claude-code cursor\n',
+      'codeadd plugins enable design\n',
+      '/add-setup',
+      'no effect until',
+    ]) {
+      expect(warnings[0], s).toContain(s);
+    }
+    expect(fs.readFileSync(path.join(tmpDir, '.codeadd', 'manifest.json'), 'utf8')).toBe(before);
+    expect(fs.existsSync(path.join(tmpDir, SKILL))).toBe(true);
+  });
+
+  it('names antigravity as the skills installer does, and carries --global for a global install', () => {
+    seedDesign({ found: false, scope: 'global' });
+    const [warning] = run([{ key: 'antigrav' }]).warnings;
+    expect(warning).toContain('--agent antigravity --global\n');
+    expect(warning).toContain('codeadd plugins enable design --global\n');
+  });
+
+  it('with the skill installed: one note, no warning', () => {
+    seedDesign({ found: true });
+    const { changes, notes, warnings } = run();
+    expect([changes, warnings]).toEqual([[], []]);
+    expect(notes).toEqual([expect.stringContaining('now uses the frontend-design skill')]);
+  });
+
+  it('is silent when the plugin is off, was never on, or there is no manifest', () => {
+    const quiet = { changes: [], notes: [], warnings: [] };
+    expect(run()).toEqual(quiet);
+    for (const plugins of [{ design: { enabled: false } }, {}]) {
+      seedDesign({ found: false, plugins });
+      expect(run()).toEqual(quiet);
+    }
+  });
+
+  it('is recorded as applied, and codeadd migrate prints the warning', async () => {
+    seedDesign({ found: false, migrations: allMigrationIds().filter((id) => id !== ID) });
+    const { log: clack } = await import('@clack/prompts');
+    await migrate(tmpDir);
+    expect(clack.warn).toHaveBeenCalledWith(expect.stringContaining('--skill frontend-design'));
+    expect(readManifestFile(tmpDir).migrations).toContain(ID);
+    expect(readManifestFile(tmpDir).plugins).toEqual({ design: { enabled: true } });
+  });
+});

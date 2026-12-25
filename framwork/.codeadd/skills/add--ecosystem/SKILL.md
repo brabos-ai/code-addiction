@@ -226,7 +226,7 @@ Enable/disable via `codeadd features enable|disable|list <name>` — fragments a
 |--------|------|-------------|--------------|--------------|---------|
 | gitnexus | mcp | Code knowledge-graph navigation (calls, refs, blast-radius) via MCP | add-new, add-plan, add-build, add-diagnose, add-hotfix, add-done, add-wiki + 9 agents (discovery, architecture, system-design, backend, database, frontend, ux, ux-flow, reviewer) | add--gitnexus | The agents see who calls what before they change code, so they miss fewer side effects. |
 | playwright | mcp | Adds live browser driving (screenshots + console/network) to the already-present QA validation via Playwright MCP | add-review (command), qa-agent (agent) | — (add--qa is now default) | The QA review drives the browser live (screenshots, console, network) instead of reading saved images. |
-| design | skill | Adds frontend-design (direction), ui-ux-pro-max (style, palette, type, chart data) or both to the plan's design step | add-plan (command) + 3 agents (ux-flow, ux-layout, ux critique) | — (uses the ones you installed) | UI plans get a direction, palette and type choice from a design skill instead of defaults. |
+| design | skill | Gives the plan's design step a visual direction from the frontend-design skill | add-plan (command) + ux-flow agent | — (uses the one you installed) | UI plans get a direction, palette and type choice from a design skill instead of defaults. |
 
 Enable/disable via `codeadd plugins enable|disable|list <name>`. Plugins are disabled by default and require the external tool to be installed.
 
