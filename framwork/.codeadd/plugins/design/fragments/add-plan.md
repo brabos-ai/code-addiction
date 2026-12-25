@@ -3,33 +3,35 @@
 - agent: ux-flow-agent
 - agent: ux-layout-agent
 - agent: ux-agent
+- script: design-skills.cjs
 -->
 
 <!-- section:plan -->
 
-**Design sources — installed by the user, one or both.** `frontend-design` sets the visual direction of a new project. `ui-ux-pro-max` is a data source for style, palette, typography and chart choice. Neither replaces the notation, the contract dimensions, the rubric or the schema gate of the design core.
+**Design skills — installed by the user, one or both.** `frontend-design` decides style, color and typography in a new project. `ui-ux-pro-max` is a data source: it covers those three only when frontend-design does not apply, and chart types and UX evidence always. Neither replaces the notation, the contract dimensions, the rubric or the schema gate of the design core.
 
-**Precedence:** inspected project tokens (`design-context.md`) → `.codeadd/docs/design-system.md` (or a user-made `design-system/<slug>/MASTER.md`) → frontend-design (direction, new project only) → ui-ux-pro-max (data) → `add--ux-design` defaults.
+**Run this once, before the first UX dispatch,** from the project root:
 
-**Locate each skill once, before the first UX dispatch.** For `ui-ux-pro-max` and for `frontend-design`, take the first match, in this order:
+```bash
+node .codeadd/scripts/design-skills.cjs
+```
 
-1. A `<skill>/SKILL.md` under the project, then under the home directory, in `.claude/skills/`, `.cursor/skills/`, `.agents/skills/`, `.agent/skills/`, `.opencode/skills/` or `.zcode/skills/` (home also `.config/opencode/skills/`).
-2. For a Claude marketplace install: read `installed_plugins.json` (in `$CLAUDE_CODE_PLUGIN_CACHE_DIR`, else `~/.claude/plugins/`), take the entries under `plugins["<skill>@…"]` (an array of objects; for frontend-design also `plugins["example-skills@anthropic-agent-skills"]`), and look for `<skill>/SKILL.md` inside each `installPath`.
-3. The skill loaded by name, where this engine exposes it. Take its directory from there.
+It finds the skills and prints the lines each UX agent's prompt carries. Its answer is final: never look for the skills yourself and never decide which one applies. `DESIGN_SKILLS=none` → say so in one line and continue with the design core.
 
-Record what you found as `${DESIGN_SKILL_DIR}` (ui-ux-pro-max) and `${DESIGN_DIRECTION_DIR}` (frontend-design). One missing → send only the other's item below, no warning. Both missing → say in one line that neither ui-ux-pro-max nor frontend-design was found, send no item, and continue with the design core.
+**Precedence:** inspected project tokens (`design-context.md`) → `.codeadd/docs/design-system.md` (or a user-made `design-system/<slug>/MASTER.md`) → frontend-design → ui-ux-pro-max → `add--ux-design` defaults.
 
-**Add these items, and nothing else, to the "pass ONLY" list of the UX dispatch prompts:**
-
-- `DESIGN_SOURCE=ui-ux-pro-max ${DESIGN_SKILL_DIR}`, when found: to `@ux-flow-agent`, `@ux-layout-agent` and `@ux-agent`.
-- `DESIGN_DIRECTION=frontend-design ${DESIGN_DIRECTION_DIR}`, when found: to `@ux-flow-agent` only. The other two receive the direction through `design-context.md`.
-
-**This includes the generic subagents the Soft-degrade lines dispatch** when an agent is not available, and every engine whose agent files carry no design fragment. There, these lines are the only way a source reaches them, so tell them the same rules:
-
-- The precedence above.
-- `DESIGN_SOURCE`: every search carries a query and `--domain <x>` or `--design-system`, never `--persist`, and a missing `python3` (Windows: `py`) or a failed search is one line in the temp output, then the design core.
-- `DESIGN_DIRECTION`: new project (fewer than 5 components, no design-system doc) only. Read its `SKILL.md` as reference for color, type and layout direction, skip its steps on code, screenshots and asking the client, and write the choice into `design-context.md` before any ui-ux-pro-max search, which then fills only what is still empty.
-
-**At STEP add-plan.ux-consolidate, reject any frontend-design or ui-ux-pro-max value that contradicts a `design-context.md` constraint** taken from the project (an inspected token, component or pattern). Keep the inspected value and say which one was kept.
+**At STEP add-plan.ux-consolidate, reject any frontend-design or ui-ux-pro-max value that contradicts a `design-context.md` constraint** taken from the project (an inspected token, component or pattern). Keep the inspected value and say which one was kept. Keep the palette, fonts and direction rules of `design-context.md` as they are: no default and no other source replaces them.
 
 <!-- /section:plan -->
+
+<!-- section:flow-prompt -->
+- **Design lines (part of the list above):** the lines `design-skills.cjs` printed under `[ux-flow-agent]`, copied whole and unchanged, with no advice of your own on when or how to search. `(no design line)` → add nothing.
+<!-- /section:flow-prompt -->
+
+<!-- section:layout-prompt -->
+- **Design lines (part of the list above):** the lines `design-skills.cjs` printed under `[ux-layout-agent]`, copied whole and unchanged, with no advice of your own on when or how to search. `(no design line)` → add nothing.
+<!-- /section:layout-prompt -->
+
+<!-- section:critique-prompt -->
+- **Design lines (part of the list above):** the lines `design-skills.cjs` printed under `[ux-agent]`, copied whole and unchanged, with no advice of your own on when or how to search. `(no design line)` → add nothing.
+<!-- /section:critique-prompt -->

@@ -589,6 +589,7 @@ describe('design plugin (0065B)', () => {
         'npm install -g ui-ux-pro-max-cli',
         'uipro init --ai',
         'uipro-cli',
+        'six companion skills',
         'Python 3',
       ]) {
         expect(hint, s).toContain(s);
@@ -648,6 +649,13 @@ describe('design plugin (0065B)', () => {
         return e.status ?? 1;
       }
     };
+    // What /add-plan's own lookup finds from the same folders, so `detect` and the script cannot drift apart.
+    const located = () => {
+      const env = { ...process.env, HOME: home, USERPROFILE: home };
+      delete env.CLAUDE_CODE_PLUGIN_CACHE_DIR;
+      const out = execSync(`node "${path.join(codeadd, 'scripts', 'design-skills.cjs')}"`, { cwd: proj, env, encoding: 'utf8' });
+      return out.match(/^DESIGN_SKILLS=(.*)$/m)[1];
+    };
     const registry = (plugins) => JSON.stringify({ version: 2, plugins });
     const entry = [{ scope: 'user', installPath: '/x', version: '2.15.0' }];
 
@@ -665,6 +673,7 @@ describe('design plugin (0065B)', () => {
         it(`finds ${skill} alone in project ${root}/skills`, () => {
           mk(proj, `${root}/skills/${skill}/SKILL.md`);
           expect(run()).toBe(0);
+          expect(located()).toBe(skill);
         });
       }
 
@@ -672,6 +681,7 @@ describe('design plugin (0065B)', () => {
         it(`finds ${skill} alone in home ${rel}/skills`, () => {
           mk(home, `${rel}/skills/${skill}/SKILL.md`);
           expect(run()).toBe(0);
+          expect(located()).toBe(skill);
         });
       }
     }
@@ -760,17 +770,24 @@ describe('design plugin (0065B)', () => {
           }
         });
 
-        it('soft-fails to the design core without Python', () => {
-          const t = text(name);
-          expect(t).toContain('python3');
-          expect(t).toContain('design core');
-        });
+        // add-plan runs no search: the search rules live only in the agent fragments.
+        if (name === 'add-plan') {
+          it('leaves the search rules to the agent fragments', () => {
+            expect(text(name)).not.toContain('search.py');
+          });
+        } else {
+          it('soft-fails to the design core without Python', () => {
+            const t = text(name);
+            expect(t).toContain('python3');
+            expect(t).toContain('design core');
+          });
+        }
       });
     }
 
-    it('the add-plan fragment carries the dispatch, consolidation and soft-degrade rules', () => {
+    it('the add-plan fragment carries the lookup, dispatch and consolidation rules', () => {
       const t = text('add-plan');
-      for (const s of ['DESIGN_SOURCE=ui-ux-pro-max', 'DESIGN_DIRECTION=frontend-design', 'ux-consolidate', 'design-context.md', 'installPath', 'Soft-degrade']) {
+      for (const s of ['ux-consolidate', 'design-context.md', 'node .codeadd/scripts/design-skills.cjs', 'never look for the skills yourself']) {
         expect(t, s).toContain(s);
       }
     });
@@ -789,26 +806,50 @@ describe('design plugin (0065B)', () => {
       });
     }
 
-    it('sends the direction to the flow agent only', () => {
-      const line = fragment('add-plan.md').split('\n').find((l) => l.startsWith('- `DESIGN_DIRECTION=frontend-design '));
-      expect(line).toBeDefined();
-      expect(line).toContain('`@ux-flow-agent` only');
+    const section = (t, name) => t.split(`<!-- section:${name} -->\n`)[1]?.split(`<!-- /section:${name} -->`)[0] ?? '';
+    const prompts = { 'flow-prompt': 'ux-flow-agent', 'layout-prompt': 'ux-layout-agent', 'critique-prompt': 'ux-agent' };
+
+    for (const [name, agent] of Object.entries(prompts)) {
+      it(`${name} copies the script's lines for @${agent}`, () => {
+        const body = section(fragment('add-plan.md'), name);
+        expect(body).toContain(`printed under \`[${agent}]\``);
+        expect(body).toContain('part of the list above');
+        expect(body).toContain('copied whole and unchanged');
+      });
+    }
+
+    it('names no skill directory, line or lookup for the model to work out in add-plan', () => {
+      const t = fragment('add-plan.md');
+      for (const s of ['DESIGN_SOURCE', 'DESIGN_DIRECTION', 'installed_plugins.json', '.claude/skills/']) expect(t, s).not.toContain(s);
       for (const agent of ['ux-layout-agent.md', 'ux-agent.md']) {
         expect(fragment('agents', agent), agent).not.toContain('DESIGN_DIRECTION');
       }
     });
 
-    it('still sends ui-ux-pro-max to the three agents', () => {
-      const line = fragment('add-plan.md').split('\n').find((l) => l.startsWith('- `DESIGN_SOURCE=ui-ux-pro-max '));
-      expect(line).toBeDefined();
-      for (const agent of ['@ux-flow-agent', '@ux-layout-agent', '@ux-agent']) expect(line, agent).toContain(agent);
+    it('frontend-design fills palette and fonts itself and runs no search', () => {
+      const t = section(fragment('agents', 'ux-flow-agent.md'), 'direction');
+      const [, direction, source] = t.split(/^\*\*`DESIGN_(?:DIRECTION|SOURCE)=/m);
+      expect(direction).toContain('Run no search');
+      expect(direction).toContain('Never write either one empty');
+      expect(direction).toContain('Never replace an inspected token');
+      expect(direction).not.toContain('search.py');
+      expect(source).toContain('**`design-system`** (new project)');
+      expect(source).toContain('**`gaps`** (existing project)');
+      expect(source).toContain('Never override an inspected token');
     });
 
-    it('uses the direction in a new project only, and never over an inspected token', () => {
-      const t = fragment('agents', 'ux-flow-agent.md');
-      expect(t).toMatch(/`DESIGN_DIRECTION` — new project\*\*.*\*\*only\.\*\*/);
-      expect(t).toContain('Never replace an inspected token');
-      expect(t).toContain('Without a frontend-design direction');
+    it('tells the authoring agents to write files with the file tool', () => {
+      for (const agent of ['ux-flow-agent.md', 'ux-layout-agent.md']) {
+        expect(read('agents', agent), agent).toContain('Write files with the file-write tool only');
+      }
+    });
+
+    it('gives each question one owner across the plan', () => {
+      const domains = (...file) => [...new Set([...fragment(...file).matchAll(/--domain ([a-z]+)/g)].map((m) => m[1]))].sort();
+      expect(domains('agents', 'ux-flow-agent.md')).toEqual(['color', 'typography']);
+      expect(domains('agents', 'ux-layout-agent.md')).toEqual(['chart']);
+      expect(domains('agents', 'ux-agent.md')).toEqual(['ux']);
+      for (const agent of Object.values(prompts)) expect(fragment('agents', `${agent}.md`), agent).toContain('ONE search');
     });
   });
 
@@ -832,6 +873,22 @@ describe('design plugin (0065B)', () => {
       expect(at).toBeGreaterThan(gate);
       expect(at).toBeLessThan(next);
     });
+
+    for (const [section, step, next] of [
+      ['flow-prompt', 'dispatch-ux-flow', 'dispatch-ux-layout'],
+      ['layout-prompt', 'dispatch-ux-layout', 'dispatch-ux-agent'],
+      ['critique-prompt', 'dispatch-ux-agent', 'ux-consolidate'],
+    ]) {
+      it(`design.${section} is the line after the prompt of STEP add-plan.${step}`, () => {
+        const src = read('commands', 'add-plan.md');
+        const at = slotAt(src, section);
+        const start = src.indexOf(`#### STEP add-plan.${step} `);
+        expect(start).toBeGreaterThan(-1);
+        expect(at).toBeGreaterThan(start);
+        expect(at).toBeLessThan(src.indexOf(`#### STEP add-plan.${next} `));
+        expect(src.slice(0, at).trimEnd().split('\n').pop()).toMatch(/^- \*\*Prompt:\*\*/);
+      });
+    }
 
     it('design.direction follows item 6 in ux-flow-agent, outside gitnexus.graph', () => {
       const src = read('agents', 'ux-flow-agent.md');
