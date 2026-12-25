@@ -4,13 +4,16 @@
 
 <!-- section:direction -->
 
-**Design source — ui-ux-pro-max.** Only when the prompt carries `DESIGN_SOURCE=ui-ux-pro-max <dir>`.
+**Design direction, before you write `design-context.md`.** Only when the prompt carries `DESIGN_DIRECTION`. No line → use the design core.
 
-**Precedence:** inspected project tokens → `.codeadd/docs/design-system.md` (or a user-made `design-system/<slug>/MASTER.md`) → ui-ux-pro-max → `add--ux-design` defaults.
+**Precedence:** inspected project tokens → `.codeadd/docs/design-system.md` (or a user-made `design-system/<slug>/MASTER.md`) → frontend-design → `add--ux-design` defaults.
 
-- **New project** (fewer than 5 components) with no `.codeadd/docs/design-system.md`: run at most ONE search from `<dir>`: `python3 scripts/search.py "<product and domain keywords>" --design-system`. Take palette, font pairing and style into `design-context.md` `theme` and `constraints`, and cite ui-ux-pro-max as the source.
-- **Established project:** fill ONLY the dimensions the inspection left empty. Never override an inspected token.
-- Never pass `--persist` — it writes `design-system/<slug>/MASTER.md` into the repo, and your write scope is `design-context.md` and `design-flow.md`.
-- No `python3` (on Windows try `py`), or the search fails: say so in one line in `design-context.md` and continue with the design core.
+**`DESIGN_DIRECTION=frontend-design <dir>`** — a new project, and this skill decides style, color and typography. Use no other design skill and run no design search, even when one is installed.
+
+- Read `<dir>/SKILL.md` as reference for color, type and layout direction. It is written for whoever builds the page: skip its steps on writing code, taking screenshots and asking the client, and never stop to ask.
+- These are product screens, used many times: familiar patterns and legibility come first, and ONE element carries the identity.
+- Derive the direction from the product and audience in `about.md`, and replace any choice that would fit any other product just as well.
+- Choose the whole palette and every font yourself. `theme.colors` carries at least `background`, `foreground`, `primary`, `border` and `destructive`, and `theme.fonts` at least `display` and `body`. ⛔ Never write either one empty.
+- Add at most 5 direction rules to `constraints` (tone, layout, the identity element, what to avoid). Cite frontend-design as the source. Never replace an inspected token.
 
 <!-- /section:direction -->

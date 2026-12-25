@@ -82,7 +82,7 @@ npx codeadd config show
 
 ## Plugins
 
-Plugins integrate external tools and skills into ADD commands — extending discovery, planning, and diagnosis with structural code navigation (`gitnexus`), adding live browser driving to QA validation (`playwright`, which works out of the box without any plugin), and consulting `ui-ux-pro-max` for design direction (`design`). Plugins are **disabled by default** — enable only after installing the external tool or skill.
+Plugins integrate external tools and skills into ADD commands — extending discovery, planning, and diagnosis with structural code navigation (`gitnexus`), adding live browser driving to QA validation (`playwright`, which works out of the box without any plugin), and taking the look of a new project from the `frontend-design` skill you install (`design`). Plugins are **disabled by default** — enable only after installing the external tool or skill.
 
 See [code.brabos.ai/docs#plugins](https://code.brabos.ai/docs#plugins) for the full plugin catalog with install prerequisites and step-by-step setup.
 

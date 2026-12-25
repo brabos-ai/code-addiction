@@ -6,7 +6,7 @@ import { resolveSelected } from './providers.js';
 import { parse as parseYaml } from 'yaml';
 import { docsRootOf } from './docs-root.js';
 import { shouldPreserve } from './release-copy.js';
-import { loadCatalog, LEGACY_PLUGIN_SKILLS } from './plugins.js';
+import { isPluginDetected, loadCatalog, LEGACY_PLUGIN_SKILLS } from './plugins.js';
 import { unregisterLegacy, LEGACY_MCP_CONFIG } from './mcp-registration.js';
 
 /**
@@ -734,6 +734,53 @@ export function moveAntigravToNativeRoot(ctx) {
   return { changes };
 }
 
+// ---------------------------------------------------------------------------
+// 0010 — the design plugin moves from ui-ux-pro-max to frontend-design
+// ---------------------------------------------------------------------------
+
+/** Provider keys whose name in the `skills` installer differs from ours. */
+const SKILLS_AGENT_NAMES = { claude: 'claude-code', antigrav: 'antigravity' };
+
+/**
+ * Tell a project with the design plugin on that it now runs on frontend-design.
+ *
+ * It writes nothing. The plugin stays enabled, and `update` re-applies it right after the
+ * migrations when the skill is found. When it is not, the user gets the exact commands: the CLI
+ * never installs a third-party skill, `/add-setup` does it after the user's yes. ui-ux-pro-max
+ * stays where it is, because it may be used outside Code Addiction.
+ *
+ * This speaks once. `reportNotDetectedPlugins` repeats the reminder on every later update.
+ *
+ * @param {{cwd: string, providers: {key: string}[]}} ctx
+ * @returns {{changes: string[], notes: string[], warnings: string[]}}
+ */
+export function moveDesignToFrontendDesign(ctx) {
+  const manifest = readManifest(ctx.cwd);
+  if (manifest?.plugins?.design?.enabled !== true) return { changes: [], notes: [], warnings: [] };
+
+  if (isPluginDetected('design')) {
+    return {
+      changes: [],
+      notes: ['the design plugin now uses the frontend-design skill, already installed here. It no longer uses ui-ux-pro-max'],
+      warnings: [],
+    };
+  }
+
+  const agents = ctx.providers.map((p) => SKILLS_AGENT_NAMES[p.key] ?? p.key).join(' ') || '<your provider>';
+  const global = manifest.scope === 'global' ? ' --global' : '';
+  return {
+    changes: [],
+    notes: [],
+    warnings: [
+      'the design plugin now needs the frontend-design skill (Anthropic) in place of ui-ux-pro-max, and it is not installed here. ' +
+        'The plugin stays on, but it has no effect until you:\n' +
+        `  1. install the skill: npx skills add anthropics/skills --skill frontend-design --agent ${agents}${global}\n` +
+        `  2. apply the plugin: codeadd plugins enable design${global}\n` +
+        'Or run /add-setup in your AI editor: it offers both steps and asks before installing. Your ui-ux-pro-max skill was left alone.',
+    ],
+  };
+}
+
 export const MIGRATIONS = [
   {
     id: '0001-prune-legacy-orphans',
@@ -769,6 +816,11 @@ export const MIGRATIONS = [
     id: '0009-antigrav-native-root',
     description: 'Move Antigravity from .agent/ to the native .agents/ — removes only what the installer wrote under .agent/, the legacy docs MCP entry and plugin skills; keeps user files',
     run: moveAntigravToNativeRoot,
+  },
+  {
+    id: '0010-design-frontend-design',
+    description: 'Tell a project with the design plugin on that it now uses frontend-design instead of ui-ux-pro-max, with the install command when the skill is missing. Installs and deletes nothing',
+    run: moveDesignToFrontendDesign,
   },
 ];
 

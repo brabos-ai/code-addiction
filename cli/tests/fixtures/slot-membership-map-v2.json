@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "membershipCount": 98,
-  "slotCount": 91,
+  "membershipCount": 97,
+  "slotCount": 90,
   "grouping": "maximal run of standalone marker pairs separated only by whitespace",
   "providers": {
     "command": [
@@ -239,24 +239,6 @@
       "name": "ux",
       "slots": [
         {
-          "id": "design.critique",
-          "fallback": "fallbacks/empty.md",
-          "sourceOrder": [
-            {
-              "namespace": "plugin",
-              "name": "design",
-              "section": "critique"
-            }
-          ],
-          "expectedOrder": [
-            {
-              "namespace": "plugin",
-              "name": "design",
-              "section": "critique"
-            }
-          ]
-        },
-        {
           "id": "gitnexus.graph",
           "fallback": "fallbacks/empty.md",
           "sourceOrder": [
@@ -315,32 +297,6 @@
               "namespace": "plugin",
               "name": "design",
               "section": "direction"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "resource": "agent/ux-layout",
-      "file": "framwork/.codeadd/agents/ux-layout-agent.md",
-      "kind": "agent",
-      "name": "ux-layout",
-      "slots": [
-        {
-          "id": "design.layout",
-          "fallback": "fallbacks/empty.md",
-          "sourceOrder": [
-            {
-              "namespace": "plugin",
-              "name": "design",
-              "section": "layout"
-            }
-          ],
-          "expectedOrder": [
-            {
-              "namespace": "plugin",
-              "name": "design",
-              "section": "layout"
             }
           ]
         }
@@ -1327,6 +1283,24 @@
               "namespace": "plugin",
               "name": "design",
               "section": "plan"
+            }
+          ]
+        },
+        {
+          "id": "design.flow-prompt",
+          "fallback": "fallbacks/empty.md",
+          "sourceOrder": [
+            {
+              "namespace": "plugin",
+              "name": "design",
+              "section": "flow-prompt"
+            }
+          ],
+          "expectedOrder": [
+            {
+              "namespace": "plugin",
+              "name": "design",
+              "section": "flow-prompt"
             }
           ]
         },
@@ -2342,29 +2316,12 @@
           "via": "INJECTS_INTO"
         },
         {
-          "id": "product/agent/ux-agent",
-          "via": "DISPATCHES"
-        },
-        {
           "id": "product/agent/ux-flow-agent",
           "via": "DISPATCHES"
         },
         {
-          "id": "product/agent/ux-layout-agent",
-          "via": "DISPATCHES"
-        },
-        {
-          "id": "product/skill/add--ux-design",
-          "via": "USES_SKILL"
-        }
-      ]
-    },
-    {
-      "id": "product/fragment/plugins/design/fragments/agents/ux-agent.md",
-      "dependencies": [
-        {
-          "id": "product/agent/ux-agent",
-          "via": "INJECTS_INTO"
+          "id": "product/script/design-skills.cjs",
+          "via": "RUNS_SCRIPT"
         },
         {
           "id": "product/skill/add--ux-design",
@@ -2377,19 +2334,6 @@
       "dependencies": [
         {
           "id": "product/agent/ux-flow-agent",
-          "via": "INJECTS_INTO"
-        },
-        {
-          "id": "product/skill/add--ux-design",
-          "via": "USES_SKILL"
-        }
-      ]
-    },
-    {
-      "id": "product/fragment/plugins/design/fragments/agents/ux-layout-agent.md",
-      "dependencies": [
-        {
-          "id": "product/agent/ux-layout-agent",
           "via": "INJECTS_INTO"
         },
         {

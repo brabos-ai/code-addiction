@@ -56,7 +56,7 @@ working.
 ### Permissions a headless run needs
 
 A headless run has no one to approve a prompt, so a step that needs a permission it was not given stops
-there. Two things need one:
+there. These need one:
 
 - **Write access to the provider skills folder** (`.claude/skills/` in Claude Code). `/add-qa-setup` writes
   the generated `qa-project` skill there.

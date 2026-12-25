@@ -315,9 +315,9 @@ BACKEND_SELECTED  = true|false
 
 ### STEP add-plan.ux-design UX Design Specialist (gated — produces `design.md`)
 
-`add-plan` OWNS the design contract. When the feature touches UI, this sub-step produces the consolidated `design.md` that STEP add-plan.frontend (Frontend), STEP add-plan.consolidate and the QA judgement in `/add-review` all read. Three dispatches + one coordinator consolidation.
+`add-plan` OWNS the design contract. When the feature touches UI, this sub-step produces the consolidated `design.md` that STEP add-plan.frontend (Frontend), STEP add-plan.consolidate and the QA judgement in `/add-review` all read. Three dispatches, one coordinator consolidation.
 
-⛔ NO human `[STOP]` anywhere in STEP add-plan.ux-design — every accept/reject decision here belongs to the coordinator.
+⛔ NO human `[STOP]` in STEP add-plan.ux-design — every accept/reject decision here belongs to the coordinator.
 
 **SF_DIR:** `SF_DIR = ${FEATURE_DIR}/subfeatures/${EPIC_CURRENT_SF}-*` (single match; the same glob `status.cjs`'s `SF_DIR_GLOB` resolves).
 
@@ -354,6 +354,10 @@ sha256sum "${ABOUT_PATH}" | cut -d' ' -f1     # macOS: shasum -a 256 "${ABOUT_PA
 
 - **Output (temps):** `${SCOPE_DIR}/design-context.md` + `${SCOPE_DIR}/design-flow.md`
 - **Prompt:** name the agent's role for feature `${FEATURE_ID}${SF_SUFFIX}`, then pass ONLY: target directory `${SCOPE_DIR}` (exact — never invent a path), the two output paths above, the inputs `${ABOUT_PATH}` + `${FEATURE_DIR}/discovery.md`, and `HAS_FOUNDATIONS=${HAS_FOUNDATIONS}` (if true it reads `.codeadd/docs/design-system.md` and prefers its tokens). Instruct it to follow its own agent definition — do NOT restate the method here — and to report `frontend_false` and STOP without writing, if the project has no frontend at all.
+<!-- slot:design.flow-prompt fallback="fallbacks/empty.md" -->
+<!-- plugin:design:flow-prompt -->
+<!-- /plugin:design:flow-prompt -->
+<!-- /slot:design.flow-prompt -->
 - **Early exit:** IF the agent reports `frontend_false` → SKIP the remainder of STEP add-plan.ux-design (no `design.md` is written), note it in your output, and continue with STEP add-plan.database through STEP add-plan.frontend as selected in STEP add-plan.analyze-scope.
 - **Soft-degrade:** if `@ux-flow-agent` is not available in this engine, dispatch a generic subagent with this same directive + the `add--ux-design` skill.
 

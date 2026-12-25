@@ -49,17 +49,15 @@
   },
   "design": {
     "type": "skill",
-    "description": "Adds ui-ux-pro-max (installed by you) as the style, palette, typography and chart source for the plan's design step",
-    "detect": "node -e \"const fs=require('fs'),os=require('os'),p=require('path');const h=os.homedir(),c=process.cwd(),s='ui-ux-pro-max/SKILL.md';const a=['.claude','.cursor','.agents','.agent','.opencode','.zcode'].map(r=>p.join(c,r,'skills',s));const b=['.claude','.cursor','.agents','.zcode'].map(r=>p.join(h,r,'skills',s)).concat(p.join(h,'.config','opencode','skills',s));let ok=a.concat(b).some(f=>fs.existsSync(f));if(ok===false){try{const d=process.env.CLAUDE_CODE_PLUGIN_CACHE_DIR||p.join(h,'.claude','plugins');const j=JSON.parse(fs.readFileSync(p.join(d,'installed_plugins.json'),'utf8'));ok=Object.keys(j.plugins||{}).concat(Object.keys(j)).some(k=>k.startsWith('ui-ux-pro-max@'))}catch(e){}}process.exit(ok?0:1)\"",
-    "homepage": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
-    "installHint": "Install ui-ux-pro-max yourself, by one of its two official routes:\n  In Claude Code: /plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill, then /plugin install ui-ux-pro-max@ui-ux-pro-max-skill\n  Any provider: npm install -g ui-ux-pro-max-cli, then uipro init --ai <claude|codex|cursor|antigravity|opencode|zcode>\nDo not use the stale uipro-cli package. Requires Python 3 for its search script. Docs: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
-    "postEnableHint": "design enabled: the plan's design step now consults ui-ux-pro-max. Check python3 --version (Windows: py --version); without Python the agents skip the search and use the design core. Restart the session or run /reload-plugins for a Claude plugin install.",
+    "description": "Gives the plan's design step a visual direction from the frontend-design skill (Anthropic); you install it",
+    "detect": "node -e \"const fs=require('fs'),os=require('os'),p=require('path');const h=os.homedir(),c=process.cwd(),n=['frontend-design'];const d=['.claude','.cursor','.agents','.agent','.opencode','.zcode'].map(r=>p.join(c,r,'skills')).concat(['.claude','.cursor','.agents','.zcode'].map(r=>p.join(h,r,'skills')),p.join(h,'.config','opencode','skills'));let ok=d.some(r=>n.some(s=>fs.existsSync(p.join(r,s,'SKILL.md'))));if(ok===false){try{const i=process.env.CLAUDE_CODE_PLUGIN_CACHE_DIR||p.join(h,'.claude','plugins');const j=JSON.parse(fs.readFileSync(p.join(i,'installed_plugins.json'),'utf8'));const m=n.map(s=>s+'@').concat('example-skills@anthropic-agent-skills');ok=Object.keys(j.plugins||{}).concat(Object.keys(j)).some(k=>m.some(s=>k.startsWith(s)))}catch(e){}}process.exit(ok?0:1)\"",
+    "homepage": "https://github.com/anthropics/skills/tree/main/skills/frontend-design",
+    "installHint": "Install the frontend-design skill by Anthropic yourself (one text file, no Python), by one of two routes:\n  In Claude Code: /plugin install frontend-design@claude-plugins-official\n  Any provider: npx skills add anthropics/skills --skill frontend-design --agent <claude-code|codex|cursor|antigravity|opencode|zcode>\nThen run codeadd plugins enable design. The plugin no longer uses ui-ux-pro-max, so having only that skill is not enough. Docs: https://github.com/anthropics/skills/tree/main/skills/frontend-design",
+    "postEnableHint": "design enabled: in a new project, the plan's design step takes style, palette and typography from frontend-design. A project that already has screens or a design system keeps its own look. Restart the session or run /reload-plugins after a Claude plugin install.",
     "injects": ["add-plan"],
     "skills": [],
     "agents": [
-      { "agent": "ux-flow-agent", "sections": ["direction"] },
-      { "agent": "ux-layout-agent", "sections": ["layout"] },
-      { "agent": "ux-agent", "sections": ["critique"] }
+      { "agent": "ux-flow-agent", "sections": ["direction"] }
     ]
   }
 }

@@ -469,6 +469,7 @@ export async function install(cwd, options = {}) {
 export function reportNotDetectedPlugins(notDetected) {
   for (const name of notDetected) {
     log.warn(`plugin ${name} is enabled but not applied to any provider (tool not detected)`);
+    log.info(`Run \`codeadd plugins enable ${name}\` to see what to install, and again after installing it to apply the plugin.`);
   }
 }
 

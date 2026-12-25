@@ -31,11 +31,6 @@ Use the component inventory in `design-context.md` (from `@ux-flow-agent` Step 0
 5. Flow context per layout — note where the user comes from and where they go next, per `design-flow.md`.
 6. Emit the `## Design Contract` block: the dimensions table rows this feature commits to, inherited from `design-context.md`'s constraints — restate only this feature's commitments and justified deviations; an undefined dimension is `unknown — <why>`, never invented.
 
-<!-- slot:design.layout fallback="fallbacks/empty.md" -->
-<!-- plugin:design:layout -->
-<!-- /plugin:design:layout -->
-<!-- /slot:design.layout -->
-
 ## Output
 
 Write temp `design-layout.md`:
@@ -51,4 +46,5 @@ Keep `design-layout.md` under 100 lines.
 - Reuse existing components by path reference; only spec genuinely new components.
 - NO flow analysis — that is already in `design-flow.md`; do not restate it.
 - Mobile-first: every layout starts from the smallest viewport (320px).
+- Write files with the file-write tool only, never `cat >`, a heredoc, `sed -i` or `python`: a headless run denies those.
 - You are a leaf agent — do NOT dispatch other agents.

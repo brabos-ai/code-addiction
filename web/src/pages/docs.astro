@@ -674,8 +674,8 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
             </div>
             <p class="text-muted-light text-sm mb-1" set:html={t("docs.plugins.design.summary")} />
             <p class="text-muted text-sm mb-1" set:html={`${t("docs.plugins.injectsInto")} ${codeList(["add-plan"])}`} />
-            <p class="text-muted text-sm" set:html={`${t("docs.plugins.injectsAgents")} ${codeList(["ux-flow-agent", "ux-layout-agent"])}, ${codeList(["ux-agent"])} ${t("docs.plugins.critiqueMode")}`} />
-            <p class="text-muted text-sm mt-1"><a href="https://github.com/nextlevelbuilder/ui-ux-pro-max-skill" target="_blank" rel="noopener" class="text-accent underline underline-offset-2 hover:text-accent-dim">github.com/nextlevelbuilder/ui-ux-pro-max-skill</a></p>
+            <p class="text-muted text-sm" set:html={`${t("docs.plugins.injectsAgents")} ${codeList(["ux-flow-agent"])}`} />
+            <p class="text-muted text-sm mt-1"><a href="https://github.com/anthropics/skills/tree/main/skills/frontend-design" target="_blank" rel="noopener" class="text-accent underline underline-offset-2 hover:text-accent-dim">github.com/anthropics/skills/tree/main/skills/frontend-design</a></p>
           </div>
 
           <!-- Step 1: Install prerequisite -->
@@ -683,13 +683,8 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
             <p class="text-foreground text-sm font-semibold mb-2">{t("docs.plugins.design.installTitle")}</p>
             <p class="text-muted-light text-sm mb-2" set:html={t("docs.plugins.design.installText")} />
             <div class="space-y-2">
-              <CommandLine command="/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill" />
-              <CommandLine command="/plugin install ui-ux-pro-max@ui-ux-pro-max-skill" />
-            </div>
-            <p class="text-muted-light text-sm mt-3 mb-2" set:html={t("docs.plugins.design.anyProvider")} />
-            <div class="space-y-2">
-              <CommandLine command="npm install -g ui-ux-pro-max-cli" />
-              <CommandLine command={"uipro init --ai <claude|codex|cursor|antigravity|opencode|zcode>"} />
+              <CommandLine command="/plugin install frontend-design@claude-plugins-official" />
+              <CommandLine command={"npx skills add anthropics/skills --skill frontend-design --agent <claude-code|codex|cursor|antigravity|opencode|zcode>"} />
             </div>
           </div>
 
@@ -703,7 +698,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
               </div>
               <CommandLine command="npx codeadd plugins disable design" />
             </div>
-            <p class="text-muted text-sm mt-2" set:html={t("docs.plugins.design.pythonNote")} />
+            <p class="text-muted text-sm mt-2" set:html={t("docs.plugins.design.upgradeNote")} />
           </div>
 
         </div>
