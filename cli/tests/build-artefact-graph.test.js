@@ -1168,13 +1168,15 @@ describe('node inventory snapshot', () => {
     // 195 -> 199: the four /add-build chapters, add--subagent-driven-development/references/add-build-*.md; a reference is not a declaring kind.
     // 199 -> 205: add--doc-schemas/references/new-feature.md split its six schemas into references/schemas/*.md.
     // 205 -> 206: add--doc-schemas/references/maintaining.md, the maintainer-only parts of the skill.
-    expect(nodes).toHaveLength(206 + agentModeFragments() + shippedScriptsCount);
+    // 206 -> 204: the design plugin's ux-layout-agent and ux-agent fragments.
+    expect(nodes).toHaveLength(204 + agentModeFragments() + shippedScriptsCount);
     // declares 143 -> 138: a skill is a declaring kind, and the five removed skills each declared.
     // declares 138 -> 142: each of the four design fragments declares (0065B, F2).
     // 144 -> 138: each of the six removed board fragments declared (0075B, F2).
     // declares 138 -> 137: add--backlog declared (0075B, F5).
     // declares 137 -> 136: add-framework--backlog declared (0075B, F13).
-    expect(nodes.filter((n) => n.declares)).toHaveLength(138 + agentModeFragments());
+    // declares 138 -> 136: both of those fragments declared.
+    expect(nodes.filter((n) => n.declares)).toHaveLength(136 + agentModeFragments());
   });
 
   it('every on-disk script has a graph node, and no shell entry survives', () => {
