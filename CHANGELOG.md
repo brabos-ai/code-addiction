@@ -6,14 +6,19 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+### Upgrading from 1.14.0
+- **The `design` plugin now needs the `frontend-design` skill (Anthropic) and no longer uses `ui-ux-pro-max`.** With the plugin on, `codeadd update` runs migration `0010-design-frontend-design`. When `frontend-design` is installed the plugin keeps working with nothing to do. When it is missing, the plugin stays on without effect, and the migration prints what to do: install the skill, then run `codeadd plugins enable design`; or run `/add-setup`, which offers both and asks first. The CLI installs no skill, and your `ui-ux-pro-max` skill is not touched.
+
+### Changed
+- **The `design` plugin takes its look from `frontend-design`:** in a new project with no design system it decides style, palette and typography when `/add-plan` designs the screens. A project that already has screens or a design system keeps its own look, and the plugin adds nothing there. The plugin needs no Python and no longer adds anything to `@ux-layout-agent` and `@ux-agent`.
+- **`/add-setup` offers `frontend-design` for a `design` plugin that is on without it,** and re-applies the plugin after the install.
+
 ### Added
-- **The `design` plugin accepts a second skill, `frontend-design` (Anthropic):** in a new project with no design system it decides style, palette and typography when `/add-plan` designs the screens. `ui-ux-pro-max` covers those three only when `frontend-design` is not installed or the project already has screens, and stays the data source for chart types and UX evidence. Install one or both; the plugin enables with either. Inspected project tokens and `.codeadd/docs/design-system.md` still win.
-- **`design-skills.cjs`:** finds the design skills in the project, the home folder and Claude's installed plugins, tells a new project from an existing one, and prints the lines each UX agent's prompt carries. `/add-plan` copies them instead of searching and deciding.
+- **`design-skills.cjs`:** finds the skill in the project, the home folder and Claude's installed plugins, tells a new project from an existing one, and prints the line `@ux-flow-agent`'s prompt carries. `/add-plan` copies it instead of searching and deciding. In a new project without the skill it prints a notice that `/add-plan` shows you.
+- **A plugin that is on without its tool says so every time:** `codeadd update` and `codeadd modify` name the command that shows what to install, and `codeadd plugins list` marks the plugin as having no effect.
 
 ### Fixed
-- **The `design` plugin's lines reach all three UX agents:** each `/add-plan` dispatch step carries its own, next to the prompt it belongs to. `@ux-agent` used to run without them.
-- **One `ui-ux-pro-max` search per question in a plan:** `@ux-flow-agent` searches style, color and typography, `@ux-layout-agent` only chart types, `@ux-agent` only UX evidence.
-- `@ux-flow-agent` and `@ux-layout-agent` write their documents with the file tool, because a headless run denies a heredoc or a script. The Claude Code harness guide names the `Bash(python3:*)` permission the `ui-ux-pro-max` search needs.
+- `@ux-flow-agent` and `@ux-layout-agent` write their documents with the file tool, because a headless run denies a heredoc or a script.
 
 ## [1.14.0] - 2026-12-24
 

@@ -321,6 +321,10 @@ export async function plugins(cwd, args, scope = 'project') {
     } else {
       for (const s of states) {
         log.message(`${s.enabled ? '●' : '○'} ${s.name} — ${s.description}`);
+        // Enabled is only the manifest's word: with its tool missing, the plugin does nothing.
+        if (s.enabled && !validate(catalog[s.name])) {
+          log.warn(`${s.name} is enabled, but the tool it needs was not found, so it has no effect. Run \`codeadd plugins enable ${s.name}\` to see what to install.`);
+        }
       }
     }
     outro('Toggle with: codeadd plugins enable|disable <name>');

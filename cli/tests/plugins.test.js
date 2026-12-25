@@ -575,45 +575,23 @@ describe('design plugin (0065B)', () => {
       expect(d.injects).toEqual(['add-plan']);
       expect(d.agents).toEqual([
         { agent: 'ux-flow-agent', sections: ['direction'] },
-        { agent: 'ux-layout-agent', sections: ['layout'] },
-        { agent: 'ux-agent', sections: ['critique'] },
       ]);
-      expect(d.homepage).toBe('https://github.com/nextlevelbuilder/ui-ux-pro-max-skill');
+      expect(d.homepage).toBe('https://github.com/anthropics/skills/tree/main/skills/frontend-design');
     });
 
-    it('gives both official install routes and the Python note in installHint', () => {
-      const hint = design()?.installHint ?? '';
-      for (const s of [
-        '/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill',
-        '/plugin install ui-ux-pro-max@ui-ux-pro-max-skill',
-        'npm install -g ui-ux-pro-max-cli',
-        'uipro init --ai',
-        'uipro-cli',
-        'six companion skills',
-        'Python 3',
-      ]) {
-        expect(hint, s).toContain(s);
-      }
-    });
-
-    it('offers frontend-design as the second skill, with its own install routes', () => {
+    it('gives both frontend-design routes in installHint and says ui-ux-pro-max is not enough', () => {
       const hint = design()?.installHint ?? '';
       for (const s of [
         '/plugin install frontend-design@claude-plugins-official',
         'npx skills add anthropics/skills --skill frontend-design --agent',
-        'or both',
+        'codeadd plugins enable design',
+        'no longer uses ui-ux-pro-max',
       ]) {
         expect(hint, s).toContain(s);
       }
+      for (const s of ['uipro', 'marketplace add', 'python3']) expect(hint, s).not.toContain(s);
       expect(design()?.description ?? '').toContain('frontend-design');
-      expect(design()?.postEnableHint ?? '').toContain('frontend-design');
-    });
-
-    it('tells the user how to check Python and reload in postEnableHint', () => {
-      const hint = design()?.postEnableHint ?? '';
-      for (const s of ['python3 --version', 'py --version', '/reload-plugins']) {
-        expect(hint, s).toContain(s);
-      }
+      for (const s of ['frontend-design', '/reload-plugins']) expect(design()?.postEnableHint ?? '', s).toContain(s);
     });
 
     it('documents the skill type in the schema doc', () => {
@@ -668,7 +646,7 @@ describe('design plugin (0065B)', () => {
       for (const d of [proj, home, cacheDir]) fs.rmSync(d, { recursive: true, force: true });
     });
 
-    for (const skill of ['ui-ux-pro-max', 'frontend-design']) {
+    for (const skill of ['frontend-design']) {
       for (const root of ['.claude', '.cursor', '.agents', '.agent', '.opencode', '.zcode']) {
         it(`finds ${skill} alone in project ${root}/skills`, () => {
           mk(proj, `${root}/skills/${skill}/SKILL.md`);
@@ -686,10 +664,17 @@ describe('design plugin (0065B)', () => {
       }
     }
 
-    it('finds both skills installed together', () => {
+    it('finds frontend-design next to ui-ux-pro-max', () => {
       mk(proj, '.claude/skills/ui-ux-pro-max/SKILL.md');
       mk(home, '.agents/skills/frontend-design/SKILL.md');
       expect(run()).toBe(0);
+    });
+
+    it('fails with ui-ux-pro-max alone, in a skills folder or from the marketplace', () => {
+      mk(proj, '.claude/skills/ui-ux-pro-max/SKILL.md');
+      mk(home, '.claude/plugins/installed_plugins.json', registry({ 'ui-ux-pro-max@ui-ux-pro-max-skill': entry }));
+      expect(run()).not.toBe(0);
+      expect(located()).toBe('none');
     });
 
     for (const key of ['frontend-design@claude-plugins-official', 'example-skills@anthropic-agent-skills']) {
@@ -700,26 +685,21 @@ describe('design plugin (0065B)', () => {
     }
 
     it('finds a marketplace install under plugins in installed_plugins.json', () => {
-      mk(home, '.claude/plugins/installed_plugins.json', registry({ 'ui-ux-pro-max@ui-ux-pro-max-skill': entry }));
+      mk(home, '.claude/plugins/installed_plugins.json', registry({ 'frontend-design@claude-plugins-official': entry }));
       expect(run()).toBe(0);
     });
 
     it('finds the marketplace key at the top level too (defensive)', () => {
-      mk(home, '.claude/plugins/installed_plugins.json', JSON.stringify({ 'ui-ux-pro-max@ui-ux-pro-max-skill': entry }));
+      mk(home, '.claude/plugins/installed_plugins.json', JSON.stringify({ 'frontend-design@claude-plugins-official': entry }));
       expect(run()).toBe(0);
     });
 
     it('reads installed_plugins.json from CLAUDE_CODE_PLUGIN_CACHE_DIR', () => {
-      mk(cacheDir, 'installed_plugins.json', registry({ 'ui-ux-pro-max@ui-ux-pro-max-skill': entry }));
+      mk(cacheDir, 'installed_plugins.json', registry({ 'frontend-design@claude-plugins-official': entry }));
       expect(run(cacheDir)).toBe(0);
     });
 
     it('fails when nothing is installed', () => {
-      expect(run()).not.toBe(0);
-    });
-
-    it('fails for a ui-ux-pro-max dir with no SKILL.md', () => {
-      fs.mkdirSync(path.join(proj, '.claude', 'skills', 'ui-ux-pro-max'), { recursive: true });
       expect(run()).not.toBe(0);
     });
 
@@ -743,8 +723,6 @@ describe('design plugin (0065B)', () => {
     const files = {
       'add-plan': ['plugins', 'design', 'fragments', 'add-plan.md'],
       'ux-flow-agent': ['plugins', 'design', 'fragments', 'agents', 'ux-flow-agent.md'],
-      'ux-layout-agent': ['plugins', 'design', 'fragments', 'agents', 'ux-layout-agent.md'],
-      'ux-agent': ['plugins', 'design', 'fragments', 'agents', 'ux-agent.md'],
     };
     const text = (name) => {
       const f = path.join(codeadd, ...files[name]);
@@ -756,100 +734,57 @@ describe('design plugin (0065B)', () => {
         it('states the precedence in order', () => {
           const line = text(name).split('\n').find((l) => l.startsWith('**Precedence:**'));
           expect(line, 'a **Precedence:** line').toBeDefined();
-          const at = ['inspected', '.codeadd/docs/design-system.md', 'ui-ux-pro-max', 'add--ux-design'].map((s) => line.indexOf(s));
+          const at = ['inspected', '.codeadd/docs/design-system.md', 'frontend-design', 'add--ux-design'].map((s) => line.indexOf(s));
           expect(at.every((i) => i >= 0)).toBe(true);
           expect([...at].sort((a, b) => a - b)).toEqual(at);
         });
 
-        it('never persists, and every search carries a domain', () => {
+        it('names no other design skill, no search and no Python', () => {
           const t = text(name);
           expect(t.length).toBeGreaterThan(0);
-          for (const l of t.split('\n')) {
-            if (l.includes('--persist')) expect(l.toLowerCase(), l).toContain('never');
-            if (l.includes('search.py')) expect(/--domain|--design-system/.test(l), l).toBe(true);
-          }
+          for (const s of ['ui-ux-pro-max', 'search.py', 'python', 'DESIGN_SOURCE']) expect(t, s).not.toContain(s);
+          expect(t).toContain('design core');
         });
-
-        // add-plan runs no search: the search rules live only in the agent fragments.
-        if (name === 'add-plan') {
-          it('leaves the search rules to the agent fragments', () => {
-            expect(text(name)).not.toContain('search.py');
-          });
-        } else {
-          it('soft-fails to the design core without Python', () => {
-            const t = text(name);
-            expect(t).toContain('python3');
-            expect(t).toContain('design core');
-          });
-        }
       });
     }
 
     it('the add-plan fragment carries the lookup, dispatch and consolidation rules', () => {
       const t = text('add-plan');
-      for (const s of ['ux-consolidate', 'design-context.md', 'node .codeadd/scripts/design-skills.cjs', 'never look for the skills yourself']) {
+      for (const s of ['ux-consolidate', 'design-context.md', 'node .codeadd/scripts/design-skills.cjs', 'never look for the skill yourself', 'DESIGN_NOTICE=']) {
         expect(t, s).toContain(s);
       }
     });
   });
 
-  describe('two sources', () => {
+  describe('direction', () => {
     const fragment = (...p) => read('plugins', 'design', 'fragments', ...p);
-    const precedence = (t) => t.split('\n').find((l) => l.startsWith('**Precedence:**')) ?? '';
-
-    for (const [name, file] of [['add-plan', ['add-plan.md']], ['ux-flow-agent', ['agents', 'ux-flow-agent.md']]]) {
-      it(`${name}: project tokens beat frontend-design, which beats ui-ux-pro-max`, () => {
-        const line = precedence(fragment(...file));
-        const at = ['inspected', '.codeadd/docs/design-system.md', 'frontend-design', 'ui-ux-pro-max', 'add--ux-design'].map((s) => line.indexOf(s));
-        expect(at.every((i) => i >= 0)).toBe(true);
-        expect([...at].sort((a, b) => a - b)).toEqual(at);
-      });
-    }
-
     const section = (t, name) => t.split(`<!-- section:${name} -->\n`)[1]?.split(`<!-- /section:${name} -->`)[0] ?? '';
-    const prompts = { 'flow-prompt': 'ux-flow-agent', 'layout-prompt': 'ux-layout-agent', 'critique-prompt': 'ux-agent' };
 
-    for (const [name, agent] of Object.entries(prompts)) {
-      it(`${name} copies the script's lines for @${agent}`, () => {
-        const body = section(fragment('add-plan.md'), name);
-        expect(body).toContain(`printed under \`[${agent}]\``);
-        expect(body).toContain('part of the list above');
-        expect(body).toContain('copied whole and unchanged');
-      });
-    }
+    it("flow-prompt copies the script's line for @ux-flow-agent", () => {
+      const body = section(fragment('add-plan.md'), 'flow-prompt');
+      for (const s of ['printed under `[ux-flow-agent]`', 'part of the list above', 'copied whole and unchanged']) expect(body, s).toContain(s);
+    });
 
     it('names no skill directory, line or lookup for the model to work out in add-plan', () => {
       const t = fragment('add-plan.md');
-      for (const s of ['DESIGN_SOURCE', 'DESIGN_DIRECTION', 'installed_plugins.json', '.claude/skills/']) expect(t, s).not.toContain(s);
-      for (const agent of ['ux-layout-agent.md', 'ux-agent.md']) {
-        expect(fragment('agents', agent), agent).not.toContain('DESIGN_DIRECTION');
-      }
+      for (const s of ['DESIGN_DIRECTION', 'installed_plugins.json', '.claude/skills/']) expect(t, s).not.toContain(s);
+    });
+
+    it('shows the missing-skill notice without stopping the plan', () => {
+      const t = section(fragment('add-plan.md'), 'plan');
+      expect(t).toContain('show the user that text whole and unchanged now, and once more');
+      expect(t).toContain('Never stop or ask because of it');
     });
 
     it('frontend-design fills palette and fonts itself and runs no search', () => {
       const t = section(fragment('agents', 'ux-flow-agent.md'), 'direction');
-      const [, direction, source] = t.split(/^\*\*`DESIGN_(?:DIRECTION|SOURCE)=/m);
-      expect(direction).toContain('Run no search');
-      expect(direction).toContain('Never write either one empty');
-      expect(direction).toContain('Never replace an inspected token');
-      expect(direction).not.toContain('search.py');
-      expect(source).toContain('**`design-system`** (new project)');
-      expect(source).toContain('**`gaps`** (existing project)');
-      expect(source).toContain('Never override an inspected token');
+      for (const s of ['run no design search', 'Never write either one empty', 'Never replace an inspected token']) expect(t, s).toContain(s);
     });
 
     it('tells the authoring agents to write files with the file tool', () => {
       for (const agent of ['ux-flow-agent.md', 'ux-layout-agent.md']) {
         expect(read('agents', agent), agent).toContain('Write files with the file-write tool only');
       }
-    });
-
-    it('gives each question one owner across the plan', () => {
-      const domains = (...file) => [...new Set([...fragment(...file).matchAll(/--domain ([a-z]+)/g)].map((m) => m[1]))].sort();
-      expect(domains('agents', 'ux-flow-agent.md')).toEqual(['color', 'typography']);
-      expect(domains('agents', 'ux-layout-agent.md')).toEqual(['chart']);
-      expect(domains('agents', 'ux-agent.md')).toEqual(['ux']);
-      for (const agent of Object.values(prompts)) expect(fragment('agents', `${agent}.md`), agent).toContain('ONE search');
     });
   });
 
@@ -876,8 +811,6 @@ describe('design plugin (0065B)', () => {
 
     for (const [section, step, next] of [
       ['flow-prompt', 'dispatch-ux-flow', 'dispatch-ux-layout'],
-      ['layout-prompt', 'dispatch-ux-layout', 'dispatch-ux-agent'],
-      ['critique-prompt', 'dispatch-ux-agent', 'ux-consolidate'],
     ]) {
       it(`design.${section} is the line after the prompt of STEP add-plan.${step}`, () => {
         const src = read('commands', 'add-plan.md');
@@ -903,24 +836,8 @@ describe('design plugin (0065B)', () => {
       expect(at < gx || at > gxEnd).toBe(true);
     });
 
-    it('design.layout follows item 6 and precedes ## Output in ux-layout-agent', () => {
-      const src = read('agents', 'ux-layout-agent.md');
-      const at = slotAt(src, 'layout');
-      const item6 = src.indexOf('6. Emit the `## Design Contract` block');
-      const out = src.indexOf('\n## Output');
-      expect(item6).toBeGreaterThan(-1);
-      expect(at).toBeGreaterThan(item6);
-      expect(at).toBeLessThan(out);
-    });
-
-    it('design.critique follows item 2 and precedes the next ### Output in ux-agent', () => {
-      const src = read('agents', 'ux-agent.md');
-      const at = slotAt(src, 'critique');
-      const item2 = src.indexOf('2. Adversarially hunt defects');
-      const out = src.indexOf('\n### Output', item2);
-      expect(item2).toBeGreaterThan(-1);
-      expect(at).toBeGreaterThan(item2);
-      expect(at).toBeLessThan(out);
+    it('has no slot left in the layout and critique agents', () => {
+      for (const agent of ['ux-layout-agent.md', 'ux-agent.md']) expect(read('agents', agent), agent).not.toContain('slot:design.');
     });
   });
 });

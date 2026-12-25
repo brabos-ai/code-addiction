@@ -83,8 +83,26 @@ describe('update command — a plugin whose tool is not detected (L2.10)', () =>
     await update(tmpDir);
 
     expect(log.warn).toHaveBeenCalledWith('plugin gx is enabled but not applied to any provider (tool not detected)');
+    expect(log.info).toHaveBeenCalledWith(expect.stringContaining('codeadd plugins enable gx'));
     const manifest = JSON.parse(fs.readFileSync(path.join(tmpDir, '.codeadd', 'manifest.json'), 'utf8'));
     expect(manifest.plugins.gx).toEqual({ enabled: true });
+  });
+
+  it('a project with the design plugin on and no frontend-design gets the 0010 warning, once, and stays enabled', async () => {
+    catalogWith('false');
+    const file = process.env.CODEADD_PLUGINS_CATALOG;
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('"gx"', '"design"'));
+    writeManifestFile(tmpDir, { version: '1.0.0', source: 'release', providers: ['claude'], plugins: { design: { enabled: true } } });
+    mocks.getLatestTag.mockResolvedValue('v2.0.0');
+    mocks.downloadReleaseAsset.mockResolvedValue(buildZip());
+
+    await update(tmpDir);
+
+    const warned = log.warn.mock.calls.map((c) => c[0]).filter((m) => m.includes('--skill frontend-design --agent claude-code'));
+    expect(warned).toHaveLength(1);
+    const manifest = JSON.parse(fs.readFileSync(path.join(tmpDir, '.codeadd', 'manifest.json'), 'utf8'));
+    expect(manifest.plugins.design).toEqual({ enabled: true });
+    expect(manifest.migrations).toContain('0010-design-frontend-design');
   });
 
   it('stays quiet about a plugin whose tool is detected', async () => {
