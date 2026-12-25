@@ -6,6 +6,8 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-24
+
 ### Upgrading from 1.14.0
 - **The `design` plugin now needs the `frontend-design` skill (Anthropic) and no longer uses `ui-ux-pro-max`.** With the plugin on, `codeadd update` runs migration `0010-design-frontend-design`. When `frontend-design` is installed the plugin keeps working with nothing to do. When it is missing, the plugin stays on without effect, and the migration prints what to do: install the skill, then run `codeadd plugins enable design`; or run `/add-setup`, which offers both and asks first. The CLI installs no skill, and your `ui-ux-pro-max` skill is not touched.
 
