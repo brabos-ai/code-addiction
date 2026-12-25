@@ -1025,7 +1025,8 @@ describe('node inventory snapshot', () => {
       // fragment 32 -> 36 + the agent-mode files: the four design plugin fragments (0065B, F2).
       // fragment 36 -> 30: the six fragments/board/ files are removed (0075B, F2).
       // fragment 30 -> 31: plugins/gitnexus/fragments/add-review.md (plan 2026-11-16T205432-PLAN--gitnexus-integration, F4).
-      fragment: 31 + agentModeFragments(),
+      // fragment 31 -> 29: the design plugin's ux-layout-agent and ux-agent fragments leave with ui-ux-pro-max.
+      fragment: 29 + agentModeFragments(),
       // template 0 -> 4: the four files under .codeadd/templates. They ship in
       // the release ZIP and nothing in .codeadd/ names any of them, so all four
       // land in `orphans` — that is the first true thing indexing them says.
