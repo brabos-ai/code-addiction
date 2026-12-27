@@ -877,6 +877,42 @@
           ]
         },
         {
+          "id": "docs-pruning.prune",
+          "fallback": "fallbacks/empty.md",
+          "sourceOrder": [
+            {
+              "namespace": "feature",
+              "name": "docs-pruning",
+              "section": "prune"
+            }
+          ],
+          "expectedOrder": [
+            {
+              "namespace": "feature",
+              "name": "docs-pruning",
+              "section": "prune"
+            }
+          ]
+        },
+        {
+          "id": "gitnexus.graph-reindex",
+          "fallback": "fallbacks/empty.md",
+          "sourceOrder": [
+            {
+              "namespace": "plugin",
+              "name": "gitnexus",
+              "section": "graph-reindex"
+            }
+          ],
+          "expectedOrder": [
+            {
+              "namespace": "plugin",
+              "name": "gitnexus",
+              "section": "graph-reindex"
+            }
+          ]
+        },
+        {
           "id": "agent-mode.offer",
           "fallback": "fallbacks/agent-mode.add-done.offer.md",
           "sourceOrder": [
@@ -1839,60 +1875,6 @@
       ]
     },
     {
-      "resource": "reference/add--doc-schemas/references/add-done-delivery-index.md",
-      "file": "framwork/.codeadd/skills/add--doc-schemas/references/add-done-delivery-index.md",
-      "kind": "reference",
-      "name": "add--doc-schemas/references/add-done-delivery-index.md",
-      "owner": "add-done",
-      "slots": [
-        {
-          "id": "docs-pruning.prune",
-          "fallback": "fallbacks/empty.md",
-          "sourceOrder": [
-            {
-              "namespace": "feature",
-              "name": "docs-pruning",
-              "section": "prune"
-            }
-          ],
-          "expectedOrder": [
-            {
-              "namespace": "feature",
-              "name": "docs-pruning",
-              "section": "prune"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "resource": "reference/add--doc-schemas/references/add-done-local-merge.md",
-      "file": "framwork/.codeadd/skills/add--doc-schemas/references/add-done-local-merge.md",
-      "kind": "reference",
-      "name": "add--doc-schemas/references/add-done-local-merge.md",
-      "owner": "add-done",
-      "slots": [
-        {
-          "id": "gitnexus.graph-reindex",
-          "fallback": "fallbacks/empty.md",
-          "sourceOrder": [
-            {
-              "namespace": "plugin",
-              "name": "gitnexus",
-              "section": "graph-reindex"
-            }
-          ],
-          "expectedOrder": [
-            {
-              "namespace": "plugin",
-              "name": "gitnexus",
-              "section": "graph-reindex"
-            }
-          ]
-        }
-      ]
-    },
-    {
       "resource": "reference/add--doc-schemas/references/add-done-pr-route.md",
       "file": "framwork/.codeadd/skills/add--doc-schemas/references/add-done-pr-route.md",
       "kind": "reference",
@@ -2161,7 +2143,7 @@
       "id": "product/fragment/fragments/docs-pruning/add-done.md",
       "dependencies": [
         {
-          "id": "product/reference/add--doc-schemas/references/add-done-delivery-index.md",
+          "id": "product/command/add-done",
           "via": "INJECTS_INTO"
         }
       ]
@@ -2409,7 +2391,7 @@
       "id": "product/fragment/plugins/gitnexus/fragments/add-done.md",
       "dependencies": [
         {
-          "id": "product/reference/add--doc-schemas/references/add-done-local-merge.md",
+          "id": "product/command/add-done",
           "via": "INJECTS_INTO"
         },
         {

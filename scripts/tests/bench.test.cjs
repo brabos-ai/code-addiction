@@ -283,7 +283,7 @@ test('measure readsOf and routePartsOf normalize provider dirs and identify on-d
   });
   const reads = measure.readsOf([
     readMsg('1', '/tmp/proj/.claude/commands/add-done.md'),
-    readMsg('2', '/tmp/proj/.claude/skills/add--doc-schemas/references/add-done-local-merge.md'),
+    readMsg('2', '/tmp/proj/.claude/skills/add--doc-schemas/references/add-done-ask-route.md'),
     readMsg('3', '/tmp/proj/.agents/skills/add--doc-schemas/references/add-done-pr-route.md'),
     readMsg('4', '/tmp/proj/.claude/skills/add--doc-schemas/SKILL.md'),
     readMsg('5', '/tmp/proj/.codeadd/docs/features/0001F-tags/about.md'),
@@ -291,12 +291,12 @@ test('measure readsOf and routePartsOf normalize provider dirs and identify on-d
   ]);
   assert.deepEqual(reads, {
     '.claude/commands/add-done.md': 1,
-    '.claude/skills/add--doc-schemas/references/add-done-local-merge.md': 1,
+    '.claude/skills/add--doc-schemas/references/add-done-ask-route.md': 1,
     '.agents/skills/add--doc-schemas/references/add-done-pr-route.md': 1,
     '.claude/skills/add--doc-schemas/SKILL.md': 1,
     '.codeadd/docs/features/0001F-tags/about.md': 2,
   });
-  assert.deepEqual(measure.routePartsOf(reads), ['add-done-local-merge.md', 'add-done-pr-route.md']);
+  assert.deepEqual(measure.routePartsOf(reads), ['add-done-ask-route.md', 'add-done-pr-route.md']);
 });
 
 test('measure --tokens reports acceptance, cost, turns, and files read for add-review and add-done while preserving add-build', () => {
@@ -324,8 +324,8 @@ test('measure --tokens reports acceptance, cost, turns, and files read for add-r
   writeTranscript('s-review', ['/tmp/p/.claude/commands/add-review.md', '/tmp/p/.codeadd/docs/features/0001F-tags/about.md']);
   writeTranscript('s-done', [
     '/tmp/p/.claude/commands/add-done.md',
-    '/tmp/p/.claude/skills/add--doc-schemas/references/add-done-changelog.md',
-    '/tmp/p/.claude/skills/add--doc-schemas/references/add-done-local-merge.md',
+    '/tmp/p/.claude/skills/add--doc-schemas/references/add-done-pr-route.md',
+    '/tmp/p/.claude/skills/add--doc-schemas/references/add-done-promote-qa.md',
     '/tmp/p/.codeadd/docs/features/0001F-tags/about.md',
     '/tmp/p/.codeadd/docs/features/0001F-tags/about.md',
   ]);
@@ -349,10 +349,10 @@ test('measure --tokens reports acceptance, cost, turns, and files read for add-r
   assert.equal(doneOut.status, 0, doneOut.stderr);
   assert.match(doneOut.stdout, /run 1 \(14b828f, done, acceptance=5\/5\): add-done US\$ 0\.62, turns reported=14/);
   assert.match(doneOut.stdout, /files read \(4\):/);
-  assert.match(doneOut.stdout, /1x \.claude\/skills\/add--doc-schemas\/references\/add-done-changelog\.md \[on-demand\]/);
-  assert.match(doneOut.stdout, /1x \.claude\/skills\/add--doc-schemas\/references\/add-done-local-merge\.md \[on-demand\]/);
+  assert.match(doneOut.stdout, /1x \.claude\/skills\/add--doc-schemas\/references\/add-done-pr-route\.md \[on-demand\]/);
+  assert.match(doneOut.stdout, /1x \.claude\/skills\/add--doc-schemas\/references\/add-done-promote-qa\.md \[on-demand\]/);
   assert.match(doneOut.stdout, /2x \.codeadd\/docs\/features\/0001F-tags\/about\.md/);
-  assert.match(doneOut.stdout, /route parts read \(2\): add-done-changelog\.md, add-done-local-merge\.md/);
+  assert.match(doneOut.stdout, /route parts read \(2\): add-done-pr-route\.md, add-done-promote-qa\.md/);
 
   const revOut = spawnSync(process.execPath, [measureScript, '--results', resultsPath, '--stage', 'add-review', '--tokens'], { env, encoding: 'utf8' });
   assert.equal(revOut.status, 0, revOut.stderr);
