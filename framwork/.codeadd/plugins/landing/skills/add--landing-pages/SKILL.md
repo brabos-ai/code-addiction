@@ -43,7 +43,7 @@ Load ONLY the selected preset file alongside this skill.
 This skill owns **conversion structure, message hierarchy, copy, offer framing, and proof placement**. It NEVER overrides existing visual identity:
 
 1. **Inspected project tokens & components** (always win — existing CSS variables, Tailwind config, typography, spacing, component library).
-2. **`{{addpath:docs/design-system.md}}`** (when present).
+2. **`.codeadd/docs/design-system.md`** (when present).
 3. **Active visual direction** (when `design` plugin / `add--ux-design` sets palette or typography on a new project).
 4. **Preset conversion geometry**: apply above-the-fold framing, CTA contrast, section rhythm, and whitespace strictly through the active token system.
 
