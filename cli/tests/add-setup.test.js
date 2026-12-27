@@ -283,4 +283,20 @@ describe('review fixes — re-run edges of the command', () => {
     expect(setupSrc()).toMatch(/no manifest[^\n]*does not parse[^\n]*skip it/);
     expect(read(settingsPath)).toMatch(/not a bare `sha256:` \+ 16 hex in a section whose command has a contract/);
   });
+
+  it('offers the self-contained landing plugin in add--ecosystem and add-setup.md without copying Benefit text', () => {
+    const ecoPlugins = tableRows(sectionOf(eco(), '## Plugins'));
+    const landingRow = ecoPlugins.rows.find((r) => r[0] === 'landing');
+    expect(landingRow).toBeDefined();
+    expect(landingRow[ecoPlugins.header.indexOf('Plugin skill')]).toContain('add--landing-pages');
+    for (const preset of ['saas-modern', 'minimal', 'vsl', 'infoproduct-launch']) {
+      expect(landingRow.join(' | ')).toContain(preset);
+    }
+
+    const src = setupSrc();
+    expect(src).toMatch(/\|\s*`landing`\s*\|\s*no\s*\|[^\n]*saas-modern[^\n]*minimal[^\n]*vsl[^\n]*infoproduct-launch/);
+    expect(src).toContain('codeadd modify --enable-plugin landing');
+    expect(src).toContain('codeadd plugins enable landing');
+    expect(src).not.toContain(landingRow[ecoPlugins.header.indexOf('Benefit')]);
+  });
 });

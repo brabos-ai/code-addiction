@@ -401,6 +401,8 @@ would do, has handed the work back. The user still chooses — they now choose a
 settled — it lands in the intent file's `## Open` and becomes a question `/add-new` has to ask
 instead, which is the redundancy this whole flow removes.
 
+**Domain skills:** check installed domain skills from enabled plugins in the provider skills folders, match the feature against each skill's description, and if one fits, confirm the skill and its options (such as a preset) with the user so STEP add-brainstorm.write-intent-file records `- Skills:`.
+
 ### STEP add-brainstorm.callers Ask who uses what this design changes [GATE]
 
 **For every area the design changes, ask: who uses it today?** Run the GRAPH step of
@@ -572,7 +574,7 @@ classified at STEP add-brainstorm.classify, the approval's answer as `delivery:`
 conversation closed with its rationale and what it serves, whatever it could not close, the prior art
 STEP add-brainstorm.load-context found, and the directions that were rejected.
 
-It also carries the product view the schema's depth floors check: the **Problem** (the user pain), the four parts of **What we expect** (moment of use, an output example marked fictitious, done when, out of scope) and the **Acceptance criteria** as `WHEN … THEN …` lines. Take each from what the user said. When the conversation never reached one, ask it before the approval question — never invent it and never write `unknown`.
+It also carries the product view the schema's depth floors check: the **Problem** (the user pain), the four parts of **What we expect** (moment of use, an output example marked fictitious, done when, out of scope) and the **Acceptance criteria** as `WHEN … THEN …` lines. Take each from what the user said. When the conversation never reached one, ask it before the approval question — never invent it and never write `unknown`. When the feature uses a domain skill, record `- Skills: \`<skill-name>\` (<options if any>)` under `## Decided` in the intent file.
 
 
 ```

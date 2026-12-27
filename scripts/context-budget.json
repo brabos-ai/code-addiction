@@ -2,64 +2,64 @@
   "description": "Context budget per product command, in bytes. See the header of scripts/context-budget.cjs. Raise a limit only by hand, in the PR that grows the command; slim a command, then run node scripts/context-budget.cjs --lower.",
   "commands": {
     "add-audit": {
-      "start": 49820,
-      "referenced": 116167
+      "start": 49994,
+      "referenced": 117264
     },
     "add-brainstorm": {
-      "start": 71008,
-      "referenced": 158022
+      "start": 71615,
+      "referenced": 158629
     },
     "add-build": {
-      "start": 129631,
-      "referenced": 243593
+      "start": 130393,
+      "referenced": 244801
     },
     "add-diagnose": {
-      "start": 55355,
-      "referenced": 172927
+      "start": 55529,
+      "referenced": 174024
     },
     "add-done": {
-      "start": 99384,
-      "referenced": 217146
+      "start": 99558,
+      "referenced": 218243
     },
     "add-help": {
-      "start": 38989,
-      "referenced": 38989
+      "start": 39163,
+      "referenced": 39163
     },
     "add-hotfix": {
-      "start": 67581,
-      "referenced": 173800
+      "start": 67755,
+      "referenced": 174897
     },
     "add-new": {
-      "start": 34229,
-      "referenced": 148310
+      "start": 34758,
+      "referenced": 149173
     },
     "add-plan": {
-      "start": 96206,
-      "referenced": 192600
+      "start": 97301,
+      "referenced": 194141
     },
     "add-pull-request": {
-      "start": 62180,
-      "referenced": 119224
+      "start": 62354,
+      "referenced": 120321
     },
     "add-qa-setup": {
-      "start": 139469,
-      "referenced": 169776
+      "start": 139643,
+      "referenced": 169950
     },
     "add-review": {
-      "start": 94862,
-      "referenced": 174717
+      "start": 95537,
+      "referenced": 176012
     },
     "add-setup": {
-      "start": 17736,
-      "referenced": 99677
+      "start": 17998,
+      "referenced": 100865
     },
     "add-ux": {
       "start": 2734,
       "referenced": 2734
     },
     "add-wiki": {
-      "start": 84814,
-      "referenced": 155637
+      "start": 84988,
+      "referenced": 156734
     }
   }
 }

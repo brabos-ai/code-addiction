@@ -32,6 +32,7 @@ description: Consolidated view of the add-pro ecosystem - commands, skills, rela
 - mention: add--id-convention
 - mention: add--investigation
 - mention: add--knowledge-discovery
+- mention: add--landing-pages
 - mention: add--plan-review
 - mention: add--review-discipline
 - mention: add--qa
@@ -165,6 +166,7 @@ for accepted manual instructions; the route itself remains unchanged.
 | add--id-convention | Canonical [NNNN][L] ID and branch naming convention for features, hotfixes, refactors, chores, and docs — enforced by scripts (next-id.cjs, get-branch-metadata.cjs, build-setup.cjs, done.cjs) | add-build, add-done, add-hotfix, add-new, add-plan, add-pull-request |
 | add--investigation | Rigorous investigation methodology (5 phases with Iron Law) for vague symptoms and information-flow bugs. Adapted from systematic-debugging. Reusable by any command needing RCA before acting | add-audit, add-diagnose, add-hotfix, add-review |
 | add--knowledge-discovery | Consult the delivery index, then the docs knowledge graph, then the project wiki at the context/discovery step for minimal token cost — loaded by add-plan, add-hotfix, add-new, add-diagnose, add-review, add-brainstorm | add-brainstorm, add-diagnose, add-hotfix, add-new, add-plan, add-review |
+| add--landing-pages | [plugin-bound] High-converting landing pages: CRO, direct-response copy, offer architecture, 4 presets (saas-modern, minimal, vsl, infoproduct-launch), technical/CWV/SEO/a11y/tracking checks, and audit rubric. Enabled by `codeadd plugins enable landing` | (plugin-bound) |
 | add--plan-review | Pre-delivery executability rubric for about.md and plan.md — verdict (ok / fix-then-ok / blocked) plus required fixes, not questions; loaded by `plan-reviewer-agent` | add-new, add-plan |
 | add--qa | QA methodology (default-shipped); the `playwright` plugin adds live browser driving — Level C judge rubric, severity taxonomy, dual-judge (@ux-agent review ∥ @qa-agent) axis ownership, root-cause taxonomy, report schema/template, `.codeadd/settings.json` qa section and screens.json formats. `references/coordinator.md` holds the **coordinator-only** merge rules + Fix Routing — loaded at the QA merge step `qa-pipeline` adds to /add-review, never by a judge | add-qa-setup, add-review |
 | add--qa-migration | Adopt the code-addiction QA pipeline in a project that already runs Cypress/Jest/Vitest/custom QA — autonomous dogfooding sequence (add-new → add-plan → add-build → add-review) and its checkpoints; consumed by /add-qa-setup | add-qa-setup |
@@ -227,8 +229,9 @@ Enable/disable via `codeadd features enable|disable|list <name>` — fragments a
 | gitnexus | mcp | Code knowledge-graph navigation (calls, refs, blast-radius) via MCP | add-new, add-plan, add-build, add-diagnose, add-hotfix, add-done, add-wiki + 9 agents (discovery, architecture, system-design, backend, database, frontend, ux, ux-flow, reviewer) | add--gitnexus | The agents see who calls what before they change code, so they miss fewer side effects. |
 | playwright | mcp | Adds live browser driving (screenshots + console/network) to the already-present QA validation via Playwright MCP | add-review (command), qa-agent (agent) | — (add--qa is now default) | The QA review drives the browser live (screenshots, console, network) instead of reading saved images. |
 | design | skill | Gives the plan's design step a visual direction from the frontend-design skill | add-plan (command) + ux-flow agent | — (uses the one you installed) | UI plans get a direction, palette and type choice from a design skill instead of defaults. |
+| landing | skill | High-converting landing pages: CRO, direct-response copy, offer architecture, and 4 presets (saas-modern, minimal, vsl, infoproduct-launch) | — (loaded via `- Skills:` in about.md across add-plan, add-build, add-review) | add--landing-pages | Landing pages get conversion structure, direct-response copy, offer framing and CRO review across 4 presets without any external tool. |
 
-Enable/disable via `codeadd plugins enable|disable|list <name>`. Plugins are disabled by default and require the external tool to be installed.
+Enable/disable via `codeadd plugins enable|disable|list <name>`. Plugins are disabled by default; external-tool plugins require their tool to be installed, while self-contained plugins (`landing`) work immediately.
 
 ## Dependency Index
 
@@ -280,6 +283,7 @@ Enable/disable via `codeadd plugins enable|disable|list <name>`. Plugins are dis
 | add--ux-design (design.md) | add-review (@ux-agent review judges the judgement axes vs the `## Design Contract`; @qa-agent checks deterministic conformance vs the computed-style rows) |
 | playwright (plugin) | add-review (drive), qa-agent (drive) — enhancement/live arm; the QA judgement runs without it (read-PNG) |
 | design (plugin) | add-plan (design step), ux-flow-agent (direction), ux-layout-agent (layout), ux-agent (critique) — enhancement only; the design core runs without it |
+| landing (plugin) | add--landing-pages skill (presets: saas-modern, minimal, vsl, infoproduct-launch); self-contained (no external tool); loaded by add-plan, add-build, add-review when listed under `- Skills:` in about.md |
 | status.cjs | add-help, add-brainstorm, add-build, add-diagnose, add-hotfix, add-new, add-plan, add-qa-setup, add-review, add-setup, add-ux |
 | init.cjs | add-new — seeds the feature's documents on first use |
 | qa-preflight.cjs | add-qa-setup, add-review — checks the QA runner is installed and configured before any evidence is gathered |

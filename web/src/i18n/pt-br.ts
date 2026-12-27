@@ -190,7 +190,7 @@ export const ptBr: Strings = {
         { name: "npx codeadd uninstall", desc: "Remove todos os arquivos do Code Addiction (os seus arquivos ficam)" },
         { name: "npx codeadd uninstall --force", desc: "Pula a confirmação ao desinstalar" },
         { name: "npx codeadd features", desc: "Lista, liga ou desliga as features opcionais (tdd-pipeline, qa-pipeline, docs-pruning, agent-mode)" },
-        { name: "npx codeadd plugins", desc: "Lista, liga ou desliga plugins (ex.: GitNexus, Playwright, Design). Se um plugin ligado não tem a ferramenta detectada, o nome dele aparece na saída do install/update" },
+        { name: "npx codeadd plugins", desc: "Lista, liga ou desliga plugins (ex.: GitNexus, Playwright, Design, Landing). Se um plugin ligado exige uma ferramenta não detectada, o nome dele aparece na saída do install/update" },
         { name: "npx codeadd providers", desc: 'Lista os providers, ou adiciona / remove um: <code class="text-foreground">providers list|add &lt;name&gt;|remove &lt;name&gt; [--force]</code>. Aceita <code class="text-foreground">--global</code> / <code class="text-foreground">--user</code>' },
         { name: "npx codeadd modify", desc: 'Tela interativa para editar providers, features e plugins de uma instalação existente num só lugar. Aceita <code class="text-foreground">--global</code> / <code class="text-foreground">--user</code>' },
         { name: "npx codeadd config show", desc: 'Mostra a configuração da instalação. Adicione <code class="text-foreground">--verbose</code> para checar se há atualização' },
@@ -466,7 +466,7 @@ export const ptBr: Strings = {
     },
     plugins: {
       heading: "Plugins",
-      intro: "Plugins ligam ferramentas externas (servidores MCP ou skills que você instala) aos comandos do ADD. O Code Addiction cuida do uso — ele confere se a ferramenta está presente, injeta orientações nos comandos e nos agents, e ativa as skills ligadas ao plugin. Os plugins vêm <strong>desligados por padrão</strong> e exigem que a ferramenta externa esteja instalada antes.",
+      intro: "Plugins adicionam capacidades opcionais aos comandos do ADD — seja ligando ferramentas externas (servidores MCP ou skills que você instala, validadas antes de ativar) ou entregando skills autocontidas no próprio Code Addiction (como <code class=\"font-mono\">landing</code>). Os plugins vêm <strong>desligados por padrão</strong>.",
       usedBy: "Usado por:",
       injectsInto: "Injeta em:",
       injectsAgent: "Injeta no agent:",
@@ -501,6 +501,22 @@ export const ptBr: Strings = {
         installTitle: '1 — Instale a frontend-design',
         installText: 'É preciso ter a skill antes de ligar o plugin. O Code Addiction procura o <code class="font-mono">SKILL.md</code> dela nas pastas de skills do projeto e da home de todo provider suportado, e na lista de plugins instalados do Claude. Use o primeiro comando no Claude Code ou o segundo em qualquer provider:',
         upgradeNote: 'Vem da 1.14.0 ou de antes? O plugin usava o <code class="font-mono">ui-ux-pro-max</code> e não usa mais. O <code class="font-mono">codeadd update</code> avisa quando falta a <code class="font-mono">frontend-design</code>: instale a skill e rode <code class="font-mono">codeadd plugins enable design</code> de novo, ou rode o <code class="font-mono">/add-setup</code>. Depois de instalar um plugin do Claude, reinicie a sessão ou rode <code class="font-mono">/reload-plugins</code>.',
+      },
+      landing: {
+        card: "Landing pages recebem estrutura de conversão, copy de resposta direta, arquitetura de oferta e auditoria CRO em 4 presets — autocontido, sem ferramenta externa.",
+        selfContainedBadge: "autocontido",
+        summary: 'Empacota a skill <code class="font-mono">add--landing-pages</code> e 4 presets de conversão diretamente no Code Addiction — sem ferramenta externa ou instalação extra. Ligue pelo <code class="font-mono">/add-setup</code> ou pela CLI. Respeita os tokens existentes do projeto e <code class="font-mono">.codeadd/docs/design-system.md</code>, exige escassez honesta e prova verificável, e adiciona um bloco dedicado de copy e estrutura no <code class="font-mono">design.md</code>.',
+        skillDesc: "— CRO, copy de resposta direta (PAS/AIDA/StoryBrand), arquitetura de oferta, CWV/SEO/a11y/tracking e rubrica de auditoria em 4 presets",
+        usedVia: 'Carregada automaticamente nos 6 providers quando o <code class="font-mono">about.md</code> lista <code class="font-mono">- Skills: `add--landing-pages` (preset: &lt;name&gt;)</code> (registrado pelo <code class="font-mono">/add-brainstorm</code> ou <code class="font-mono">/add-new</code>, consumido pelo <code class="font-mono">/add-plan</code>, <code class="font-mono">/add-build</code> e <code class="font-mono">/add-review</code>).',
+        enableTitle: "1 — Ligue o plugin pelo /add-setup ou pela CLI (sem ferramenta externa)",
+        presetsTitle: "2 — Escolha um preset no about.md",
+        presetsText: 'Inclua um item <code class="font-mono">- Skills:</code> no <code class="font-mono">about.md</code> (ou escolha durante o <code class="font-mono">/add-brainstorm</code> / <code class="font-mono">/add-new</code>). Presets disponíveis:',
+        presets: [
+          { name: "saas-modern", desc: "SaaS B2B/B2C, ferramentas dev e produtos de IA — prova de produto, ancoragem de planos, integrações e FAQ." },
+          { name: "minimal", desc: "Oferta única clara, lançamento inicial ou tráfego de alta intenção — fluxo enxuto em 4–5 blocos e LCP rápido." },
+          { name: "vsl", desc: "Persuasão guiada por vídeo — gancho, player VSL 16:9, liberação temporizada de CTA, pontos-chave e prova." },
+          { name: "infoproduct-launch", desc: "Cursos, turmas e lançamentos principais — copy longa RMBC/StoryBrand, value stack, bônus e garantia." },
+        ],
       },
     },
     providers: {
@@ -634,7 +650,7 @@ export const ptBr: Strings = {
       },
       {
         title: "Features opcionais e plugins",
-        desc: "Ative ou desative features opcionais como TDD, QA e limpeza de docs, e conecte plugins externos como GitNexus, Playwright e Design.",
+        desc: "Ative ou desative features opcionais como TDD, QA e limpeza de docs, e conecte plugins como GitNexus, Playwright, Design e Landing.",
       },
       {
         title: "Agent Mode: PM, Tech Lead e Coding Agent",

@@ -9,6 +9,7 @@ import {
   readManifest,
   saveManifest,
   reconcileSlots,
+  resolvePlaceholders,
 } from './injection-core.js';
 
 /**
@@ -62,11 +63,13 @@ export function loadCatalog() {
 /**
  * Validate that a plugin's external tool is present (hard gate).
  * Runs the `detect` shell probe — exit-0 means present.
+ * Plugins without `detect` are self-contained and always valid.
  * @param {object} entry catalog entry
  * @returns {boolean}
  */
 export function validate(entry) {
-  if (!entry.detect) return false;
+  if (!entry) return false;
+  if (!entry.detect) return true;
   try {
     execSync(entry.detect, { stdio: 'ignore' });
     return true;
@@ -101,9 +104,56 @@ function getFragments(cwd, pluginName) {
 }
 
 /**
- * Copy plugin-bound skills into every installed provider's skills dir.
- * Source: .codeadd/plugins/{name}/skills/{skill}/SKILL.md
- * Dest:   {provider.dest}/{provider.skillsSubdir}/{skill}/SKILL.md
+ * Strip HTML comments from a markdown skill file while leaving plain text
+ * without comments byte-identical.
+ * @param {string} content
+ * @returns {string}
+ */
+function stripSkillComments(content) {
+  if (!content.includes('<!--')) return content;
+  let out = '';
+  let i = 0;
+  while (i < content.length) {
+    const start = content.indexOf('<!--', i);
+    if (start === -1) {
+      out += content.slice(i);
+      break;
+    }
+    out += content.slice(i, start);
+    const end = content.indexOf('-->', start + 4);
+    if (end === -1) {
+      i = start + 4;
+      continue;
+    }
+    i = end + 3;
+  }
+  const collapsed = out.replace(/\n{3,}/g, '\n\n');
+  return content.endsWith('\n') ? `${collapsed.trimEnd()}\n` : collapsed.trimEnd();
+}
+
+/**
+ * Recursively list files under a directory as { relPath, absPath } entries.
+ * @param {string} rootDir
+ * @param {string} [sub]
+ * @returns {Array<{ relPath: string, absPath: string }>}
+ */
+function walkSkillFiles(rootDir, sub = '') {
+  const dir = sub ? path.join(rootDir, sub) : rootDir;
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const rel = sub ? path.join(sub, entry.name) : entry.name;
+    const abs = path.join(rootDir, rel);
+    if (entry.isDirectory()) out.push(...walkSkillFiles(rootDir, rel));
+    else if (entry.isFile()) out.push({ relPath: rel, absPath: abs });
+  }
+  return out;
+}
+
+/**
+ * Copy plugin-bound skills (including nested references/presets) into every
+ * installed provider's skills dir.
+ * Source: .codeadd/plugins/{name}/skills/{skill}/**
+ * Dest:   {provider.dest}/{provider.skillsSubdir}/{skill}/**
  * @param {string} cwd
  * @param {string} pluginName
  * @param {string[]} skills
@@ -116,13 +166,24 @@ function activateSkills(cwd, pluginName, skills) {
 
   let activated = 0;
   for (const skill of skills) {
-    const srcFile = path.join(cwd, '.codeadd', 'plugins', pluginName, 'skills', skill, 'SKILL.md');
-    if (!fs.existsSync(srcFile)) continue;
-    const content = fs.readFileSync(srcFile, 'utf8');
+    const srcDir = path.join(cwd, '.codeadd', 'plugins', pluginName, 'skills', skill);
+    if (!fs.existsSync(path.join(srcDir, 'SKILL.md'))) continue;
+    const files = walkSkillFiles(srcDir).map(({ relPath, absPath }) => ({
+      relPath,
+      isMd: relPath.endsWith('.md'),
+      raw: relPath.endsWith('.md') ? stripSkillComments(fs.readFileSync(absPath, 'utf8')) : fs.readFileSync(absPath),
+    }));
     for (const provider of providers) {
       const destDir = path.join(cwd, provider.dest, provider.skillsSubdir, skill);
-      fs.mkdirSync(destDir, { recursive: true });
-      fs.writeFileSync(path.join(destDir, 'SKILL.md'), content, 'utf8');
+      for (const file of files) {
+        const destFile = path.join(destDir, file.relPath);
+        fs.mkdirSync(path.dirname(destFile), { recursive: true });
+        if (file.isMd) {
+          fs.writeFileSync(destFile, resolvePlaceholders(file.raw, provider), 'utf8');
+        } else {
+          fs.writeFileSync(destFile, file.raw);
+        }
+      }
       activated++;
     }
   }
@@ -176,7 +237,8 @@ export function enablePlugin(cwd, pluginName) {
     manifest.plugins[pluginName] = { enabled: true };
     saveManifest(cwd, manifest);
   }
-  const result = reconcilePluginSlots(cwd);
+  const hasSlots = Boolean(entry.injects?.length || entry.agents?.length);
+  const result = hasSlots ? reconcilePluginSlots(cwd) : { modified: [], warnings: [] };
   const agents = result.modified.filter((f) => f.includes(`${path.sep}agents${path.sep}`)).length;
   return { ok: true, modified: result.modified.length - agents, agents, skills };
 }
@@ -198,7 +260,8 @@ export function disablePlugin(cwd, pluginName) {
     manifest.plugins[pluginName] = { enabled: false };
     saveManifest(cwd, manifest);
   }
-  const result = reconcilePluginSlots(cwd);
+  const hasSlots = !catalog[pluginName] || Boolean(entry.injects?.length || entry.agents?.length);
+  const result = hasSlots ? reconcilePluginSlots(cwd) : { modified: [], warnings: [] };
   const agents = result.modified.filter((f) => f.includes(`${path.sep}agents${path.sep}`)).length;
   return { modified: result.modified.length - agents, agents, skills };
 }
