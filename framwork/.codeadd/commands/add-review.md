@@ -318,6 +318,7 @@ List the feature docs directory, then **load ALL documents IN ORDER:**
 4b. **QA baseline (`QA_BASELINE`) — resolve now; the `qa-pipeline` evidence step emits it when the feature is enabled.** Run `node .codeadd/scripts/qa-evidence.cjs working-baseline "${FEATURE_DIR}"` and parse `BASELINE`. The script returns the highest WORKING run independently per scope (`feature`, `SFxx`), or `none`; final snapshots never enter a new review baseline. Preserve the returned scope/run pairs as the promotion manifest `/add-done` consumes. Resolve it from the filesystem at review time — never copy it from a previous review document, author it by hand, reformat it, or convert it to a filesystem path. `QA_BASELINE` IS the script's stdout, verbatim, and nothing else. ⛔ DO NOT write a path like `_tests/run-001` in place of the script's `feature:run-001` — that exact substitution once passed review and `/add-done` rejected the whole epic at merge time.
 4c. **Reviewed-tree fingerprint (`REVIEW_TREE_BEFORE`).** Compute a deterministic digest over every tracked or nonignored untracked file in the working tree, including each relative path and current content. Represent deleted tracked files explicitly. Exclude only this review's bookkeeping paths: `${FEATURE_DIR}/review-*.md`, `${FEATURE_DIR}/tasks.md`, and `${FEATURE_DIR}/iterations.jsonl`. Store the digest before dispatching reviewers.
 4d. **Review scope (`SCOPE_DIR`, `REVIEW_SCOPE`) — resolve now, unconditionally.** An epic with subfeatures gives one `SCOPE_DIR` per in-scope `SFxx` under `FEATURE_DIR/subfeatures/`; a simple feature gives `SCOPE_DIR = FEATURE_DIR`. `REVIEW_SCOPE` is the YAML list of those scopes — `[SF01, SF02]`, or `[feature]` for a simple feature. ⛔ **This runs whether or not `qa-pipeline` is enabled.** STEP add-review.report's `Scope` column and STEP add-review.report's mandatory `scope:` frontmatter field both read it, and both are ungated; the QA steps consume the same value when the feature supplies them, and own none of it.
+4e. **Domain Skills (`FEATURE_SKILLS`):** parse any `- Skills:` lines from `about.md` (else `none`). Locate each `<name>/SKILL.md` in the provider skills directory (`.claude/skills/`, `.agents/skills/`, `.cursor/skills/`, `.opencode/skills/`, or global equivalents) and load it with any named reference/preset. If absent, print `Note: domain skill <name> listed in about.md is not installed — continuing without it` and proceed.
 5. `iterations.jsonl` - Implementation history (JSONL: what was implemented, pivots, areas touched)
    - Each line: `{"ts":"...","agent":"...","type":"...","slug":"...","what":"...","files":["..."]}`
    - Use to understand: implementation sequence, which areas were modified, any pivots/corrections
@@ -537,6 +538,9 @@ prompt: |
   ## TASK_DOCUMENTS (read ALL — source of truth)
   ${TASK_DOCUMENTS}
 
+  ## Domain Skills (if not `none`, load, apply any audit rubric, emit violations as routed findings)
+  ${FEATURE_SKILLS}
+
   ## VALIDATION CHECKLIST
   - [ ] Framework patterns: composition, state and data fetching per project conventions
   - [ ] UX: every `## Design Contract` dimension in each resolved design.md verified against the code, responsive, accessibility (ARIA), loading/error states
@@ -578,6 +582,9 @@ prompt: |
 
   ## TASK_DOCUMENTS (read ALL — source of truth)
   ${TASK_DOCUMENTS}
+
+  ## Domain Skills (if not `none`, load, apply any audit rubric, emit violations as routed findings)
+  ${FEATURE_SKILLS}
 
   ## VALIDATION CHECKLIST
 

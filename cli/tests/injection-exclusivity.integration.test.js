@@ -227,16 +227,51 @@ function assertNoStale(cwd, files, label) {
   }
 }
 
+function stripSkillComments(content) {
+  if (!content.includes('<!--')) return content;
+  let out = '';
+  let i = 0;
+  while (i < content.length) {
+    const start = content.indexOf('<!--', i);
+    if (start === -1) { out += content.slice(i); break; }
+    out += content.slice(i, start);
+    const end = content.indexOf('-->', start + 4);
+    if (end === -1) { i = start + 4; continue; }
+    i = end + 3;
+  }
+  const collapsed = out.replace(/\n{3,}/g, '\n\n');
+  return content.endsWith('\n') ? `${collapsed.trimEnd()}\n` : collapsed.trimEnd();
+}
+
+function walkSkillFiles(rootDir, sub = '') {
+  const dir = sub ? path.join(rootDir, sub) : rootDir;
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const rel = sub ? path.join(sub, entry.name) : entry.name;
+    if (entry.isDirectory()) out.push(...walkSkillFiles(rootDir, rel));
+    else if (entry.isFile()) out.push(rel);
+  }
+  return out;
+}
+
 function assertSkills(cwd, plugin, present) {
   for (const skill of CATALOG[plugin].skills ?? []) {
-    const src = fs.readFileSync(path.join(CODEADD, 'plugins', plugin, 'skills', skill, 'SKILL.md'), 'utf8');
+    const srcDir = path.join(CODEADD, 'plugins', plugin, 'skills', skill);
+    const relFiles = walkSkillFiles(srcDir);
     for (const key of SKILL_PROVIDERS) {
-      const dest = skillPath(cwd, key, skill);
+      const destRoot = path.dirname(skillPath(cwd, key, skill));
       if (present) {
-        expect(fs.existsSync(dest), `${plugin} skill ${skill} missing in ${key}`).toBe(true);
-        expect(snapshot(dest), `${plugin} skill ${skill} drift in ${key}`).toBe(src);
+        for (const rel of relFiles) {
+          const dest = path.join(destRoot, rel);
+          expect(fs.existsSync(dest), `${plugin} skill ${skill}/${rel} missing in ${key}`).toBe(true);
+          if (rel.endsWith('.md')) {
+            const raw = fs.readFileSync(path.join(srcDir, rel), 'utf8');
+            const expected = resolvePlaceholders(stripSkillComments(raw), PROVIDERS[key]);
+            expect(snapshot(dest), `${plugin} skill ${skill}/${rel} drift in ${key}`).toBe(expected);
+          }
+        }
       } else {
-        expect(fs.existsSync(path.dirname(dest)), `${plugin} skill ${skill} leftover in ${key}`).toBe(false);
+        expect(fs.existsSync(destRoot), `${plugin} skill ${skill} leftover in ${key}`).toBe(false);
       }
     }
   }
@@ -438,15 +473,22 @@ describe('plugin substitution on real built files', () => {
   for (const plugin of PLUGIN_NAMES) {
     it(`${plugin}: full block exactly-once, skills byte-identical, disable restores`, () => {
       const matrix = loadPluginMatrix().filter((e) => e.name === plugin);
-      expect(matrix.length).toBeGreaterThan(0);
+      const hasSlots = Boolean((CATALOG[plugin].injects?.length ?? 0) + (CATALOG[plugin].agents?.length ?? 0));
+      if (hasSlots) expect(matrix.length).toBeGreaterThan(0);
+      else expect(matrix.length).toBe(0);
       const files = [...new Set(matrix.flatMap((e) => targetFiles(tmp, e).map((t) => t.file)))];
       const baseline = snapshotTree(files);
 
       const result = enablePlugin(tmp, plugin);
       expect(result.ok).toBe(true);
       expect(warnSpy).not.toHaveBeenCalled();
-      expect(result.modified + result.agents).toBeGreaterThan(0);
-      assertBlockOnce(tmp, matrix, `${plugin} enable`);
+      if (hasSlots) {
+        expect(result.modified + result.agents).toBeGreaterThan(0);
+        assertBlockOnce(tmp, matrix, `${plugin} enable`);
+      } else {
+        expect(result.modified + result.agents).toBe(0);
+        expect(result.skills).toBeGreaterThan(0);
+      }
       assertSkills(tmp, plugin, true);
 
       disablePlugin(tmp, plugin);

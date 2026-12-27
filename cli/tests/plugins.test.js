@@ -178,8 +178,13 @@ describe('plugins', () => {
       expect(validate({ detect: 'this-binary-does-not-exist-xyz --version' })).toBe(false);
     });
 
-    it('returns false when no detect field', () => {
-      expect(validate({})).toBe(false);
+    it('returns true when no detect field (self-contained plugin)', () => {
+      expect(validate({})).toBe(true);
+    });
+
+    it('returns false when entry is null or undefined', () => {
+      expect(validate(null)).toBe(false);
+      expect(validate(undefined)).toBe(false);
     });
   });
 
@@ -839,5 +844,93 @@ describe('design plugin (0065B)', () => {
     it('has no slot left in the layout and critique agents', () => {
       for (const agent of ['ux-layout-agent.md', 'ux-agent.md']) expect(read('agents', agent), agent).not.toContain('slot:design.');
     });
+  });
+});
+
+describe('self-contained plugin & recursive skill delivery', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  let cwd;
+  let catDir;
+
+  beforeEach(() => {
+    cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'plug-sc-'));
+    catDir = fs.mkdtempSync(path.join(os.tmpdir(), 'plug-sc-cat-'));
+  });
+
+  afterEach(() => {
+    delete process.env.CODEADD_PLUGINS_CATALOG;
+    fs.rmSync(cwd, { recursive: true, force: true });
+    fs.rmSync(catDir, { recursive: true, force: true });
+  });
+
+  it('activates nested references/presets across all 6 providers, strips HTML comments, resolves placeholders, and removes on disable', () => {
+    const catFile = path.join(catDir, 'plugins.json');
+    fs.writeFileSync(catFile, JSON.stringify({
+      lp: { type: 'skill', description: 'self-contained', injects: [], skills: ['add--lp'], agents: [] },
+    }));
+    process.env.CODEADD_PLUGINS_CATALOG = catFile;
+
+    const allProviders = ['claude', 'codex', 'cursor', 'antigrav', 'opencode', 'zcode'];
+    fs.mkdirSync(path.join(cwd, '.codeadd', 'plugins', 'lp', 'skills', 'add--lp', 'references', 'presets'), { recursive: true });
+    fs.writeFileSync(
+      path.join(cwd, '.codeadd', 'manifest.json'),
+      JSON.stringify({ version: '1.0.0', providers: allProviders, plugins: {}, hashes: {} }, null, 2),
+    );
+    fs.writeFileSync(
+      path.join(cwd, '.codeadd', 'plugins', 'lp', 'skills', 'add--lp', 'SKILL.md'),
+      '---\nname: add--lp\n---\n\n<!-- uses:\n- skill: add--lp/references/presets/vsl.md\n-->\n\nSee {{skill:add--lp/references/presets/vsl.md}} and {{addpath:settings.json}}.\n',
+    );
+    fs.writeFileSync(
+      path.join(cwd, '.codeadd', 'plugins', 'lp', 'skills', 'add--lp', 'references', 'presets', 'vsl.md'),
+      '# Preset vsl\n',
+    );
+
+    const enabled = enablePlugin(cwd, 'lp');
+    expect(enabled).toMatchObject({ ok: true, modified: 0, agents: 0, skills: 6 });
+
+    const expectedRoots = [
+      ['.claude/skills', '.claude/skills'],
+      ['.agents/skills', '.agents/skills'],
+      ['.cursor/skills', '.cursor/skills'],
+      ['.opencode/skills', '.opencode/skills'],
+    ];
+    for (const [diskRoot, resolvedPrefix] of expectedRoots) {
+      const skillFile = path.join(cwd, diskRoot, 'add--lp', 'SKILL.md');
+      const presetFile = path.join(cwd, diskRoot, 'add--lp', 'references', 'presets', 'vsl.md');
+      expect(fs.existsSync(skillFile), skillFile).toBe(true);
+      expect(fs.existsSync(presetFile), presetFile).toBe(true);
+      const body = fs.readFileSync(skillFile, 'utf8');
+      expect(body).not.toContain('<!--');
+      expect(body).not.toContain('uses:');
+      expect(body).toContain(`${resolvedPrefix}/add--lp/references/presets/vsl.md`);
+      expect(body).toContain('.codeadd/settings.json');
+    }
+
+    expect(applyEnabledPluginsDetailed(cwd)).toEqual({ modified: 0, notDetected: [] });
+
+    const disabled = disablePlugin(cwd, 'lp');
+    expect(disabled).toMatchObject({ modified: 0, agents: 0 });
+    expect(disabled.skills).toBeGreaterThan(0);
+    for (const [diskRoot] of expectedRoots) {
+      expect(fs.existsSync(path.join(cwd, diskRoot, 'add--lp')), diskRoot).toBe(false);
+    }
+  });
+
+  it('real landing catalog entry is off by default, detect-free, and valid everywhere', () => {
+    delete process.env.CODEADD_PLUGINS_CATALOG;
+    const real = loadCatalog();
+    expect(real.landing).toBeDefined();
+    expect(real.landing.type).toBe('skill');
+    expect(real.landing.detect).toBeUndefined();
+    expect(real.landing.injects).toEqual([]);
+    expect(real.landing.skills).toEqual(['add--landing-pages']);
+    expect(real.landing.agents).toEqual([]);
+    expect(validate(real.landing)).toBe(true);
+
+    fs.mkdirSync(path.join(cwd, '.codeadd'), { recursive: true });
+    fs.writeFileSync(path.join(cwd, '.codeadd', 'manifest.json'), JSON.stringify({ version: '1.0.0', providers: ['claude'] }));
+    const states = getPluginStates(cwd);
+    expect(states.find((s) => s.name === 'landing')).toMatchObject({ name: 'landing', enabled: false });
+    expect(fs.existsSync(path.join(repoRoot, 'framwork/.codeadd/plugins/landing/skills/add--landing-pages/SKILL.md'))).toBe(true);
   });
 });

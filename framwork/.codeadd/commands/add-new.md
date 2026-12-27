@@ -229,6 +229,8 @@ already settled is context for the confirmation screen, never a new question.
 intent file, extracting its closed decisions, asking only what is still open, the three-fact test, and
 the confirmation screen. **This STEP owns the `[STOP]` around it and nothing else.**
 
+**Domain skills (when `- Skills:` is not settled):** check installed domain skills from enabled plugins in the provider skills folders, match the feature against each skill's description, and if one fits, confirm the skill and its options (such as a preset) with the user to record `- Skills:`.
+
 ```
 IF A DECISION IS ALREADY UNDER `## Decided` IN THE INTENT FILE:
   ⛔ DO NOT: Ask about it, confirm it as a question, or offer alternatives to it
@@ -334,6 +336,7 @@ sections and the extraction. This STEP owns the path and the provenance:
 - **Path:** `.codeadd/docs/features/[NNNN]F-[name]/about.md`
 - **Provenance:** record the intent file path consumed at STEP add-new.intent in the frontmatter. Continue Mode
   reads `about.md` from then on and never re-reads the intent file.
+- **Skills:** if the intent file, discovery, or confirmation names domain skill(s), pass them to `add--feature-specification` to write `- Skills: \`<skill-name>\` (<options>)` under `## Scope` in `about.md` (omit when none applies).
 
 ⛔ **DO NOT restate the skill’s authoring rules here.** Two copies drift, and the drift is invisible
 until a document written by one entry point fails a gate the other passes.

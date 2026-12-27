@@ -957,7 +957,7 @@ describe('node inventory snapshot', () => {
       // skill 59 -> 61: the two Notion skills (0076B, F1, F2).
       // skill 61 -> 62: add--agent-notion, the one instruction-only Notion skill (0077F, F4).
       // skill 62 -> 60: the two Notion skills of 0076B removed (0077F, F6).
-      skill: 60,
+      skill: 61,
       // agent 28 -> 29: plan-readback-agent, the cold reader dispatched by the
       // build before its first F-block.
       // agent 29 -> 30: prompt-review-agent, the third reader — it ticks the
@@ -985,7 +985,7 @@ describe('node inventory snapshot', () => {
       // reference 45 -> 49: the four /add-build chapters, add--subagent-driven-development/references/add-build-*.md.
       // reference 49 -> 55: the six schema files under add--doc-schemas/references/schemas/.
       // reference 55 -> 56: add--doc-schemas/references/maintaining.md.
-      reference: 56,
+      reference: 60,
       // script 18 -> 17: feature-pr.sh deleted. It was a third PR flow whose
       // only declaring command, add-pull-request, forbade calling it; that
       // `uses:` declaration was the one thing keeping it off the orphan list.
@@ -1041,7 +1041,7 @@ describe('node inventory snapshot', () => {
       // feature 5 -> 4: fragments/board/ is removed (0075B, F2).
       feature: 4,
       // plugin 2 -> 3: plugins/design (0065B, F2).
-      plugin: 3,
+      plugin: 4,
     });
     // 208 -> 211: +4 skills, +1 reference, -2 commands.
     // declares 97 -> 99: the four new skills all carry a `<!-- uses: -->` block,
@@ -1169,14 +1169,16 @@ describe('node inventory snapshot', () => {
     // 199 -> 205: add--doc-schemas/references/new-feature.md split its six schemas into references/schemas/*.md.
     // 205 -> 206: add--doc-schemas/references/maintaining.md, the maintainer-only parts of the skill.
     // 206 -> 204: the design plugin's ux-layout-agent and ux-agent fragments.
-    expect(nodes).toHaveLength(204 + agentModeFragments() + shippedScriptsCount);
+    // 204 -> 210: the landing plugin node (+1 plugin), add--landing-pages (+1 skill), and 4 preset references (+4 reference).
+    expect(nodes).toHaveLength(210 + agentModeFragments() + shippedScriptsCount);
     // declares 143 -> 138: a skill is a declaring kind, and the five removed skills each declared.
     // declares 138 -> 142: each of the four design fragments declares (0065B, F2).
     // 144 -> 138: each of the six removed board fragments declared (0075B, F2).
     // declares 138 -> 137: add--backlog declared (0075B, F5).
     // declares 137 -> 136: add-framework--backlog declared (0075B, F13).
     // declares 138 -> 136: both of those fragments declared.
-    expect(nodes.filter((n) => n.declares)).toHaveLength(136 + agentModeFragments());
+    // declares 136 -> 137: add--landing-pages declares.
+    expect(nodes.filter((n) => n.declares)).toHaveLength(137 + agentModeFragments());
   });
 
   it('every on-disk script has a graph node, and no shell entry survives', () => {

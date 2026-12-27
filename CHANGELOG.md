@@ -6,6 +6,14 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-27
+
+### Added
+- **Self-contained `landing` plugin (off by default):** bundles `add--landing-pages` and four conversion presets (`saas-modern`, `minimal`, `vsl`, `infoproduct-launch`) covering CRO, direct-response copy, offer architecture, CWV/SEO/a11y/tracking, token-respecting conversion guidance, and an audit rubric, with MIT attributions. Enable via `/add-setup`, `codeadd plugins enable landing`, or `codeadd modify --enable-plugin landing` with no external tool.
+- **Optional `detect` and recursive plugin skill delivery:** plugins without a `detect` probe are treated as available everywhere (no missing-tool warnings in `plugins list`, `modify`, `install`, or `update`), and `activateSkills` recursively copies nested skill `references/` across all 6 providers while stripping HTML comments and resolving placeholders.
+- **Generic `Skills:` handoff:** `/add-brainstorm` records `- Skills:` in the intent file (`brainstorm-intent` schema) and `/add-new` carries it into `about.md` (`feature` schema), and `/add-plan`, `/add-build`, and `/add-review` load listed domain skills and pass them to dispatched subagents across all 6 providers (gracefully continuing if uninstalled).
+- **Dedicated `design.md` landing page block:** `feature-design` supports an optional `## Landing Page — Structure & Copy (preset: <name>)` section before `## Design Contract`, with a scoped `add--doc-schemas` voice exception limited to that block while keeping mandatory honest scarcity and verifiable proof.
+
 ## [1.15.0] - 2026-12-24
 
 ### Upgrading from 1.14.0

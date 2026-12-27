@@ -301,6 +301,7 @@ Read all relevant feature docs based on status.cjs flags:
 
 **Priority (domain-scoped):** `plan.md` wins on technical contracts (endpoints, DTOs, schemas, module structure, types); `design.md` wins on layout, hierarchy, tokens, states, and every `## Design Contract` dimension; `about.md` remains the functional authority.
 Fallback for anything not covered: plan.md > design.md + about.md > about.md + discovery.md.
+- **Domain Skills (`FEATURE_SKILLS`):** parse any `- Skills:` lines from `about.md` (else `none`); locate each `<name>/SKILL.md` in the provider skills dir (`.claude/skills/`, `.agents/skills/`, `.cursor/skills/`, `.opencode/skills/`, or global equivalents) and load with any named reference/preset (apply directly in DIRECT mode; if absent, print `Note: domain skill <name> listed in about.md is not installed — continuing without it` and proceed).
 
 ---
 
@@ -620,6 +621,7 @@ ${GLOBAL_CONSTRAINTS}
 Read: skill add--${AREA}-development (patterns, validation, code style)
 - For Frontend: skill will auto-load ux-design if design.md exists
 - Component/library APIs: follow the project's own docs per {{addpath:wiki/conventions.md}} / AGENTS.md
+- Domain Skills (load and apply if not `none`): ${FEATURE_SKILLS}
 
 ## IDEMPOTENCY: Before writing files
 - Check if file exists → READ FIRST before overwriting
@@ -724,6 +726,7 @@ ${GLOBAL_CONSTRAINTS}
 3. Read skill: add--tasks-checklist (tick rules, [!] semantics, "non-trivial change")
 4. Read ALL files in FILES_CREATED and FILES_MODIFIED below; IF REVIEW_PACKAGE is not "none", read it too — it is the area's committed diff
 5. Read plan.md (prose contracts) and tasks.md (canonical checklist)
+6. Domain Skills (verify compliance if not `none`): ${FEATURE_SKILLS}
 
 ## IMPLEMENTED FILES
 ${FILES_CREATED}
