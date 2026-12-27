@@ -537,7 +537,7 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
         <h2 id="plugins-heading" class="font-display font-semibold text-2xl sm:text-3xl leading-tight tracking-[-0.02em] mb-4">{t("docs.plugins.heading")}</h2>
         <p class="text-muted-light mb-6" set:html={t("docs.plugins.intro")} />
 
-        <div class="grid sm:grid-cols-3 gap-4 mb-8">
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <div class="p-4 rounded-lg border border-line bg-surface hover:border-line-strong transition-colors">
             <div class="flex items-center gap-2 mb-2">
               <code class="text-accent font-mono text-sm font-bold">gitnexus</code>
@@ -561,6 +561,14 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
             </div>
             <p class="text-muted-light text-sm mb-2">{t("docs.plugins.design.card")}</p>
             <p class="text-muted text-sm" set:html={`${t("docs.plugins.usedBy")} ${codeList(["add-plan"])}`} />
+          </div>
+          <div class="p-4 rounded-lg border border-line bg-surface hover:border-line-strong transition-colors">
+            <div class="flex items-center gap-2 mb-2">
+              <code class="text-accent font-mono text-sm font-bold">landing</code>
+              <span class="text-xs text-muted border border-line px-2 py-0.5 rounded font-mono">skill</span>
+            </div>
+            <p class="text-muted-light text-sm mb-2">{t("docs.plugins.landing.card")}</p>
+            <p class="text-muted text-sm" set:html={`${t("docs.plugins.usedBy")} ${codeList(["add-plan", "add-build", "add-review"])}`} />
           </div>
         </div>
         <p class="text-muted text-sm mb-8" set:html={t("docs.plugins.notSure")} />
@@ -699,6 +707,52 @@ const clientStringsJson = JSON.stringify(clientStrings).replace(/</g, "\\u003c")
               <CommandLine command="npx codeadd plugins disable design" />
             </div>
             <p class="text-muted text-sm mt-2" set:html={t("docs.plugins.design.upgradeNote")} />
+          </div>
+
+        </div>
+
+        <!-- landing -->
+        <div class="border border-line rounded-xl p-6 bg-surface space-y-6 mt-6">
+
+          <!-- Header -->
+          <div>
+            <div class="flex flex-wrap items-center gap-3 mb-2">
+              <code class="text-accent font-mono text-lg font-bold">landing</code>
+              <span class="text-xs text-muted border border-line px-2 py-0.5 rounded font-mono">{t("docs.plugins.disabledByDefault")}</span>
+              <span class="text-xs text-muted border border-line px-2 py-0.5 rounded font-mono">skill</span>
+              <span class="text-xs text-muted border border-line px-2 py-0.5 rounded font-mono">{t("docs.plugins.landing.selfContainedBadge")}</span>
+            </div>
+            <p class="text-muted-light text-sm mb-1" set:html={t("docs.plugins.landing.summary")} />
+            <p class="text-muted text-sm mb-1" set:html={`${t("docs.plugins.activatesSkill")} ${codeList(["add--landing-pages"])} ${t("docs.plugins.landing.skillDesc")}`} />
+            <p class="text-muted text-sm" set:html={t("docs.plugins.landing.usedVia")} />
+          </div>
+
+          <!-- Step 1: Enable -->
+          <div>
+            <p class="text-foreground text-sm font-semibold mb-2">{t("docs.plugins.landing.enableTitle")}</p>
+            <div class="space-y-2">
+              <CommandLine command="npx codeadd plugins enable landing" />
+              <CommandLine command="npx codeadd modify --enable-plugin landing" />
+              <div class="flex items-center gap-2 bg-canvas border border-line rounded-lg px-4 py-3 font-mono text-sm">
+                <span class="text-muted select-none">{t("docs.plugins.disableLater")}</span>
+              </div>
+              <CommandLine command="npx codeadd plugins disable landing" />
+            </div>
+          </div>
+
+          <!-- Step 2: Presets -->
+          <div>
+            <p class="text-foreground text-sm font-semibold mb-2">{t("docs.plugins.landing.presetsTitle")}</p>
+            <p class="text-muted-light text-sm mb-3" set:html={t("docs.plugins.landing.presetsText")} />
+            <div class="grid sm:grid-cols-2 gap-3 mb-3">
+              {t<Array<{ name: string; desc: string }>>("docs.plugins.landing.presets").map((p) => (
+                <div class="p-3 rounded-lg border border-line bg-canvas">
+                  <code class="text-accent font-mono text-xs font-bold">{p.name}</code>
+                  <p class="text-muted-light text-xs mt-1">{p.desc}</p>
+                </div>
+              ))}
+            </div>
+            <CommandLine command="- Skills: `add--landing-pages` (preset: vsl)" />
           </div>
 
         </div>

@@ -83,6 +83,8 @@ what made the old questionnaire feel like an interrogation about things the user
 ran the INDEX and GRAPH steps that produced it, so nothing here runs them again for an entry the file
 already names.
 
+If the intent file or discovery names domain skill(s), write `- Skills: \`<skill-name>\` (<options>)` in `about.md` under `## Scope` (omit when none applies).
+
 ### 2.2 What to ask
 
 | `## Open` reads | Ask |

@@ -189,7 +189,7 @@ export const en = {
         { name: "npx codeadd uninstall", desc: "Clean removal of all Code Addiction files (user files are kept)" },
         { name: "npx codeadd uninstall --force", desc: "Skip confirmation prompt during uninstall" },
         { name: "npx codeadd features", desc: "List, enable, or disable optional features (tdd-pipeline, qa-pipeline, docs-pruning, agent-mode)" },
-        { name: "npx codeadd plugins", desc: "List, enable, or disable plugins (e.g. GitNexus, Playwright, Design). An enabled plugin whose tool is not detected is named in install/update output" },
+        { name: "npx codeadd plugins", desc: "List, enable, or disable plugins (e.g. GitNexus, Playwright, Design, Landing). An enabled plugin whose tool is not detected is named in install/update output" },
         { name: "npx codeadd providers", desc: 'List providers, or add / remove one: <code class="text-foreground">providers list|add &lt;name&gt;|remove &lt;name&gt; [--force]</code>. Accepts <code class="text-foreground">--global</code> / <code class="text-foreground">--user</code>' },
         { name: "npx codeadd modify", desc: 'Interactive screen to edit providers, features and plugins of an existing installation in one place. Accepts <code class="text-foreground">--global</code> / <code class="text-foreground">--user</code>' },
         { name: "npx codeadd config show", desc: 'Display installation configuration. Add <code class="text-foreground">--verbose</code> to check for updates' },
@@ -465,7 +465,7 @@ export const en = {
     },
     plugins: {
       heading: "Plugins",
-      intro: "Plugins integrate external tools (MCP servers or skills you install) into ADD commands. Code Addiction handles utilization — it validates the tool is present, injects guidance into commands and agents, and activates plugin-bound skills. Plugins are <strong>disabled by default</strong> and require the external tool to be installed first.",
+      intro: "Plugins add optional capabilities to ADD commands — either external-tool integrations (MCP servers or skills you install, validated before enabling) or self-contained skills bundled with Code Addiction (like <code class=\"font-mono\">landing</code>). Plugins are <strong>disabled by default</strong>.",
       usedBy: "Used by:",
       injectsInto: "Injects into:",
       injectsAgent: "Injects into agent:",
@@ -500,6 +500,22 @@ export const en = {
         installTitle: '1 — Install frontend-design',
         installText: 'Required before enabling the plugin. Code Addiction looks for the skill\'s <code class="font-mono">SKILL.md</code> in the project and home skill folders of every supported provider, and in Claude\'s installed plugins list. Use the first command in Claude Code, or the second in any provider:',
         upgradeNote: 'Coming from 1.14.0 or earlier? The plugin used <code class="font-mono">ui-ux-pro-max</code> and no longer does. <code class="font-mono">codeadd update</code> tells you when <code class="font-mono">frontend-design</code> is missing: install it and run <code class="font-mono">codeadd plugins enable design</code> again, or run <code class="font-mono">/add-setup</code>. After a Claude plugin install, restart the session or run <code class="font-mono">/reload-plugins</code>.',
+      },
+      landing: {
+        card: "Landing pages get conversion structure, direct-response copy, offer framing, and CRO review across 4 presets — self-contained, no external tool needed.",
+        selfContainedBadge: "self-contained",
+        summary: 'Bundles the <code class="font-mono">add--landing-pages</code> skill and 4 conversion presets directly with Code Addiction — no external tool or extra install required. Enable via <code class="font-mono">/add-setup</code> or the CLI. Respects your existing project tokens and <code class="font-mono">.codeadd/docs/design-system.md</code>, enforces honest scarcity and verifiable proof, and adds a dedicated copy/structure block inside <code class="font-mono">design.md</code>.',
+        skillDesc: "— CRO, direct-response copy (PAS/AIDA/StoryBrand), offer architecture, CWV/SEO/a11y/tracking, and audit rubric across 4 presets",
+        usedVia: 'Loaded automatically across all 6 providers when <code class="font-mono">about.md</code> lists <code class="font-mono">- Skills: `add--landing-pages` (preset: &lt;name&gt;)</code> (recorded by <code class="font-mono">/add-brainstorm</code> or <code class="font-mono">/add-new</code>, consumed by <code class="font-mono">/add-plan</code>, <code class="font-mono">/add-build</code>, and <code class="font-mono">/add-review</code>).',
+        enableTitle: "1 — Enable the plugin via /add-setup or the CLI (no external tool required)",
+        presetsTitle: "2 — Choose a preset in about.md",
+        presetsText: 'Add a <code class="font-mono">- Skills:</code> bullet in <code class="font-mono">about.md</code> (or choose it during <code class="font-mono">/add-brainstorm</code> / <code class="font-mono">/add-new</code>). Available presets:',
+        presets: [
+          { name: "saas-modern", desc: "B2B/B2C SaaS, developer tools, AI products — product proof, tier anchoring, integrations, FAQ." },
+          { name: "minimal", desc: "Single clear offer, early launch, or high-intent search — tight 4–5 block flow and fast LCP." },
+          { name: "vsl", desc: "Video-first persuasion — hook, 16:9 VSL player, timed CTA reveal, takeaways, and proof." },
+          { name: "infoproduct-launch", desc: "Courses, cohorts, flagship launches — long-form RMBC/StoryBrand copy, value stack, bonuses, guarantee." },
+        ],
       },
     },
     providers: {
@@ -633,7 +649,7 @@ export const en = {
       },
       {
         title: "Optional Features & Plugins",
-        desc: "Toggle optional pipeline features like TDD, QA, and docs pruning, and connect external plugins like GitNexus, Playwright, and Design.",
+        desc: "Toggle optional pipeline features like TDD, QA, and docs pruning, and connect plugins like GitNexus, Playwright, Design, and Landing.",
       },
       {
         title: "Agent Mode: PM, Tech Lead & Coding Agent",

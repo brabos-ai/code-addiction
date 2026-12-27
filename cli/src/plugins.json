@@ -4,7 +4,7 @@
     "fields": {
       "type": "string — 'mcp' | 'script' | 'http' | 'skill'. No code reads this field: it labels the tool, and 'skill' means a skill the user installs.",
       "description": "string — one-line summary shown in `plugins list`.",
-      "detect": "string — shell probe; exit-0 means the tool is present (hard gate).",
+      "detect": "string (optional) — shell probe; exit-0 means the tool is present (hard gate). Omit for self-contained plugins that require no external tool.",
       "homepage": "string — tool's homepage, printed on validation failure.",
       "installHint": "string — how the user installs the tool themselves.",
       "postEnableHint": "string — printed after a successful enable (setup/index steps).",
@@ -59,5 +59,15 @@
     "agents": [
       { "agent": "ux-flow-agent", "sections": ["direction"] }
     ]
+  },
+  "landing": {
+    "type": "skill",
+    "description": "High-converting landing pages: CRO, direct-response copy, offer architecture, and 4 presets (saas-modern, minimal, vsl, infoproduct-launch)",
+    "homepage": "https://github.com/brabos-ai/code-addiction",
+    "installHint": "Self-contained plugin — no external tool required. Run: codeadd plugins enable landing",
+    "postEnableHint": "landing enabled: add--landing-pages skill activated with 4 presets (saas-modern, minimal, vsl, infoproduct-launch).\nRecord `- Skills: add--landing-pages (preset: <name>)` in about.md (or let /add-brainstorm / /add-new set it) so /add-plan, /add-build, and /add-review apply it.",
+    "injects": [],
+    "skills": ["add--landing-pages"],
+    "agents": []
   }
 }
