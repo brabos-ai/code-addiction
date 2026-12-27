@@ -17,6 +17,8 @@
 //           Final review: passed|ruled N|blocked N (after review-NNN)
 //         followed, on `blocked`, by one `Blocker suggestion: <id> — <command>`
 //         line per open blocker, which GATE_REVIEW_DETAIL carries.
+//         WORKING_BASELINE is `none` or the current working QA run(s)
+//         from qa-evidence.cjs workingBaseline (read-only).
 //         QA_FEATURE_STATE is the RAW manifest value (true|false|unset|no-manifest);
 //         the calling command applies default semantics — the defaults registry
 //         lives in the CLI (cli/src/features.js) and is not duplicated here.
@@ -487,6 +489,7 @@ function main(argv) {
     }
   }
   emit(`BASELINE=${baseline}`);
+  emit(`WORKING_BASELINE=${current}`);
 
   // ─── Gate 3: epic completeness ─────────────────────────────────────────────
   const epicMd = path.join(FEATURE_DIR, 'epic.md');

@@ -150,13 +150,31 @@ test('--knowledge-record fails when Relations is missing, empty, or malformed', 
   assert.match(rf.stdout, /^RELATIONS=invalid$/m);
 });
 
-test('--knowledge-record exits 2 on missing file or bad args', () => {
+test('--knowledge-record reports broken and exits 1 on missing or unreadable file', () => {
+  const missingPath = '/does-not-exist.md';
+  const rm = spawnSync(process.execPath, [SCRIPT, '--knowledge-record', missingPath], { encoding: 'utf8' });
+  assert.equal(rm.status, 1, rm.stdout);
+  assert.match(rm.stdout, /^KNOWLEDGE_RECORD=broken$/m);
+  assert.match(rm.stdout, /^TLDR=missing$/m);
+  assert.match(rm.stdout, /^RELATIONS=missing$/m);
+  assert.match(rm.stdout, new RegExp(`^DETAIL=.*${missingPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'm'));
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'docgate-dir-'));
+  const rd = spawnSync(process.execPath, [SCRIPT, '--knowledge-record', dir], { encoding: 'utf8' });
+  assert.equal(rd.status, 1, rd.stdout);
+  assert.match(rd.stdout, /^KNOWLEDGE_RECORD=broken$/m);
+  assert.match(rd.stdout, /^TLDR=missing$/m);
+  assert.match(rd.stdout, /^RELATIONS=missing$/m);
+  assert.match(rd.stdout, /^DETAIL=.*docgate-dir-/m);
+});
+
+test('--knowledge-record exits 2 on bad args', () => {
   assert.equal(
     spawnSync(process.execPath, [SCRIPT, '--knowledge-record'], { encoding: 'utf8' }).status,
     2,
   );
   assert.equal(
-    spawnSync(process.execPath, [SCRIPT, '--knowledge-record', '/does-not-exist.md'], { encoding: 'utf8' }).status,
+    spawnSync(process.execPath, [SCRIPT, '--knowledge-record', '/a.md', '/b.md'], { encoding: 'utf8' }).status,
     2,
   );
 });

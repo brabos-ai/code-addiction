@@ -1,5 +1,5 @@
-Taken when STEP add-done.local-route chose it: `PR_STATE` is `none` with a `declined`, `on-main` or
-`no-gh` record, or `gh` is unavailable.
+Taken when STEP add-done.local-route chose **Local route** (`PR_STATE` is `none` with a `declined`, `on-main` or
+`no-gh` record, or `gh` is unavailable), or when the ASK branch answered **Merge locally**.
 
 ```
 IF CHECKOUT IS linked:

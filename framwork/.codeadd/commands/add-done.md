@@ -67,7 +67,7 @@ IF BRANCH_TYPE = unknown:
   ⛔ DO NOT USE: Bash for git operations
   ✅ DO: Show error and stop
 
-IF BRANCH_TYPE = feature AND QA promotion is unresolved or failed (`QA_PROMOTION_STATUS=skipped` is resolved: the user chose it at branch 5):
+IF BRANCH_TYPE = feature AND QA promotion is unresolved or failed (`QA_PROMOTION_STATUS=skipped` is resolved):
   ⛔ DO NOT USE: Write to create changelog.md
   ⛔ DO NOT USE: Bash for done.cjs --merge
   ⛔ DO NOT USE: Bash for gh pr merge — the PR route is a merge too
@@ -225,7 +225,7 @@ On **Recovery** (never merges), read `{{skill:add--doc-schemas/references/add-do
 node .codeadd/scripts/converge-gates.cjs "${DIR}"
 ```
 
-**SKIP this call entirely if `BRANCH_TYPE` ≠ `feature`.** Parse `GATE_REVIEW`, `GATE_QA_BASELINE`, `GATE_EPIC`, `GATE_COVERAGE`, `GATE_LEDGER`, `REVIEW_PATH`, `REVIEW_SOURCE`, `QA_FEATURE_STATE`, `BASELINE`, `EPIC_PENDING`, `COVERAGE_UNCOVERED`, `GATE_REVIEW_DETAIL`, `GATE_QA_BASELINE_DETAIL`, `GATE_EPIC_DETAIL`, `GATE_COVERAGE_DETAIL`, and `GATE_LEDGER_DETAIL` from its output. **These fields are the sole source of truth for whether STEP add-done.quality-gate-verification, STEP add-done.validate-epic-md, STEP add-done.validate-coverage and STEP add-done.validate-build-ledger pass.** The script computes FIVE gates; every one of them is read below. DO NOT re-derive a verdict by reading `review-NNN.md`, `epic.md`, `plan.md` or `build-ledger.md` and counting/parsing them yourself — that restates the gate the script exists to own.
+**SKIP this call entirely if `BRANCH_TYPE` ≠ `feature`.** Parse `GATE_REVIEW`, `GATE_QA_BASELINE`, `GATE_EPIC`, `GATE_COVERAGE`, `GATE_LEDGER`, `REVIEW_PATH`, `REVIEW_SOURCE`, `QA_FEATURE_STATE`, `BASELINE`, `WORKING_BASELINE`, `EPIC_PENDING`, `COVERAGE_UNCOVERED`, `GATE_REVIEW_DETAIL`, `GATE_QA_BASELINE_DETAIL`, `GATE_EPIC_DETAIL`, `GATE_COVERAGE_DETAIL`, and `GATE_LEDGER_DETAIL` from its output. **These fields are the sole source of truth for whether STEP add-done.quality-gate-verification, STEP add-done.validate-epic-md, STEP add-done.validate-coverage and STEP add-done.validate-build-ledger pass.** The script computes FIVE gates; every one of them is read below. DO NOT re-derive a verdict by reading `review-NNN.md`, `epic.md`, `plan.md` or `build-ledger.md` and counting/parsing them yourself — that restates the gate the script exists to own.
 
 ### STEP add-done.quality-gate-verification Quality Gate Verification (FEATURE BRANCHES ONLY)
 
@@ -266,7 +266,7 @@ or `skipped`.**
 
 ⛔ **Reading `GATE_QA_BASELINE` is MANDATORY.** The preflight emits it and it is the gate whose silent loss let a feature whose evidence no longer matched its review reach the merge. Ignoring a computed gate is worse than never computing it.
 
-**This is the EARLY, read-only check, NOT a replacement for STEP add-done.promote-qa.** The preflight's own `qa-evidence.cjs validate` runs read-only and proves nothing about promotion; STEP add-done.promote-qa STILL runs `qa-evidence.cjs validate` again immediately before `promote`, and that second run remains the one that gates finalization — except on `GATE_QA_BASELINE=skipped`, where branch 5 already set `QA_PROMOTION_STATUS=skipped` and the STEP runs neither call.
+**This is the EARLY, read-only check, NOT a replacement for STEP add-done.promote-qa.** The preflight's own `qa-evidence.cjs validate` runs read-only and proves nothing about promotion; STEP add-done.promote-qa STILL runs `qa-evidence.cjs validate` again immediately before `promote`, and that second run remains the one that gates finalization — except when `QA_PROMOTION_STATUS=skipped` (branch 5, or STEP add-done.promote-qa when `BASELINE=none` and `WORKING_BASELINE=none`), where the STEP runs neither call.
 
 `GATE_REVIEW` not `ok`, or `GATE_QA_BASELINE` neither `ok` nor `skipped` → **BLOCKED**. Never infer a baseline or compare dates. STEP add-done.promote-qa performs the exact filesystem equality and promotion checks through `qa-evidence.cjs`.
 
@@ -383,12 +383,12 @@ Run `doc-gate.cjs`:
 node .codeadd/scripts/doc-gate.cjs --knowledge-record "${DIR}/about.md"
 ```
 
-**IF `KNOWLEDGE_RECORD=broken` (empty or missing `## TL;DR` or `## Relations`) → BLOCKED:**
+**IF `KNOWLEDGE_RECORD=broken` (missing/unreadable `about.md`, or empty/missing `## TL;DR` or `## Relations`) → BLOCKED:**
 - ⛔ DO NOT USE: Write to create changelog.md
 - ⛔ DO NOT USE: Bash for done.cjs --merge
 - ⛔ DO NOT USE: Bash for gh pr merge — the PR route is a merge too
 - ⛔ DO NOT: Write the missing half yourself — `/add-new` and `/add-hotfix` own `## Relations`
-- ✅ DO: Name which half failed (`TLDR` / `RELATIONS`), show `${DIR}/about.md`, and report BLOCKED
+- ✅ DO: Name what failed (`DETAIL`, `TLDR` / `RELATIONS`), show `${DIR}/about.md`, and report BLOCKED
 
 ---
 
@@ -396,7 +396,7 @@ node .codeadd/scripts/doc-gate.cjs --knowledge-record "${DIR}/about.md"
 
 **SKIP this STEP entirely if `BRANCH_TYPE` is not `feature`.** Set `QA_PROMOTION_STATUS=skipped` and continue to STEP add-done.document.
 
-**SKIP this STEP's calls too when STEP add-done.validate branch 5 set `QA_PROMOTION_STATUS=skipped`** (`GATE_QA_BASELINE=skipped`: no working QA run exists). Run neither `validate` nor `promote`, promote nothing, and continue to STEP add-done.document. `BASELINE=none` against a leftover working run is exactly the case that would otherwise fail `validate` with no way out.
+**SKIP this STEP's calls too** — set `QA_PROMOTION_STATUS=skipped`, run neither `validate` nor `promote`, and continue to STEP add-done.document — when STEP add-done.validate branch 5 set `QA_PROMOTION_STATUS=skipped` (`GATE_QA_BASELINE=skipped`), OR when `BASELINE=none` and `WORKING_BASELINE=none` from `converge-gates.cjs` (no working QA run exists). Do NOT skip when `BASELINE=none` and `WORKING_BASELINE` is not `none` (a leftover working run exists): read the chapter so `qa-evidence.cjs validate` fails.
 
 Otherwise read `{{skill:add--doc-schemas/references/add-done-promote-qa.md}}` now and follow it.
 
@@ -404,7 +404,7 @@ Otherwise read `{{skill:add--doc-schemas/references/add-done-promote-qa.md}}` no
 
 ## STEP add-done.document: Generate Changelog and Documentation
 
-On **Resume**, skip changelog/wiki/delivery-index and run only STEP `add-done.rebuild-docs-knowledge`. Otherwise read `{{skill:add--doc-schemas/references/add-done-changelog.md}}` now and follow it (loads `{{skill:add--doc-schemas/SKILL.md}}` for the `changelog` schema and validation gate).
+Read `{{skill:add--doc-schemas/references/add-done-changelog.md}}` now and follow it (loads `{{skill:add--doc-schemas/SKILL.md}}` for the `changelog` schema and validation gate; on **Resume**, only STEP `add-done.complement-changelog` inside that chapter is skipped — `wiki` and `write-delivery-index` keep their own Resume skips).
 
 ---
 
@@ -524,7 +524,7 @@ Taken ONLY when `PR_STATE=open`: read `{{skill:add--doc-schemas/references/add-d
 
 ### STEP add-done.local-merge The Local Route
 
-Taken ONLY when STEP add-done.local-route chose **Local route**: read `{{skill:add--doc-schemas/references/add-done-local-merge.md}}` now and follow it.
+Taken when STEP add-done.local-route chose **Local route**, or when the ASK branch answered **Merge locally**: read `{{skill:add--doc-schemas/references/add-done-local-merge.md}}` now and follow it.
 
 **After merge, carry this into STEP add-done.complete — do NOT print it here:**
 - Wiki result from STEP add-done.wiki — pages touched, explicit no-op, or the "wiki not found" suggestion.

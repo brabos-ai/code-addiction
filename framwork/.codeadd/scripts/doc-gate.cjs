@@ -85,7 +85,25 @@ function relationLines(text) {
 }
 
 function knowledgeRecordGate(docFile) {
-  const text = fs.readFileSync(docFile, 'utf8');
+  let text;
+  try {
+    if (!fs.existsSync(docFile) || !fs.statSync(docFile).isFile()) {
+      return {
+        status: 'broken',
+        tldr: 'missing',
+        relations: 'missing',
+        detail: `missing or unreadable file: ${docFile}`,
+      };
+    }
+    text = fs.readFileSync(docFile, 'utf8');
+  } catch {
+    return {
+      status: 'broken',
+      tldr: 'missing',
+      relations: 'missing',
+      detail: `missing or unreadable file: ${docFile}`,
+    };
+  }
   const tldr = sectionLines(text, /^## TL;DR\s*$/);
   const rels = relationLines(text);
 
@@ -197,10 +215,6 @@ function main(argv) {
     const docFile = argv[3];
     if (!docFile || argv.length !== 4) {
       process.stderr.write('Usage: doc-gate.cjs --knowledge-record <DOC_FILE>\n');
-      return 2;
-    }
-    if (!fs.existsSync(docFile) || !fs.statSync(docFile).isFile()) {
-      process.stderr.write(`Cannot read ${docFile}\n`);
       return 2;
     }
     const r = knowledgeRecordGate(docFile);
