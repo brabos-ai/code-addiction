@@ -9,8 +9,10 @@
  *   2. copies the fixture's project/ into a temp git repo with a local bare `origin`, and installs
  *      the zip there with the real CLI (`codeadd install --providers <p> --enable-feature agent-mode`);
  *   3. drives the flow headless, one session per command: every question is answered
- *      `recommended`, and the run ends at the build's publish question (nothing is pushed to
- *      GitHub, /add-done and /add-pull-request never run);
+ *      `recommended`, and standard/lean/hotfix end at the build's publish question (nothing is
+ *      pushed to GitHub, /add-done and /add-pull-request never run); `full` declines publish to
+ *      take the local merge route, runs /add-review and /add-done against the local bare `origin`
+ *      with `gh` neutralized (`GH_BIN` -> `no-gh.cjs`), and never pushes to GitHub;
  *   4. runs the fixture's hidden acceptance tests and the project's own tests;
  *   5. appends one JSON line to the results file.
  *
@@ -20,8 +22,8 @@
  *   node scripts/bench/bench.cjs --provider antigrav --model gemini-4-hydrogen-high --flow hotfix
  *
  * Options (defaults in brackets):
- *   --provider claude|antigrav [claude]   --fixture <name> [notes-api]   --task <id> [first for the flow]
- *   --flow standard|lean|hotfix [standard] --runs <n> [1]                --model <id> [provider default]
+ *   --provider claude|antigrav [claude]        --fixture <name> [notes-api]   --task <id> [first for the flow]
+ *   --flow standard|lean|hotfix|full [standard] --runs <n> [1]                --model <id> [provider default]
  *   --max-turns <n> [150]                 --max-budget-usd <usd per call> [5, Claude only]
  *   --max-answers <n per command> [6]     --call-timeout-min <n> [60]   --out <file> [.bench/results.jsonl]
  *   --keep                                keep the temp folders and print where they are
@@ -141,6 +143,7 @@ function setupProject(work, opts, candidate, version) {
   const project = path.join(work, 'project');
   fs.cpSync(path.join(FIXTURES, opts.fixture, 'project'), project, { recursive: true });
   const origin = path.join(work, 'origin.git');
+  if (!path.isAbsolute(origin) || /:\/\//.test(origin)) throw new Error(`Refusing non-local origin: ${origin}`);
   must('git', ['init', '--bare', '-q', origin]);
   must('git', ['init', '-q', '-b', 'main'], { cwd: project });
   must('git', ['config', 'user.name', 'codeadd-bench'], { cwd: project });
@@ -229,6 +232,20 @@ function driveFlow(project, opts, task) {
   const provider = lib.PROVIDERS[opts.provider];
   const schemaPath = path.join(project, '.codeadd', 'agent-mode', 'result.schema.json');
   const schemaText = fs.readFileSync(schemaPath, 'utf8');
+  let extraEnv = {};
+  if (opts.flow === 'full') {
+    const remoteUrl = must('git', ['remote', 'get-url', 'origin'], { cwd: project }).stdout.trim();
+    if (!path.isAbsolute(remoteUrl) || /:\/\//.test(remoteUrl)) {
+      throw new Error(`Refusing --flow full on non-local origin: ${remoteUrl}`);
+    }
+    extraEnv = {
+      GH_BIN: path.join(__dirname, 'no-gh.cjs'),
+      GH_TOKEN: '',
+      GITHUB_TOKEN: '',
+      GH_ENTERPRISE_TOKEN: '',
+      GH_CONFIG_DIR: path.join(path.dirname(project), 'no-gh-config'),
+    };
+  }
   const steps = [];
   let prompt = lib.firstPrompt(opts.flow, task.prompt);
   let stageIndex = 0;
@@ -241,7 +258,7 @@ function driveFlow(project, opts, task) {
     const r = run(provider.bin, lib.providerArgs({
       provider: opts.provider, prompt, session, schemaText, schemaPath, model: opts.model,
       maxTurns: opts['max-turns'], maxBudgetUsd: opts.provider === 'claude' ? opts['max-budget-usd'] : null,
-    }), { cwd: project, timeout: opts['call-timeout-min'] * 60 * 1000, env: { ...process.env, ...provider.env } });
+    }), { cwd: project, timeout: opts['call-timeout-min'] * 60 * 1000, env: { ...process.env, ...provider.env, ...extraEnv } });
     const envelope = parseEnvelope(r.stdout);
     const m = lib.envelopeMetrics(opts.provider, envelope);
     const deniedLines = String(r.stderr || '').split('\n').filter((l) => /denied|not allowed|permission/i.test(l)).length;
@@ -281,9 +298,12 @@ function testsIn(cwd, files, env) {
 function plan(opts, task) {
   const calls = lib.maxCalls(opts.flow, opts['max-answers']);
   const ceiling = opts.provider === 'claude' ? `US$ ${(calls * opts['max-budget-usd'] * opts.runs).toFixed(2)}` : 'no per-call cap on this provider';
+  const note = opts.flow === 'full'
+    ? '(local merge route; no push to GitHub, /add-pull-request never runs)'
+    : '(ends at the publish question; /add-done and /add-pull-request never run)';
   return [
     `BENCH_PLAN provider=${opts.provider} fixture=${opts.fixture} task=${task.id} flow=${opts.flow} runs=${opts.runs}`,
-    `commands: ${lib.flowCommands(opts.flow).map((c) => `/${c}`).join(' -> ')} (ends at the publish question; /add-done and /add-pull-request never run)`,
+    `commands: ${lib.flowCommands(opts.flow).map((c) => `/${c}`).join(' -> ')} ${note}`,
     `first prompt: ${lib.firstPrompt(opts.flow, task.prompt).slice(0, 160)}...`,
     `worst case: ${lib.maxCalls(opts.flow, opts['max-answers'])} calls per run; spend ceiling ${ceiling}`,
     `results: ${path.relative(REPO, opts.out)}`,
@@ -336,7 +356,8 @@ function main(argv) {
       console.log(`RUN ${i}: outcome=${outcome} acceptance=${record.acceptance.pass}/${(record.acceptance.pass || 0) + (record.acceptance.fail || 0)} ` +
         `cost_usd=${t.cost_usd} turns=${t.turns} input_tokens=${t.input_tokens}${opts.keep ? ` project=${project}` : ''}`);
       const last = steps[steps.length - 1];
-      if (last && outcome !== 'reached-publish') {
+      const expectedOutcome = opts.flow === 'full' ? 'done' : 'reached-publish';
+      if (last && outcome !== expectedOutcome) {
         if (last.reason) console.log(`  ${last.stage} ${last.status}: ${last.reason}`);
         if (last.session) console.log(`  why, call by call: node scripts/bench/transcript.cjs ${last.session}`);
       }

@@ -12,7 +12,9 @@
  *   --results  the result file [.bench/results.jsonl]
  *   --top      how many turn shapes to list [20]
  *   --tokens   also print, per run, where the tokens went: the main thread and each subagent
- *              (input, cache written, cache read, output), and the files read more than once
+ *              (input, cache written, cache read, output), and repeated file reads; for
+ *              add-review and add-done, also reports acceptance, all files read, and
+ *              on-demand route parts read
  * Exit: 0 printed, 1 no result file, 2 usage.
  *
  * A transcript logs each tool call more than once, so calls are counted once per tool_use id, and a
@@ -27,6 +29,8 @@ const path = require('node:path');
 
 const REPO = path.resolve(__dirname, '..', '..');
 const SCRIPTS = ['build-ledger.cjs', 'batch-commit.cjs'];
+const ROUTE_PART_RE = /\/references\/(?:add-done|add-build)-[a-z0-9-]+\.md$/;
+const DETAILED_TOKEN_STAGES = ['add-review', 'add-done'];
 
 /** A short shape for one tool call: the tool, and for Bash its first two words. */
 function shape(call) {
@@ -104,10 +108,24 @@ function readsOf(entries) {
   const reads = {};
   for (const c of [...turnsOf(entries).values()].flat()) {
     if (c.name !== 'Read' || !c.input || !c.input.file_path) continue;
-    const p = String(c.input.file_path).replace(/^.*?\/(\.codeadd|src|test|tests)\//, '$1/');
+    const p = String(c.input.file_path)
+      .replace(/\\/g, '/')
+      .replace(/^.*?\/(\.claude|\.agents|\.opencode|\.cursor|\.codeadd|src|test|tests)\//, '$1/');
     reads[p] = (reads[p] || 0) + 1;
   }
   return reads;
+}
+
+/** On-demand route/chapter reference basenames extracted from a reads map or path list. */
+function routePartsOf(reads) {
+  const keys = Array.isArray(reads) ? reads : Object.keys(reads || {});
+  return [...new Set(keys.filter((p) => ROUTE_PART_RE.test(p)).map((p) => path.posix.basename(p)))].sort();
+}
+
+function formatAcceptance(acceptance) {
+  if (!acceptance || acceptance.pass === null || acceptance.pass === undefined) return '?';
+  const fail = acceptance.fail || 0;
+  return `${acceptance.pass}/${acceptance.pass + fail}`;
 }
 
 /**
@@ -220,6 +238,7 @@ function main(argv) {
     .map((l) => JSON.parse(l))
     .slice(-opts.last);
   const shapes = {};
+  const detailedTokens = opts.tokens && DETAILED_TOKEN_STAGES.some((s) => opts.stage.includes(s));
   runs.forEach((run, i) => {
     const steps = (run.steps || []).filter((s) => String(s.stage || '').includes(opts.stage));
     const sum = { reported: 0, cost: 0, toolTurns: 0, singleCallTurns: 0, subagents: 0, denied: 0, missing: 0 };
@@ -243,8 +262,9 @@ function main(argv) {
       for (const s of m.shapes) shapes[s] = (shapes[s] || 0) + 1;
     }
     const sha = run.candidate && run.candidate.sha ? String(run.candidate.sha).slice(0, 7) : '?';
+    const acceptanceSuffix = detailedTokens ? `, acceptance=${formatAcceptance(run.acceptance)}` : '';
     console.log(
-      `run ${i + 1} (${sha}, ${run.outcome || '?'}): ${opts.stage} US$ ${sum.cost.toFixed(2)}, ` +
+      `run ${i + 1} (${sha}, ${run.outcome || '?'}${acceptanceSuffix}): ${opts.stage} US$ ${sum.cost.toFixed(2)}, ` +
         `turns reported=${sum.reported}, with a tool=${sum.toolTurns}, one call=${sum.singleCallTurns}, ` +
         `subagents=${sum.subagents}, ${SCRIPTS.map((n) => `${n}=${scripts[n]}`).join(', ')}, denied=${sum.denied}` +
         (sum.missing ? `, ${sum.missing} transcript(s) not found` : ''),
@@ -257,8 +277,20 @@ function main(argv) {
         const threads = threadsOf(found, readEntries(found.file));
         console.log(tokenLine('main', tokensOf(threads.main)));
         for (const sub of threads.subagents) console.log(tokenLine(sub.name, tokensOf(sub.entries)));
-        const reads = Object.entries(readsOf(threads.main)).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]);
-        for (const [p, n] of reads) console.log(`   read ${n}x: ${p}`);
+        const mainReads = readsOf(threads.main);
+        if (detailedTokens) {
+          const entries = Object.entries(mainReads).sort((a, b) => a[0].localeCompare(b[0]));
+          console.log(`   files read (${entries.length}):`);
+          for (const [p, n] of entries) {
+            const tag = ROUTE_PART_RE.test(p) ? ' [on-demand]' : '';
+            console.log(`     ${n}x ${p}${tag}`);
+          }
+          const parts = routePartsOf(mainReads);
+          console.log(`   route parts read (${parts.length}): ${parts.length ? parts.join(', ') : 'none'}`);
+        } else {
+          const reads = Object.entries(mainReads).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]);
+          for (const [p, n] of reads) console.log(`   read ${n}x: ${p}`);
+        }
       }
     }
   });
@@ -271,4 +303,4 @@ function main(argv) {
 }
 
 if (require.main === module) process.exit(main(process.argv));
-module.exports = { measureEntries, shape, parseArgs, sessionCost, tokensOf, threadsOf, readsOf };
+module.exports = { measureEntries, shape, parseArgs, sessionCost, tokensOf, threadsOf, readsOf, routePartsOf, formatAcceptance };
