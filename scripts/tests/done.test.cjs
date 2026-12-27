@@ -1263,3 +1263,31 @@ test('done#078 cleanup: an omitted pr keeps the one an earlier stamp recorded', 
     assert.equal(last.code_sha, sha2);
     assert.equal(last.pr, 7);
   }));
+
+test('done#079 consolidate-decisions: appends deduplicated entries by ts and no-ops when absent', () =>
+  withProject((p) => {
+    const featDir = '.codeadd/docs/features/0001F-test';
+    const central = docsFile(p.docs, DOCS_LAYOUT.decisions);
+
+    // No decisions.jsonl -> silent no-op, exit 0, central file not created
+    const absent = runDone(p.repo, ['--consolidate-decisions', featDir]);
+    assert.equal(absent.status, 0, absent.output);
+    assert.equal(fs.existsSync(central), false);
+
+    // First run writes both entries
+    const e1 = '{"ts":"2026-01-01T00:00:00Z","decision":"use cjs"}';
+    const e2 = '{"ts":"2026-01-02T00:00:00Z","decision":"no shell"}';
+    h.write(docsFile(p.docs, 'features/0001F-test/decisions.jsonl'), `${e1}\n${e2}\n`);
+    const first = runDone(p.repo, ['--consolidate-decisions', featDir]);
+    assert.equal(first.status, 0, first.output);
+    assert.match(first.stdout, /DECISIONS_CONSOLIDATED: 2 entries -> \.codeadd\/docs\/decisions\.jsonl/);
+    assert.equal(h.readJsonl(central).length, 2);
+
+    // Second run with one duplicate ts and one new entry appends only the new entry
+    const e3 = '{"ts":"2026-01-03T00:00:00Z","decision":"dedup"}';
+    h.write(docsFile(p.docs, 'features/0001F-test/decisions.jsonl'), `${e1}\n${e3}\n`);
+    const second = runDone(p.repo, ['--consolidate-decisions', featDir]);
+    assert.equal(second.status, 0, second.output);
+    assert.match(second.stdout, /DECISIONS_CONSOLIDATED: 1 entries -> \.codeadd\/docs\/decisions\.jsonl/);
+    assert.equal(h.readJsonl(central).length, 3);
+  }));
