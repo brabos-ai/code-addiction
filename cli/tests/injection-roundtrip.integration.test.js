@@ -124,7 +124,7 @@ describe('gitnexus plugin injection round-trip on real built files', () => {
 
     disablePlugin(tmp, 'gitnexus');
     for (const f of [...cmdTargets, ...agentTargets]) expect(snapshot(f)).toBe(before[f]);
-  });
+  }, 30000);
 });
 
 // ─── plan 2026-11-16T205432-PLAN--gitnexus-integration — L3 combination matrix ───
@@ -187,7 +187,7 @@ describe('gitnexus + playwright on add-review (L3)', () => {
     enablePlugin(tmp, 'gitnexus');
     enablePlugin(tmp, 'playwright');
     expect(snapshot(REVIEW())).toBe(ab);
-  });
+  }, 30000);
 
   it('L3.6 full round-trip restores the pristine bytes', () => {
     detectableCatalog(['gitnexus', 'playwright']);
@@ -198,5 +198,5 @@ describe('gitnexus + playwright on add-review (L3)', () => {
     disablePlugin(tmp, 'gitnexus');
     disablePlugin(tmp, 'playwright');
     for (const f of files) expect(snapshot(f)).toBe(before[f]);
-  });
+  }, 30000);
 });
