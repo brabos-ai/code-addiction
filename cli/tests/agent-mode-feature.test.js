@@ -245,7 +245,16 @@ const AGENT_SLOTS = {
   'add-wiki': ['interaction', 'offer'],
 };
 const SIDECAR = () => JSON.parse(fs.readFileSync(path.join(CODEADD, 'injection-points.json'), 'utf8'));
-const agentSlotsOf = (command) => SIDECAR().slots.filter((s) => s.resource.kind === 'command' && s.resource.name === command && s.id.startsWith('agent-mode.'));
+const agentSlotsOf = (command) =>
+  SIDECAR().slots.filter((s) => (s.resource.owner || s.resource.name) === command && s.id.startsWith('agent-mode.'));
+const slotTargetFile = (cwd, key, slot) => {
+  const p = PROVIDERS[key];
+  if (slot.resource.kind === 'reference') {
+    return p.skillsSubdir ? path.join(cwd, p.dest, p.skillsSubdir, ...slot.resource.name.split('/')) : null;
+  }
+  const rel = commandRelPath(p, slot.resource.name);
+  return rel ? path.join(cwd, p.dest, rel) : null;
+};
 
 function memberBody(command, section) {
   const raw = readNorm(path.join(CODEADD, 'fragments', 'agent-mode', `${command}.md`));
@@ -325,9 +334,12 @@ describe('L1.6 / L1.7 -- the installed render, feature on and off', () => {
       expect(text, `YAML frontmatter on ${command} OFF`).toMatch(new RegExp(`^---\\nname: ${command}\\ndescription: .+\\n---\\n`));
     }
     for (const s of agentSlotsOf(command)) {
+      const target = slotTargetFile(tmp, key, s);
+      const targetText = target && fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
+      expect(targetText, `${s.id} target missing on ${key}`).not.toBeNull();
       const section = s.id.slice('agent-mode.'.length);
-      expect(text, `${s.id} fallback`).toContain(resolvePlaceholders(s.fallback, PROVIDERS[key]).trim());
-      expect(text, `${s.id} member`).not.toContain(resolvePlaceholders(memberBody(command, section), PROVIDERS[key]).trim());
+      expect(targetText, `${s.id} fallback`).toContain(resolvePlaceholders(s.fallback, PROVIDERS[key]).trim());
+      expect(targetText, `${s.id} member`).not.toContain(resolvePlaceholders(memberBody(command, section), PROVIDERS[key]).trim());
     }
   });
 
@@ -340,9 +352,12 @@ describe('L1.6 / L1.7 -- the installed render, feature on and off', () => {
       expect(text, `YAML frontmatter on ${command} ON`).toMatch(new RegExp(`^---\\nname: ${command}\\ndescription: .+\\n---\\n`));
     }
     for (const s of agentSlotsOf(command)) {
+      const target = slotTargetFile(tmp, key, s);
+      const targetText = target && fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
+      expect(targetText, `${s.id} target missing on ${key}`).not.toBeNull();
       const section = s.id.slice('agent-mode.'.length);
-      expect(text, `${s.id} member`).toContain(resolvePlaceholders(memberBody(command, section), PROVIDERS[key]).trim());
-      expect(text, `${s.id} fallback`).not.toContain(resolvePlaceholders(s.fallback, PROVIDERS[key]).trim());
+      expect(targetText, `${s.id} member`).toContain(resolvePlaceholders(memberBody(command, section), PROVIDERS[key]).trim());
+      expect(targetText, `${s.id} fallback`).not.toContain(resolvePlaceholders(s.fallback, PROVIDERS[key]).trim());
     }
   });
 });
@@ -632,16 +647,22 @@ describe('L3 -- agent-mode combined with the other features', () => {
   afterEach(() => matrixFixture.cleanup());
   afterAll(() => matrixFixture.dispose());
 
-  const commandFileList = () => CMD_PROVIDERS.flatMap((k) => {
-    const p = PROVIDERS[k];
-    if (p.commandsSubdir) {
-      const d = path.join(tmp, p.dest, p.commandsSubdir);
-      return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => path.join(d, f)) : [];
-    }
-    return Object.keys(AGENT_SLOTS)
-      .map((cmd) => path.join(tmp, p.dest, commandRelPath(p, cmd)))
-      .filter((f) => fs.existsSync(f));
-  });
+  const commandFileList = () => {
+    const refSlots = SIDECAR().slots.filter((s) => s.resource.kind === 'reference');
+    const files = CMD_PROVIDERS.flatMap((k) => {
+      const p = PROVIDERS[k];
+      const cmds = p.commandsSubdir
+        ? (fs.existsSync(path.join(tmp, p.dest, p.commandsSubdir))
+          ? fs.readdirSync(path.join(tmp, p.dest, p.commandsSubdir)).filter((f) => f.endsWith('.md')).map((f) => path.join(tmp, p.dest, p.commandsSubdir, f))
+          : [])
+        : Object.keys(AGENT_SLOTS)
+          .map((cmd) => path.join(tmp, p.dest, commandRelPath(p, cmd)))
+          .filter((f) => fs.existsSync(f));
+      const refs = refSlots.map((s) => slotTargetFile(tmp, k, s)).filter((f) => f && fs.existsSync(f));
+      return [...cmds, ...refs];
+    });
+    return [...new Set(files)];
+  };
   const snapshot = () => Object.fromEntries(commandFileList().map((f) => [f, fs.readFileSync(f, 'utf8')]));
   const OTHERS = ['tdd-pipeline', 'qa-pipeline', 'docs-pruning'];
 
@@ -649,10 +670,10 @@ describe('L3 -- agent-mode combined with the other features', () => {
     for (const f of Object.keys(FEATURES)) enableFeature(tmp, f);
     for (const key of CMD_PROVIDERS) {
       for (const command of Object.keys(AGENT_SLOTS)) {
-        const file = path.join(tmp, PROVIDERS[key].dest, commandRelPath(PROVIDERS[key], command));
-        if (!fs.existsSync(file)) continue;
-        const text = fs.readFileSync(file, 'utf8');
         for (const s of agentSlotsOf(command)) {
+          const file = slotTargetFile(tmp, key, s);
+          if (!file || !fs.existsSync(file)) continue;
+          const text = fs.readFileSync(file, 'utf8');
           const member = resolvePlaceholders(memberBody(command, s.id.slice('agent-mode.'.length)), PROVIDERS[key]).trim();
           expect(text.split(member).length - 1, `${command} ${s.id} member count on ${key}`).toBe(1);
           expect(text, `${command} ${s.id} fallback on ${key}`).not.toContain(resolvePlaceholders(s.fallback, PROVIDERS[key]).trim());
@@ -687,43 +708,33 @@ describe('L3 -- agent-mode combined with the other features', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Providers that never receive feature injection keep today's text
+// All 6 providers receive unbaked command/reference builds and v2 slot injection
 // ---------------------------------------------------------------------------
-describe('providers without feature injection (codex, zcode) render the fallbacks in the build', () => {
-  const NO_INJECTION = Object.entries(PROVIDERS).filter(([, p]) => !supportsCommandInjection(p)).map(([k]) => k);
-
-  it('provider-map.json marks exactly the providers the CLI cannot inject into', () => {
-    const flagged = Object.entries(PROVIDER_MAP).filter(([, p]) => p.featureInjection === false).map(([k]) => k).sort();
-    expect(flagged).toEqual([...NO_INJECTION].sort());
+describe('all 6 providers receive unbaked builds and v2 slot injection', () => {
+  it('provider-map.json enables feature injection across all 6 providers', () => {
+    expect(CMD_PROVIDERS.sort()).toEqual(Object.keys(PROVIDERS).sort());
     for (const k of CMD_PROVIDERS) expect(PROVIDER_MAP[k].featureInjection, k).not.toBe(false);
   });
 
-  const builtCommand = (key, command) => {
+  const builtTarget = (key, slot) => {
     const p = PROVIDER_MAP[key];
-    const pattern = p.commands.replace('{name}', command);
+    if (slot.resource.kind === 'reference') {
+      return fs.existsSync(path.join(ROOT, p.dir, 'skills', ...slot.resource.name.split('/')))
+        ? readNorm(path.join(ROOT, p.dir, 'skills', ...slot.resource.name.split('/')))
+        : null;
+    }
+    const pattern = p.commands.replace('{name}', slot.resource.name);
     const file = path.join(ROOT, p.commandsDir || p.dir, pattern);
     return fs.existsSync(file) ? readNorm(file) : null;
   };
   const resolved = (key, text) => resolveResourcePaths(text, PROVIDER_MAP[key]).trim();
 
-  it.each(NO_INJECTION.flatMap((key) => Object.keys(AGENT_SLOTS).map((command) => [key, command])))(
-    '%s: %s keeps every slot\'s fallback text in the built file',
-    (key, command) => {
-      const text = builtCommand(key, command);
-      expect(text, `${key} built ${command}`).not.toBeNull();
-      expect(agentSlotsOf(command)).toHaveLength(AGENT_SLOTS[command].length);
-      for (const s of agentSlotsOf(command)) {
-        expect(text, `${s.id} on ${key}`).toContain(resolved(key, s.fallback));
-      }
-    },
-  );
-
   it.each(CMD_PROVIDERS.flatMap((key) => Object.keys(AGENT_SLOTS).map((command) => [key, command])))(
     '%s: %s leaves the slots empty in the build (the CLI renders them at install)',
     (key, command) => {
-      const text = builtCommand(key, command);
-      if (text === null) return;
       for (const s of agentSlotsOf(command)) {
+        const text = builtTarget(key, s);
+        if (text === null) continue;
         expect(text, `${s.id} on ${key}`).not.toContain(resolved(key, s.fallback));
       }
     },
@@ -758,10 +769,10 @@ describe('review fixes -- pins the plan listed as gaps', () => {
     expect(memberBody('add-review', 'staging-consent')).toMatch(/overrides the Rules line/);
   });
 
-  it('the guide says the flag changes nothing on codex and zcode, and which result event counts', () => {
+  it('the guide says the flag takes effect on all six providers, and which result event counts', () => {
     const text = readNorm(path.join(ROOT, 'agent-mode', 'README.md'));
     const claudeGuide = readNorm(path.join(ROOT, 'agent-mode', 'harnesses', 'claude-code.md'));
-    expect(text).toMatch(/Codex and ZCode[\s\S]{0,160}cannot receive feature injection/);
+    expect(text).toMatch(/takes effect on all six supported providers/);
     expect(claudeGuide).toMatch(/The last one is the run's result/);
   });
 });

@@ -217,12 +217,10 @@ describe('install with no TTY (L2.1-L2.5, L2.9)', () => {
 describe('install warns when a requested feature has no effect on an installed provider (0039B)', () => {
   const notes = () => log.warn.mock.calls.map((c) => String(c[0])).filter((m) => /no feature injection/.test(m));
 
-  it('an explicit --enable-feature with codex installed warns once, naming Codex', async () => {
+  it('an explicit --enable-feature with codex installed injects without warning', async () => {
     log.warn.mockClear();
     await install(dir, { args: ['--providers', 'claude,codex', '--enable-feature', 'agent-mode'] });
-    expect(notes()).toHaveLength(1);
-    expect(notes()[0]).toContain('Codex (OpenAI)');
-    expect(notes()[0]).toContain('agent-mode');
+    expect(notes()).toHaveLength(0);
   });
 
   it('a plain install stays silent even though tdd-pipeline is on by default', async () => {

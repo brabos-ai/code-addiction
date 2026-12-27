@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseFragmentSections } from '../src/injection-core.js';
+import { withChapters } from './helpers/with-chapters.js';
 
 const require = createRequire(import.meta.url);
 const { extractSlots } = require('../../scripts/build.js');
@@ -66,7 +67,7 @@ describe('gitnexus fragments ⟷ command markers', () => {
       const sections = parseFragmentSections(fs.readFileSync(fragPath, 'utf8'));
       expect(sections.size, `fragment ${cmd}.md has no <!-- section:NAME --> blocks`).toBeGreaterThan(0);
 
-      const cmdSource = fs.readFileSync(path.join(COMMANDS_DIR, `${cmd}.md`), 'utf8');
+      const cmdSource = withChapters(fs.readFileSync(path.join(COMMANDS_DIR, `${cmd}.md`), 'utf8'));
       for (const section of sections.keys()) {
         expect(cmdSource, `${cmd}.md missing open marker for ${section}`)
           .toContain(`<!-- plugin:gitnexus:${section} -->`);
@@ -177,9 +178,21 @@ describe('gitnexus marker-free build (sidecar carries the anchors)', () => {
   for (const cmd of entry?.injects ?? []) {
     it(`command ${cmd} source resolves to plugin:gitnexus injection points`, () => {
       const src = fs.readFileSync(path.join(COMMANDS_DIR, `${cmd}.md`), 'utf8');
-      const pts = extractSlots(src, cmd, 'command', () => '').flatMap((slot) => slot.members.map((m) => ({ ...m, resource: slot.resource, anchor: slot.anchor }))).filter((p) => p.namespace === 'plugin' && p.name === 'gitnexus');
+      const pts = extractSlots(src, cmd, 'command', () => '')
+        .flatMap((slot) => slot.members.map((m) => ({ ...m, resource: slot.resource, anchor: slot.anchor })))
+        .filter((p) => p.namespace === 'plugin' && p.name === 'gitnexus');
+      const refsDir = path.join(ROOT, 'framwork', '.codeadd', 'skills', 'add--doc-schemas', 'references');
+      if (cmd === 'add-done' && fs.existsSync(refsDir)) {
+        for (const f of fs.readdirSync(refsDir).filter((n) => n.startsWith('add-done-') && n.endsWith('.md'))) {
+          const rSrc = fs.readFileSync(path.join(refsDir, f), 'utf8');
+          const rPts = extractSlots(rSrc, `add--doc-schemas/references/${f}`, 'reference', () => '')
+            .flatMap((slot) => slot.members.map((m) => ({ ...m, resource: slot.resource, anchor: slot.anchor })))
+            .filter((p) => p.namespace === 'plugin' && p.name === 'gitnexus');
+          pts.push(...rPts);
+        }
+      }
       expect(pts.length).toBeGreaterThan(0);
-      for (const p of pts) expect(p.resource).toEqual({ name: cmd, kind: 'command' });
+      for (const p of pts) expect(p.resource.owner || p.resource.name).toBe(cmd);
     });
   }
 });

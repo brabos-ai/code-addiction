@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { withChapters } from './helpers/with-chapters.js';
 
 /**
  * Ticket 0048B — Hotfix objective review.
@@ -11,7 +12,7 @@ import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const CODEADD = path.join(ROOT, 'framwork', '.codeadd');
-const read = (...p) => fs.readFileSync(path.join(CODEADD, ...p), 'utf8');
+const read = (...p) => withChapters(fs.readFileSync(path.join(CODEADD, ...p), 'utf8'));
 
 /** Body of a `##` section, up to the next heading of the same or higher level. */
 function section(text, heading, level = 2) {

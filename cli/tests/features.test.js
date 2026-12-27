@@ -33,6 +33,7 @@ import {
   normalizeFeatureStates,
 } from '../src/features.js';
 import { log } from '@clack/prompts';
+import { PROVIDERS } from '../src/providers.js';
 
 let tmpDir;
 
@@ -562,30 +563,29 @@ describe('features() CLI interactive mode', () => {
   });
 });
 
-// 0039B / 0140F -- a feature enabled where it does nothing says so (Codex and ZCode
-// install baked commands as skills, so injection never reaches them on their own;
-// when co-installed with Antigravity they share the injected `.agents/skills/` tree).
+// 0039B / 0140F / context-diet -- all 6 shipped providers support command injection;
+// warnUninjectedProviders stays unit-tested with synthetic uninjected providers.
 describe('warnUninjectedProviders (0039B)', () => {
   const NOTE = /no feature injection/;
   const notes = () => log.warn.mock.calls.map((c) => String(c[0])).filter((m) => NOTE.test(m));
 
   beforeEach(() => {
     log.warn.mockClear();
+    PROVIDERS.__stubShared = { label: 'Stub Shared', dest: '.agents', commandsSubdir: null, skillsSubdir: 'skills', agentsSubdir: null };
+    PROVIDERS.__stubIsolated = { label: 'Stub Isolated', dest: '.stub-iso', commandsSubdir: null, skillsSubdir: 'skills', agentsSubdir: null };
   });
 
-  it('names Codex once when it is installed', async () => {
-    writeManifest(tmpDir, { version: '1.0.0', features: {}, providers: ['claude', 'codex'] });
+  afterEach(() => {
+    delete PROVIDERS.__stubShared;
+    delete PROVIDERS.__stubIsolated;
+  });
+
+  it('names an uninjected provider once when it is installed', async () => {
+    writeManifest(tmpDir, { version: '1.0.0', features: {}, providers: ['claude', '__stubIsolated'] });
     await features(tmpDir, ['enable', 'agent-mode']);
     expect(notes()).toHaveLength(1);
-    expect(notes()[0]).toContain('Codex (OpenAI)');
+    expect(notes()[0]).toContain('Stub Isolated');
     expect(notes()[0]).toContain('agent-mode');
-  });
-
-  it('names ZCode once when installed without Antigravity', async () => {
-    writeManifest(tmpDir, { version: '1.0.0', features: {}, providers: ['claude', 'zcode'] });
-    await features(tmpDir, ['enable', 'agent-mode']);
-    expect(notes()).toHaveLength(1);
-    expect(notes()[0]).toContain('ZCode (Z.ai)');
   });
 
   it('stays silent when ZCode or Codex shares .agents with Antigravity', async () => {
@@ -596,23 +596,27 @@ describe('warnUninjectedProviders (0039B)', () => {
     writeManifest(tmpDir, { version: '1.0.0', features: {}, providers: ['antigrav', 'codex'] });
     await features(tmpDir, ['enable', 'agent-mode']);
     expect(notes()).toHaveLength(0);
+
+    writeManifest(tmpDir, { version: '1.0.0', features: {}, providers: ['antigrav', '__stubShared'] });
+    await features(tmpDir, ['enable', 'agent-mode']);
+    expect(notes()).toHaveLength(0);
   });
 
   it('stays silent when only providers with injection are installed', async () => {
-    writeManifest(tmpDir, { version: '1.0.0', features: {}, providers: ['claude', 'cursor', 'antigrav', 'opencode'] });
+    writeManifest(tmpDir, { version: '1.0.0', features: {}, providers: ['claude', 'codex', 'cursor', 'antigrav', 'opencode', 'zcode'] });
     await features(tmpDir, ['enable', 'agent-mode']);
     expect(notes()).toHaveLength(0);
   });
 
   it('does not warn on disable, and does not change the manifest write', async () => {
-    writeManifest(tmpDir, { version: '1.0.0', features: { 'agent-mode': true }, providers: ['codex'] });
+    writeManifest(tmpDir, { version: '1.0.0', features: { 'agent-mode': true }, providers: ['__stubIsolated'] });
     await features(tmpDir, ['disable', 'agent-mode']);
     expect(notes()).toHaveLength(0);
     expect(readManifest(tmpDir).features['agent-mode']).toBe(false);
   });
 
   it('warns under the canonical key when enabled through a retired alias', async () => {
-    writeManifest(tmpDir, { version: '1.0.0', features: { 'tdd-pipeline': false }, providers: ['codex'] });
+    writeManifest(tmpDir, { version: '1.0.0', features: { 'tdd-pipeline': false }, providers: ['__stubIsolated'] });
     await features(tmpDir, ['enable', 'tdd']);
     expect(notes()).toHaveLength(1);
     expect(notes()[0]).toContain('"tdd-pipeline"');
@@ -622,7 +626,7 @@ describe('warnUninjectedProviders (0039B)', () => {
     const tty = process.stdin.isTTY;
     process.stdin.isTTY = true;
     try {
-      writeManifest(tmpDir, { version: '1.0.0', features: { 'tdd-pipeline': true }, providers: ['codex'] });
+      writeManifest(tmpDir, { version: '1.0.0', features: { 'tdd-pipeline': true }, providers: ['__stubIsolated'] });
       mockPromptFeatures.mockResolvedValue(['tdd-pipeline', 'agent-mode']);
       await features(tmpDir, []);
     } finally {

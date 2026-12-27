@@ -6,9 +6,11 @@
   "providers": {
     "command": [
       "claude",
+      "codex",
       "cursor",
       "antigrav",
-      "opencode"
+      "opencode",
+      "zcode"
     ],
     "agentInjection": [
       "claude"
@@ -871,60 +873,6 @@
               "namespace": "feature",
               "name": "agent-mode",
               "section": "interaction"
-            }
-          ]
-        },
-        {
-          "id": "docs-pruning.prune",
-          "fallback": "fallbacks/empty.md",
-          "sourceOrder": [
-            {
-              "namespace": "feature",
-              "name": "docs-pruning",
-              "section": "prune"
-            }
-          ],
-          "expectedOrder": [
-            {
-              "namespace": "feature",
-              "name": "docs-pruning",
-              "section": "prune"
-            }
-          ]
-        },
-        {
-          "id": "agent-mode.ci-watch",
-          "fallback": "fallbacks/agent-mode.add-done.ci-watch.md",
-          "sourceOrder": [
-            {
-              "namespace": "feature",
-              "name": "agent-mode",
-              "section": "ci-watch"
-            }
-          ],
-          "expectedOrder": [
-            {
-              "namespace": "feature",
-              "name": "agent-mode",
-              "section": "ci-watch"
-            }
-          ]
-        },
-        {
-          "id": "gitnexus.graph-reindex",
-          "fallback": "fallbacks/empty.md",
-          "sourceOrder": [
-            {
-              "namespace": "plugin",
-              "name": "gitnexus",
-              "section": "graph-reindex"
-            }
-          ],
-          "expectedOrder": [
-            {
-              "namespace": "plugin",
-              "name": "gitnexus",
-              "section": "graph-reindex"
             }
           ]
         },
@@ -1889,6 +1837,87 @@
           ]
         }
       ]
+    },
+    {
+      "resource": "reference/add--doc-schemas/references/add-done-delivery-index.md",
+      "file": "framwork/.codeadd/skills/add--doc-schemas/references/add-done-delivery-index.md",
+      "kind": "reference",
+      "name": "add--doc-schemas/references/add-done-delivery-index.md",
+      "owner": "add-done",
+      "slots": [
+        {
+          "id": "docs-pruning.prune",
+          "fallback": "fallbacks/empty.md",
+          "sourceOrder": [
+            {
+              "namespace": "feature",
+              "name": "docs-pruning",
+              "section": "prune"
+            }
+          ],
+          "expectedOrder": [
+            {
+              "namespace": "feature",
+              "name": "docs-pruning",
+              "section": "prune"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "resource": "reference/add--doc-schemas/references/add-done-local-merge.md",
+      "file": "framwork/.codeadd/skills/add--doc-schemas/references/add-done-local-merge.md",
+      "kind": "reference",
+      "name": "add--doc-schemas/references/add-done-local-merge.md",
+      "owner": "add-done",
+      "slots": [
+        {
+          "id": "gitnexus.graph-reindex",
+          "fallback": "fallbacks/empty.md",
+          "sourceOrder": [
+            {
+              "namespace": "plugin",
+              "name": "gitnexus",
+              "section": "graph-reindex"
+            }
+          ],
+          "expectedOrder": [
+            {
+              "namespace": "plugin",
+              "name": "gitnexus",
+              "section": "graph-reindex"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "resource": "reference/add--doc-schemas/references/add-done-pr-route.md",
+      "file": "framwork/.codeadd/skills/add--doc-schemas/references/add-done-pr-route.md",
+      "kind": "reference",
+      "name": "add--doc-schemas/references/add-done-pr-route.md",
+      "owner": "add-done",
+      "slots": [
+        {
+          "id": "agent-mode.ci-watch",
+          "fallback": "fallbacks/agent-mode.add-done.ci-watch.md",
+          "sourceOrder": [
+            {
+              "namespace": "feature",
+              "name": "agent-mode",
+              "section": "ci-watch"
+            }
+          ],
+          "expectedOrder": [
+            {
+              "namespace": "feature",
+              "name": "agent-mode",
+              "section": "ci-watch"
+            }
+          ]
+        }
+      ]
     }
   ],
   "fragments": [
@@ -1994,6 +2023,10 @@
         {
           "id": "product/command/add-new",
           "via": "HANDS_OFF_TO"
+        },
+        {
+          "id": "product/reference/add--doc-schemas/references/add-done-pr-route.md",
+          "via": "INJECTS_INTO"
         },
         {
           "id": "product/skill/add--agent-interaction",
@@ -2128,7 +2161,7 @@
       "id": "product/fragment/fragments/docs-pruning/add-done.md",
       "dependencies": [
         {
-          "id": "product/command/add-done",
+          "id": "product/reference/add--doc-schemas/references/add-done-delivery-index.md",
           "via": "INJECTS_INTO"
         }
       ]
@@ -2376,7 +2409,7 @@
       "id": "product/fragment/plugins/gitnexus/fragments/add-done.md",
       "dependencies": [
         {
-          "id": "product/command/add-done",
+          "id": "product/reference/add--doc-schemas/references/add-done-local-merge.md",
           "via": "INJECTS_INTO"
         },
         {

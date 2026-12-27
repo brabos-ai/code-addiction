@@ -103,15 +103,35 @@ function skillPath(cwd, providerKey, skill) {
 
 function builtCommand(providerKey, name) {
   const p = PROVIDERS[providerKey];
-  const root = p.commandsPattern && p.agentsSrc ? p.agentsSrc : p.src;
-  return path.join(ROOT, root, commandRelPath(p, name));
+  return path.join(ROOT, p.src, commandRelPath(p, name));
 }
 
 function builtAgent(providerKey, name) {
   return path.join(ROOT, 'framwork', destOf(providerKey), PROVIDERS[providerKey].agentsSubdir, `${name}.md`);
 }
 
+function builtReference(providerKey, name) {
+  const p = PROVIDERS[providerKey];
+  return path.join(ROOT, p.src, p.skillsSubdir, ...name.split('/'));
+}
+
+function referencePath(cwd, providerKey, name) {
+  const p = PROVIDERS[providerKey];
+  return path.join(cwd, p.dest, p.skillsSubdir, ...name.split('/'));
+}
+
+/** Map (namespace, name, owner, section) to its target resource kind/name from the sidecar. */
+function sidecarSlotLookup() {
+  const map = new Map();
+  for (const p of sidecarPoints()) {
+    const owner = p.resource.owner || p.resource.name;
+    map.set(`${p.namespace}:${p.name}:${p.section}:${owner}`, p.resource);
+  }
+  return map;
+}
+
 function loadFeatureMatrix() {
+  const slotMap = sidecarSlotLookup();
   const matrix = [];
   for (const feature of FEATURE_NAMES) {
     const dir = path.join(CODEADD, 'fragments', feature);
@@ -122,11 +142,12 @@ function loadFeatureMatrix() {
       for (const [section, body] of sections) {
         const block = insertedBlock(body);
         expect(block.length, `${feature}/${command}:${section} empty block`).toBeGreaterThan(0);
+        const res = slotMap.get(`feature:${feature}:${section}:${command}`);
         matrix.push({
-          kind: 'command',
+          kind: res ? res.kind : 'command',
           namespace: 'feature',
           name: feature,
-          resource: command,
+          resource: res ? res.name : command,
           section,
           block,
         });
@@ -137,6 +158,7 @@ function loadFeatureMatrix() {
 }
 
 function loadPluginMatrix() {
+  const slotMap = sidecarSlotLookup();
   const matrix = [];
   for (const plugin of PLUGIN_NAMES) {
     const cmdDir = path.join(CODEADD, 'plugins', plugin, 'fragments');
@@ -147,11 +169,12 @@ function loadPluginMatrix() {
       for (const [section, body] of sections) {
         const block = insertedBlock(body);
         expect(block.length, `${plugin}/${command}:${section} empty block`).toBeGreaterThan(0);
+        const res = slotMap.get(`plugin:${plugin}:${section}:${command}`);
         matrix.push({
-          kind: 'command',
+          kind: res ? res.kind : 'command',
           namespace: 'plugin',
           name: plugin,
-          resource: command,
+          resource: res ? res.name : command,
           section,
           block,
         });
@@ -188,6 +211,9 @@ function loadPluginMatrix() {
 function targetFiles(cwd, entry) {
   if (entry.kind === 'agent') {
     return AGENT_PROVIDERS.map((k) => ({ key: k, file: agentPath(cwd, k, entry.resource) })).filter((t) => fs.existsSync(t.file));
+  }
+  if (entry.kind === 'reference') {
+    return SKILL_PROVIDERS.map((k) => ({ key: k, file: referencePath(cwd, k, entry.resource) })).filter((t) => fs.existsSync(t.file));
   }
   return CMD_PROVIDERS.map((k) => ({ key: k, file: commandPath(cwd, k, entry.resource) })).filter((t) => fs.existsSync(t.file));
 }
@@ -429,7 +455,9 @@ describe('substitution completeness (catalog × fragments × sidecar × built an
     for (const p of sidecarPoints()) {
       const files = p.resource.kind === 'agent'
         ? AGENT_PROVIDERS.map((k) => builtAgent(k, p.resource.name))
-        : CMD_PROVIDERS.map((k) => builtCommand(k, p.resource.name));
+        : p.resource.kind === 'reference'
+          ? SKILL_PROVIDERS.map((k) => builtReference(k, p.resource.name))
+          : CMD_PROVIDERS.map((k) => builtCommand(k, p.resource.name));
       for (const file of files) {
         expect(fs.existsSync(file), `missing built ${file}`).toBe(true);
         const n = count(lf(snapshot(file)), p.anchor.text);
@@ -495,7 +523,7 @@ describe('plugin substitution on real built files', () => {
       for (const f of files) expect(snapshot(f)).toBe(baseline[f]);
       assertBlockAbsent(tmp, matrix, `${plugin} disable`);
       assertSkills(tmp, plugin, false);
-    });
+    }, 30000);
   }
 });
 

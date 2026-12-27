@@ -11,6 +11,7 @@ vi.mock('@clack/prompts', async (importOriginal) => {
 
 import { enableFeature, disableFeature } from '../src/features.js';
 import { treeFixture } from './helpers/tree-fixture.js';
+import { withChapters } from './helpers/with-chapters.js';
 
 /**
  * Smoke evidence for plan 0056 (QA pipeline reachability) — pins the end-to-end
@@ -505,7 +506,7 @@ describe('scenario 10 — QA evidence lifecycle (plan 0061)', () => {
 
   it('review captures the working baseline and done promotes it before changelog and merge', () => {
     const review = qaEnabledReview();
-    const done = builtCommand('add-done');
+    const done = withChapters(builtCommand('add-done'));
     expect(review).toContain('.codeadd/scripts/qa-evidence.cjs working-baseline');
     const promote = done.indexOf('## STEP add-done.promote-qa:');
     const changelog = done.indexOf('## STEP add-done.document:');

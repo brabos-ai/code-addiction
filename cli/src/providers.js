@@ -39,6 +39,7 @@ export const PROVIDERS = {
     src: 'framwork/.agents',
     dest: '.agents',
     commandsSubdir: null,
+    commandsPattern: 'skills/{name}/SKILL.md',
     skillsSubdir: 'skills',
     agentsSubdir: 'agents',
     agentsSrc: 'framwork/.codex',
@@ -58,11 +59,10 @@ export const PROVIDERS = {
   antigrav: {
     label: 'Antigravity (Google)',
     hint: '.agents/skills/',
-    // Antigravity's native workspace root is .agents/. Like ZCode it reuses
-    // codex's skills tree, so one copy sits on disk. Unlike ZCode its agents
-    // and unbaked command-skills live in framwork/.antigravity and overlay
-    // into .agents/ in pass 2 of copyRelease; `exclusiveFiles` decides
-    // ownership by the most specific root.
+    // Antigravity's native workspace root is .agents/. Like Codex and ZCode it
+    // shares .agents/skills/, so one copy sits on disk. Its agents live in
+    // framwork/.antigravity and overlay into .agents/ in pass 2 of copyRelease;
+    // `exclusiveFiles` decides ownership by the most specific root.
     src: 'framwork/.agents',
     dest: '.agents',
     commandsSubdir: null,
@@ -93,6 +93,7 @@ export const PROVIDERS = {
     src: 'framwork/.agents',
     dest: '.agents',
     commandsSubdir: null,
+    commandsPattern: 'skills/{name}/SKILL.md',
     skillsSubdir: 'skills',
     agentsSubdir: 'agents',
     agentsSrc: 'framwork/.zcode',
