@@ -17,8 +17,11 @@ CI runs only its pure parts (`scripts/tests/bench.test.cjs`) and `--dry-run`.
    the `codeadd-docs` MCP server in `.mcp.json` is pointed at the same CLI, and Claude Code may use
    either without asking, so the framework's graph search reads the candidate's code.
 3. Drives the flow headless, one session per command, as a bot would (`agent-mode/README.md`):
-   every question gets `recommended`, a question is answered in the same session, and the run ends
-   at the publish question. `/add-done` and `/add-pull-request` never run, and nothing reaches GitHub.
+   every question gets `recommended`, and `standard`, `lean` and `hotfix` end at the publish
+   question (`/add-done` and `/add-pull-request` never run, nothing reaches GitHub). `full`
+   declines publish to take the local merge route, runs `/add-review` and `/add-done` against the
+   local bare `origin` with `gh` neutralized (`GH_BIN` -> `no-gh.cjs`, tokens cleared, `Bash(gh:*)`
+   excluded), and never pushes to GitHub or opens a PR.
 4. Runs the fixture's hidden acceptance tests (the agent never sees them) and the project's own tests.
 5. Appends one JSON line to `.bench/results.jsonl` (gitignored).
 
@@ -47,11 +50,12 @@ only, a cap per call, default US$ 5). Start with `--runs 1`. Antigravity has no 
 | `standard` | `/add-new` → `/add-plan` → `/add-build` |
 | `lean` | `/add-new` → `/add-build` |
 | `hotfix` | `/add-hotfix` |
+| `full` | `/add-new` → `/add-plan` → `/add-build` → `/add-review` → `/add-done` (local merge) |
 
 `fixtures/notes-api/` is a small Node HTTP API with no dependencies. `tasks.json` holds the prompt for
 each task and the acceptance files that judge it:
 
-- `tags` (feature, `standard` and `lean`): tags on notes, normalised, validated and filterable.
+- `tags` (feature, `standard`, `lean` and `full`): tags on notes, normalised, validated and filterable.
 - `missing-note` (bug, `hotfix`): an unknown note id answers 200 instead of 404.
 
 A new fixture is a folder with `project/`, `acceptance/` and `tasks.json`. The acceptance tests read
@@ -80,10 +84,15 @@ To compare a change with the runs before it (Claude Code only):
 node scripts/bench/measure.cjs                     # the last 3 runs, /add-build
 node scripts/bench/measure.cjs --last 6 --stage add-plan
 node scripts/bench/measure.cjs --stage add-plan --tokens   # and where the tokens went
+node scripts/bench/measure.cjs --stage add-review --tokens # acceptance, cost, turns, files read
+node scripts/bench/measure.cjs --stage add-done --tokens   # includes on-demand route parts read
 ```
 
 `--tokens` adds, per run, the tokens of the main thread and of each subagent (input, cache written,
 cache read, output; each message counted once) and every file the main thread read more than once.
+For `--stage add-review` and `--stage add-done`, `--tokens` also reports `acceptance`, the full
+sorted list of files read by the main thread (tagging `[on-demand]` reference parts), and a
+`route parts read` summary line.
 
 For each run it prints the command's cost, the turns the provider reported, the turns that called a
 tool and how many of those held a single call, the subagents dispatched, the calls to

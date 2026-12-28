@@ -111,7 +111,6 @@ describe('landing plugin & generic Skills: handoff', () => {
         'framwork/.cursor/commands/add-plan.md',
         'framwork/.opencode/commands/add-plan.md',
         'framwork/.agents/skills/add-plan/SKILL.md',
-        'framwork/.antigravity/skills/add-plan/SKILL.md',
         'framwork/.claude/commands/add-build.md',
         'framwork/.agents/skills/add-build/SKILL.md',
         'framwork/.claude/commands/add-review.md',
@@ -126,6 +125,65 @@ describe('landing plugin & generic Skills: handoff', () => {
         expect(content, `${rel} missing Skills: handoff`).toContain('- Skills:');
         expect(content, `${rel} leaked html comment`).not.toContain('<!-- uses:');
       }
+    });
+
+    it('invokes feature-skills.cjs and passes FEATURE_SKILLS_AUDIT across source and all 6 provider layouts', () => {
+      for (const rel of [
+        'framwork/.codeadd/commands/add-plan.md',
+        'framwork/.codeadd/commands/add-build.md',
+        'framwork/.codeadd/commands/add-review.md',
+      ]) {
+        const src = read(rel);
+        expect(src, `${rel} missing feature-skills.cjs`).toContain('feature-skills.cjs');
+        expect(src, `${rel} missing FEATURE_SKILLS_AUDIT`).toContain('FEATURE_SKILLS_AUDIT');
+        expect(src, `${rel} missing - Skills:`).toContain('- Skills:');
+        expect(src, `${rel} hardcodes add--landing-pages`).not.toContain('add--landing-pages');
+      }
+
+      const qaFrag = read('framwork/.codeadd/fragments/qa-pipeline/add-review.md');
+      expect(qaFrag).toContain('FEATURE_SKILLS_AUDIT');
+
+      const uxAgentSrc = read('framwork/.codeadd/agents/ux-agent.md');
+      expect(uxAgentSrc).toContain('DOMAIN_SKILL=');
+      expect(uxAgentSrc).toContain('Domain Skill Rubric');
+
+      const compiledCommands = [
+        'framwork/.claude/commands/add-plan.md',
+        'framwork/.cursor/commands/add-plan.md',
+        'framwork/.opencode/commands/add-plan.md',
+        'framwork/.agents/skills/add-plan/SKILL.md',
+        'framwork/.claude/commands/add-build.md',
+        'framwork/.cursor/commands/add-build.md',
+        'framwork/.opencode/commands/add-build.md',
+        'framwork/.agents/skills/add-build/SKILL.md',
+        'framwork/.claude/commands/add-review.md',
+        'framwork/.cursor/commands/add-review.md',
+        'framwork/.opencode/commands/add-review.md',
+        'framwork/.agents/skills/add-review/SKILL.md',
+      ];
+      for (const rel of compiledCommands) {
+        const content = read(rel);
+        expect(content, `${rel} missing feature-skills.cjs`).toContain('feature-skills.cjs');
+        expect(content, `${rel} missing FEATURE_SKILLS_AUDIT`).toContain('FEATURE_SKILLS_AUDIT');
+        expect(content, `${rel} missing - Skills:`).toContain('- Skills:');
+        expect(content, `${rel} leaked html comment`).not.toContain('<!-- uses:');
+      }
+
+      const compiledUxAgents = [
+        'framwork/.claude/agents/ux-agent.md',
+        'framwork/.cursor/agents/ux-agent.md',
+        'framwork/.opencode/agents/ux-agent.md',
+        'framwork/.antigravity/agents/ux-agent.md',
+        'framwork/.zcode/agents/ux-agent.md',
+        'framwork/.codex/agents/ux-agent.toml',
+      ];
+      for (const rel of compiledUxAgents) {
+        const content = read(rel);
+        expect(content, `${rel} missing DOMAIN_SKILL=`).toContain('DOMAIN_SKILL=');
+        expect(content, `${rel} missing Domain Skill Rubric`).toContain('Domain Skill Rubric');
+      }
+
+      expect(fs.existsSync(path.join(CODEADD, 'plugins/landing/fragments'))).toBe(false);
     });
   });
 

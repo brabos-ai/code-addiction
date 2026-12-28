@@ -14,7 +14,6 @@
     },
     "codex": {
       "dir": "framwork/.agents",
-      "featureInjection": false,
       "agentsDir": "framwork/.codex",
       "commands": "skills/{name}/SKILL.md",
       "skills": "skills/{name}/SKILL.md",
@@ -29,7 +28,6 @@
     },
     "antigrav": {
       "dir": "framwork/.agents",
-      "commandsDir": "framwork/.antigravity",
       "agentsDir": "framwork/.antigravity",
       "commands": "skills/{name}/SKILL.md",
       "skills": "skills/{name}/SKILL.md",
@@ -72,7 +70,6 @@
     },
     "zcode": {
       "dir": "framwork/.agents",
-      "featureInjection": false,
       "agentsDir": "framwork/.zcode",
       "commands": "skills/{name}/SKILL.md",
       "skills": "skills/{name}/SKILL.md",

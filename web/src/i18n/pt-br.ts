@@ -430,7 +430,7 @@ export const ptBr: Strings = {
     },
     features: {
       heading: "Features opcionais",
-      intro: 'Features são comportamentos que você liga e desliga, injetados nos comandos por arquivos de fragmento (suportadas no Claude Code, Cursor, OpenCode e Antigravity; Codex e ZCode recebem padrões fixos, a menos que instalados junto com o Antigravity em <code class="font-mono text-sm">.agents/</code>). Ative ou desative com <code class="text-accent font-mono text-sm">npx codeadd features enable|disable &lt;name&gt;</code>.',
+      intro: 'Features são comportamentos que você liga e desliga, injetados nos comandos e capítulos de referência sob demanda por arquivos de fragmento (suportadas em todos os seis provedores: Claude Code, Codex, Cursor, OpenCode, Antigravity e ZCode). Ative ou desative com <code class="text-accent font-mono text-sm">npx codeadd features enable|disable &lt;name&gt;</code>.',
       enabledByDefault: "ativada por padrão",
       disabledByDefault: "desativada por padrão",
       injectedInto: "Injetada em:",
@@ -462,7 +462,7 @@ export const ptBr: Strings = {
       ],
       tellTitle: "O que você diz ao bot",
       quote: "Pegue o card do dark-mode-toggle, implemente e abra o PR para mim.",
-      footer: 'Funciona no Claude Code, no Cursor, no OpenCode e no Antigravity (Codex e ZCode mantêm o texto para humanos, a menos que instalados junto com o Antigravity em <code class="font-mono">.agents/</code>). Projetos consumidores instalam apenas <code class="font-mono">.codeadd/agent-mode/result.schema.json</code>; as skills de orquestração (<code class="font-mono">codeadd-pm</code>, <code class="font-mono">codeadd-tech-lead</code>) e os guias por harness (<code class="font-mono">claude -p</code> e <code class="font-mono">agy -p</code>) ficam no repositório em <a href="https://github.com/brabos-ai/code-addiction/blob/main/agent-mode/README.md" class="font-mono text-accent underline underline-offset-2 hover:text-accent-dim">agent-mode/README.md</a>.',
+      footer: 'Funciona em todos os seis provedores suportados (Claude Code, Codex, Cursor, OpenCode, Antigravity e ZCode). Projetos consumidores instalam apenas <code class="font-mono">.codeadd/agent-mode/result.schema.json</code>; as skills de orquestração (<code class="font-mono">codeadd-pm</code>, <code class="font-mono">codeadd-tech-lead</code>) e os guias por harness (<code class="font-mono">claude -p</code> e <code class="font-mono">agy -p</code>) ficam no repositório em <a href="https://github.com/brabos-ai/code-addiction/blob/main/agent-mode/README.md" class="font-mono text-accent underline underline-offset-2 hover:text-accent-dim">agent-mode/README.md</a>.',
     },
     plugins: {
       heading: "Plugins",

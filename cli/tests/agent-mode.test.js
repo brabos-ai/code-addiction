@@ -224,9 +224,7 @@ describe('product agent mode', () => {
     const guide = fs.readFileSync(GUIDE, 'utf8');
     expect(guide).toContain('agent-mode/harnesses/claude-code.md');
     expect(guide).toContain('agent-mode/harnesses/antigravity.md');
-    expect(guide).toMatch(/Claude Code, Cursor, OpenCode, and Antigravity/);
-    expect(guide).toMatch(/Codex and ZCode/);
-    expect(guide).toMatch(/co-installed with Antigravity[\s\S]{0,160}bot wording/i);
+    expect(guide).toMatch(/all six supported providers \(Claude Code, Codex, Cursor, Antigravity, OpenCode,\s+and ZCode\)/);
     expect(guide).not.toMatch(/agy -p[\s\S]{0,80}out of\s+scope/i);
   });
 

@@ -13,6 +13,7 @@
 - command: /add-done
 - script: qa-preflight.cjs
 - script: qa-evidence.cjs
+- script: feature-skills.cjs
 -->
 
 <!--
@@ -261,7 +262,7 @@ judge re-derives coverage; both consume the table as given.
 
 ### STEP qa-pipeline.dispatch-judges Dispatch the judge pair
 
-**DISPATCH AGENTS: `@ux-agent` (review mode) ∥ `@qa-agent`** — one pair per SF, PARALLEL, WAIT-ALL.
+**DISPATCH AGENTS: `@ux-agent` (review mode) ∥ `@qa-agent`** (first prompt line: run Domain Skills Bootstrap first) — one pair per SF, PARALLEL, WAIT-ALL. Start each prompt with `Run Domain Skills Bootstrap first: node .codeadd/scripts/feature-skills.cjs --inline "<feature docs dir>"` (fill dir + `SFxx` on epic), never waive.
 
 Split the work strictly by the **Axis ownership** table in
 `{{skill:add--qa/SKILL.md}}` — that table is canonical and no axis is judged
@@ -277,7 +278,7 @@ Each dispatch passes:
 - the `run-NNN` evidence dirs that judge owns per the table (`@ux-agent` → `screenshots/`; `@qa-agent` → `screenshots/` + `computed-styles/` + axe results + the assertion roll-up + console/network artifacts);
 - the STEP qa-pipeline.coverage-reconciliation reconciliation table (identical copy to both) and the seed output the preflight parsed (identical copy to both: `identity` and `data`, env var names only);
 - **`RELATED_WORK` from STEP add-review.baseline** — the deliveries that last changed these files, ids with one line each. **Never blank** — `none` when the graph answered and had no match, `NOT VERIFIED` plus the reason when it could not be reached. A judge that does not know a file was rewritten two deliveries ago judges it as though it were new;
-- **Domain Skills (`${FEATURE_SKILLS}`, if not `none`)** — load each listed skill and apply its audit rubric within this judge's owned axes;
+- **Domain Skills (verbatim `${FEATURE_SKILLS_AUDIT}`, if not `none`)** — load each listed skill and apply its audit rubric within this judge's owned axes;
 - `{{skill:add--qa/SKILL.md}}` — rubric, severity scale, finding schema.
 
 Mode (both judges):

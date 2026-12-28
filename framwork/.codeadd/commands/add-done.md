@@ -4,22 +4,29 @@
 - skill: add--doc-schemas
 - skill: add--delivery-mode (conditional)
 - skill: add--human-interaction (conditional)
-- skill: add--doc-schemas/references/delivery-index.md
+- skill: add--doc-schemas/references/add-done-resume-route.md
+- skill: add--doc-schemas/references/add-done-recovery-route.md
+- skill: add--doc-schemas/references/add-done-hotfix-receipt.md
+- skill: add--doc-schemas/references/add-done-epic-validation.md
+- skill: add--doc-schemas/references/add-done-promote-qa.md
+- skill: add--doc-schemas/references/add-done-ask-route.md
+- skill: add--doc-schemas/references/add-done-pr-route.md
+- skill: add--doc-schemas/references/delivery-index.md (conditional)
 - skill: add--ecosystem
 - skill: add--final-report
-- skill: add--id-convention
 - skill: add--wiki-maintenance
 - command: /add-build
 - mention: /add-new
 - mention: add--knowledge-discovery
-- command: /add-pull-request
+- command: /add-pull-request (conditional)
 - command: /add-hotfix
 - command: /add-review
 - command: /add-wiki
 - script: converge-gates.cjs
-- script: delivered.cjs
+- script: delivered.cjs (conditional)
+- script: doc-gate.cjs
 - script: done.cjs
-- script: hotfix-gates.cjs
+- script: hotfix-gates.cjs (conditional)
 - script: qa-evidence.cjs
 -->
 
@@ -57,7 +64,7 @@ IF BRANCH_TYPE = unknown:
   ⛔ DO NOT USE: Bash for git operations
   ✅ DO: Show error and stop
 
-IF BRANCH_TYPE = feature AND QA promotion is unresolved or failed (`QA_PROMOTION_STATUS=skipped` is resolved: the user chose it at branch 5):
+IF BRANCH_TYPE = feature AND QA promotion is unresolved or failed (`QA_PROMOTION_STATUS=skipped` is resolved):
   ⛔ DO NOT USE: Write to create changelog.md
   ⛔ DO NOT USE: Bash for done.cjs --merge
   ⛔ DO NOT USE: Bash for gh pr merge — the PR route is a merge too
@@ -76,11 +83,6 @@ ALWAYS:
 <!-- feature:agent-mode:interaction -->
 <!-- /feature:agent-mode:interaction -->
 <!-- /slot:agent-mode.interaction -->
-
-## Required Skills
-
-- `{{skill:add--doc-schemas/SKILL.md}}` — schemas, IDs, validation gate
-- `{{skill:add--id-convention/SKILL.md}}` — branch/ID format
 
 ---
 
@@ -191,81 +193,11 @@ IF PR_STATE IS no-gh:
 
 ### STEP add-done.resume-route The Resume Route — written, pushed, merge refused
 
-Reached from STEP add-done.pr-route's second row. **Every gate below still applies in full** — a
-delivery is not exempt from grading because someone tried to merge it once. What
-changes is that four STEPs already ran and must not run again:
-
-| STEP | Normal | Resume |
-|---|---|---|
-| 4 | The gates | **Unchanged.** They all still run |
-| 5 | Validate and promote QA evidence | **Skipped.** The promotion already ran |
-| STEP add-done.complement-changelog | Generate the changelog | **Skipped.** Committed by STEP add-done.document's commit |
-| STEP add-done.wiki | Update the wiki | **Skipped.** Same commit |
-| STEP add-done.rebuild-docs-knowledge | Rebuild the docs index | **Runs.** The index is a gitignored cache of the user's own markdown, not something a commit carries — a skipped rebuild leaves it describing the tree before this delivery |
-| STEP add-done.write-delivery-index | Write the index entry | **Skipped.** The entry is on the branch |
-| 8 | Merge | The only work left |
-
-⛔ **STEP add-done.promote-qa is skipped rather than re-run, and that is not caution.** Promotion is
-idempotent, so a second run is safe — and therefore indistinguishable from a
-first. A reported skip is evidence that the step already happened; a silent safe
-re-run is not.
-
-**What is left to find out is why the merge was refused.** The branch state is
-correct and nothing here repairs it. Report the reason from
-`gh pr view --json mergeStateStatus,mergeable` in STEP add-done.complete, alongside which STEPs
-this run skipped.
+On **Resume** (from STEP add-done.pr-route), read `{{skill:add--doc-schemas/references/add-done-resume-route.md}}` now and follow it.
 
 ### STEP add-done.recovery-route The Recovery Route — merged, never indexed
 
-Reached from STEP add-done.pr-route's bottom row. Work reached `main` and left no record. Stopping
-there would make the index quietly wrong about a delivery that shipped — the same
-lie as indexing work that never landed, in the other direction.
-
-This route runs **on `main`**, so `done.cjs` cannot be used at all: its context
-mode needs a `[NNNN][L]` in the branch name and its merge mode refuses to run on
-`main`.
-
-1. **Resolve the feature from the merge commit's own diff**, matching
-   `.codeadd/docs/features/[NNNN][L]-*/`. This is the resolution STEP add-done.resolve-dir already applies to
-   `CHANGED_FILES`, pointed at a commit instead of a branch.
-2. **Take the delivery facts from the merge commit**, not from a branch diff:
-
-```bash
-git diff --name-status <merge-commit>^1 <merge-commit>
-```
-
-   The first-parent diff is the whole delivery, whether the PR was merged or
-   squashed. ⛔ **Never `git show` on a merge commit:** it has two parents, so
-   `git show` prints a combined diff — often smaller than the delivery, sometimes
-   empty — and the entry and the changelog would record a wrong file list in
-   silence.
-3. Write the entry and the changelog, commit them on `main`, and push.
-
-```
-IF THE DIFF NAMES MORE THAN ONE .codeadd/docs/features/[NNNN][L]-*/ DIRECTORY:
-  ⛔ DO NOT: Pick one and continue
-  ⛔ DO NOT: Write an entry for the first match
-  ✅ DO: Print every candidate and ask which delivery this is, then STOP
-```
-
-   An epic merge touches several subfeature directories at once. Every other
-   resolver in this repository stops on ambiguity rather than guessing, and this
-   one decides which feature a delivery is filed under.
-
-```
-IF THE MERGE COMMIT CANNOT BE RESOLVED:
-  ⛔ DO NOT USE: Bash for delivered.cjs write
-  ⛔ DO NOT: Reconstruct the diff from plan.md instead of from git
-  ✅ DO: Report it and STOP — an entry derived from a plan records intent, not delivery
-```
-
-⛔ **Recovery NEVER merges.** It runs `done.cjs --merge` on nothing and calls
-`gh pr merge` on nothing: the merge already happened, which is the condition that
-put this run here.
-
-**Report in STEP add-done.complete that the run took the recovery route, and why the entry landed
-after the merge rather than before it.** An entry whose commit sits after the
-delivery it describes is fine; one that hides how it got there is not.
+On **Recovery** (never merges), read `{{skill:add--doc-schemas/references/add-done-recovery-route.md}}` now and follow it.
 
 ---
 
@@ -290,7 +222,7 @@ delivery it describes is fine; one that hides how it got there is not.
 node .codeadd/scripts/converge-gates.cjs "${DIR}"
 ```
 
-**SKIP this call entirely if `BRANCH_TYPE` ≠ `feature`.** Parse `GATE_REVIEW`, `GATE_QA_BASELINE`, `GATE_EPIC`, `GATE_COVERAGE`, `GATE_LEDGER`, `REVIEW_PATH`, `REVIEW_SOURCE`, `QA_FEATURE_STATE`, `BASELINE`, `EPIC_PENDING`, `COVERAGE_UNCOVERED`, `GATE_REVIEW_DETAIL`, `GATE_QA_BASELINE_DETAIL`, `GATE_EPIC_DETAIL`, `GATE_COVERAGE_DETAIL`, and `GATE_LEDGER_DETAIL` from its output. **These fields are the sole source of truth for whether STEP add-done.quality-gate-verification, STEP add-done.validate-epic-md, STEP add-done.validate-coverage and STEP add-done.validate-build-ledger pass.** The script computes FIVE gates; every one of them is read below. DO NOT re-derive a verdict by reading `review-NNN.md`, `epic.md`, `plan.md` or `build-ledger.md` and counting/parsing them yourself — that restates the gate the script exists to own.
+**SKIP this call entirely if `BRANCH_TYPE` ≠ `feature`.** Parse `GATE_REVIEW`, `GATE_QA_BASELINE`, `GATE_EPIC`, `GATE_COVERAGE`, `GATE_LEDGER`, `REVIEW_PATH`, `REVIEW_SOURCE`, `QA_FEATURE_STATE`, `BASELINE`, `WORKING_BASELINE`, `EPIC_PENDING`, `COVERAGE_UNCOVERED`, `GATE_REVIEW_DETAIL`, `GATE_QA_BASELINE_DETAIL`, `GATE_EPIC_DETAIL`, `GATE_COVERAGE_DETAIL`, and `GATE_LEDGER_DETAIL` from its output. **These fields are the sole source of truth for whether STEP add-done.quality-gate-verification, STEP add-done.validate-epic-md, STEP add-done.validate-coverage and STEP add-done.validate-build-ledger pass.** The script computes FIVE gates; every one of them is read below. DO NOT re-derive a verdict by reading `review-NNN.md`, `epic.md`, `plan.md` or `build-ledger.md` and counting/parsing them yourself — that restates the gate the script exists to own.
 
 ### STEP add-done.quality-gate-verification Quality Gate Verification (FEATURE BRANCHES ONLY)
 
@@ -331,7 +263,7 @@ or `skipped`.**
 
 ⛔ **Reading `GATE_QA_BASELINE` is MANDATORY.** The preflight emits it and it is the gate whose silent loss let a feature whose evidence no longer matched its review reach the merge. Ignoring a computed gate is worse than never computing it.
 
-**This is the EARLY, read-only check, NOT a replacement for STEP add-done.promote-qa.** The preflight's own `qa-evidence.cjs validate` runs read-only and proves nothing about promotion; STEP add-done.promote-qa STILL runs `qa-evidence.cjs validate` again immediately before `promote`, and that second run remains the one that gates finalization — except on `GATE_QA_BASELINE=skipped`, where branch 5 already set `QA_PROMOTION_STATUS=skipped` and the STEP runs neither call.
+**This is the EARLY, read-only check, NOT a replacement for STEP add-done.promote-qa.** The preflight's own `qa-evidence.cjs validate` runs read-only and proves nothing about promotion; STEP add-done.promote-qa STILL runs `qa-evidence.cjs validate` again immediately before `promote`, and that second run remains the one that gates finalization — except when `QA_PROMOTION_STATUS=skipped` (branch 5, or STEP add-done.promote-qa when `BASELINE=none` and `WORKING_BASELINE=none`), where the STEP runs neither call.
 
 `GATE_REVIEW` not `ok`, or `GATE_QA_BASELINE` neither `ok` nor `skipped` → **BLOCKED**. Never infer a baseline or compare dates. STEP add-done.promote-qa performs the exact filesystem equality and promotion checks through `qa-evidence.cjs`.
 
@@ -345,69 +277,13 @@ or `skipped`.**
 
 ### STEP add-done.hotfix-review-receipt Hotfix Review Receipt (HOTFIX BRANCHES ONLY)
 
-**SKIP this substep entirely if `BRANCH_TYPE` ≠ `hotfix`.** Feature gates stay on `converge-gates.cjs`. Refactor/chore/docs stay ungated here.
-
-The `Closed out` route already stopped at STEP add-done.detect-branch — this gate never reruns after delivery is indexed and merged.
-
-Run `hotfix-gates.cjs` against the resolved hotfix directory. **Normal and Resume** — validate the current working tree before any close-out write:
-
-```bash
-node .codeadd/scripts/hotfix-gates.cjs review-validate "${DIR}"
-```
-
-**Recovery** — validate the merge commit tree, not today's `main`:
-
-```bash
-node .codeadd/scripts/hotfix-gates.cjs review-validate "${DIR}" --tree "${PR_MERGE_COMMIT}"
-```
-
-Use the merge commit SHA the probe already emitted. Never `HEAD` of current `main`.
-
-**GATE CHECK (hotfix only): `HOTFIX_REVIEW` must be `ok`.**
-
-| Verdict | Action |
-|---|---|
-| `ok` | Proceed |
-| `missing`, `malformed` | STOP. Show `DETAIL`. Instruct the user to rerun `/add-hotfix` so its own review becomes current |
-| `stale`, `blocked` | STOP. Show `DETAIL`. Instruct the user to rerun `/add-hotfix` on the same branch — it resumes at the short review (STEP add-hotfix.resume-review), not the full hotfix. In the Recovery route (on `main`, branch already merged) there is no branch to resume: report `DETAIL` and STOP |
-
-Never send a hotfix to `/add-review`.
-
-**IF BLOCKED:**
-- ⛔ DO NOT USE: Write to create changelog.md
-- ⛔ DO NOT USE: Bash for done.cjs --merge
-- ⛔ DO NOT USE: Bash for gh pr merge — the PR route is a merge too
-- ⛔ DO NOT USE: Write on .codeadd/docs/delivered.jsonl
-- ✅ DO: Show `HOTFIX_REVIEW` and `DETAIL`, then STOP
+SKIP if `BRANCH_TYPE` ≠ `hotfix`. On `hotfix`, read `{{skill:add--doc-schemas/references/add-done-hotfix-receipt.md}}` now and follow it.
 
 ---
 
 ### STEP add-done.validate-epic-md Validate Epic.md (FEATURE BRANCHES ONLY)
 
-**SKIP if `BRANCH_TYPE` ≠ `feature`.**
-
-**GATE CHECK (feature only): `GATE_EPIC` must be `ok`.** `ok` covers both "every subfeature done" and "no `epic.md` at all" — a feature with no epic is not an incomplete one.
-
-**IF `GATE_EPIC` is `missing`, `broken`, or `not-probed`:**
-
-```
-Incomplete Epic!
-${GATE_EPIC_DETAIL}
-
-Pending: ${EPIC_PENDING}
-
-Run /add-build to implement the next subfeature.
-```
-
-`GATE_EPIC_DETAIL` is already a full sentence (`Subfeature(s) not done: SF02`) — print it as one, never under a second label. `EPIC_PENDING` is the bare comma-separated id list.
-
-**IF INCOMPLETE:**
-- ⛔ DO NOT USE: Write to create changelog.md
-- ⛔ DO NOT USE: Bash for done.cjs --merge
-- ⛔ DO NOT USE: Bash for gh pr merge — the PR route is a merge too
-- ✅ DO: Show pending subfeatures and STOP
-
-**IF `GATE_EPIC=ok`:** Proceed normally.
+SKIP if `BRANCH_TYPE` ≠ `feature`. If `GATE_EPIC=ok`, proceed. Otherwise read `{{skill:add--doc-schemas/references/add-done-epic-validation.md}}` now and follow it.
 
 ---
 
@@ -496,39 +372,20 @@ same rule STEP add-done.validate-coverage applies to an absent coverage table.
 
 ### STEP add-done.validate-knowledge-record Validate the Knowledge Record (FEATURE AND HOTFIX BRANCHES)
 
-**GATE CHECK: the delivery's `about.md` carries a non-empty `## TL;DR` AND at least one `## Relations` line.**
+**GATE CHECK: `${DIR}/about.md` must have a non-empty `## TL;DR` and at least one `## Relations` line (`- <type> [[<id>]]` or `None`).**
 
-Read `${DIR}/about.md` and check both halves:
+Run `doc-gate.cjs`:
 
-| Half | Passes when | Fails when |
-|---|---|---|
-| TL;DR | `## TL;DR` exists and the text under it is not empty | the heading is absent, or present with nothing under it |
-| Relations | `## Relations` carries at least one `- <type> [[<id>]]` line, or the single word `None` | the section is absent, or present with nothing under it |
-
-```
-IF EITHER HALF FAILS:
-  ⛔ DO NOT USE: Write to create changelog.md
-  ⛔ DO NOT USE: Bash for done.cjs --merge
-  ⛔ DO NOT USE: Bash for gh pr merge — the PR route is a merge too
-  ⛔ DO NOT: Write the TL;DR or the relation yourself to clear the gate
-  ✅ DO: Name which half failed, show the document path, and report BLOCKED
+```bash
+node .codeadd/scripts/doc-gate.cjs --knowledge-record "${DIR}/about.md"
 ```
 
-⛔ **AN EMPTY `## TL;DR` HEADING SATISFIES NOTHING.** The TL;DR is what a graph
-search returns so an agent can discard this work item without opening it, and a
-heading with nothing under it rejects nothing. A `## Relations` section that
-exists and is empty fails the same way — `None` is an assertion that the work
-connects to nothing, an empty section is a question.
-
-**Why this gate and not a reminder.** The framework's own graph does not rot
-because the build refuses to pass. This is that, for a user's documents: without
-it the format decays into an optional section nobody fills, which is exactly
-what happened to the relationship template this format replaced.
-
-**The user writes the missing half, not this command.** `/add-new` and
-`/add-hotfix` write `## Relations` from their own discovery results; a delivery
-that reached close-out without one went around them, and inventing the content
-here would record a relationship nobody can reproduce.
+**IF `KNOWLEDGE_RECORD=broken` (missing/unreadable `about.md`, or empty/missing `## TL;DR` or `## Relations`) → BLOCKED:**
+- ⛔ DO NOT USE: Write to create changelog.md
+- ⛔ DO NOT USE: Bash for done.cjs --merge
+- ⛔ DO NOT USE: Bash for gh pr merge — the PR route is a merge too
+- ⛔ DO NOT: Write the missing half yourself — `/add-new` and `/add-hotfix` own `## Relations`
+- ✅ DO: Name what failed (`DETAIL`, `TLDR` / `RELATIONS`), show `${DIR}/about.md`, and report BLOCKED
 
 ---
 
@@ -536,24 +393,9 @@ here would record a relationship nobody can reproduce.
 
 **SKIP this STEP entirely if `BRANCH_TYPE` is not `feature`.** Set `QA_PROMOTION_STATUS=skipped` and continue to STEP add-done.document.
 
-**SKIP this STEP's calls too when STEP add-done.validate branch 5 set `QA_PROMOTION_STATUS=skipped`** (`GATE_QA_BASELINE=skipped`: no working QA run exists). Run neither `validate` nor `promote`, promote nothing, and continue to STEP add-done.document. `BASELINE=none` against a leftover working run is exactly the case that would otherwise fail `validate` with no way out.
+**SKIP this STEP's calls too** — set `QA_PROMOTION_STATUS=skipped`, run neither `validate` nor `promote`, and continue to STEP add-done.document — when STEP add-done.validate branch 5 set `QA_PROMOTION_STATUS=skipped` (`GATE_QA_BASELINE=skipped`), OR when `BASELINE=none` and `WORKING_BASELINE=none` from `converge-gates.cjs` (no working QA run exists). Do NOT skip when `BASELINE=none` and `WORKING_BASELINE` is not `none` (a leftover working run exists): read the chapter so `qa-evidence.cjs validate` fails.
 
-For a feature branch, `QA_BASELINE` from STEP add-done.validate is the only promotion manifest. Run in this exact order:
-
-1. Execute `node .codeadd/scripts/qa-evidence.cjs validate "${DIR}" "${QA_BASELINE}"`.
-2. Require exact per-scope equality between the review baseline and the current highest working runs. A newer run, missing scope, malformed ID, incomplete source, report-number mismatch, or schema-invalid report blocks finalization.
-3. Execute `node .codeadd/scripts/qa-evidence.cjs promote "${DIR}" "${QA_BASELINE}"` only after validation succeeds.
-4. Parse every `ACTION`, `SCOPE`, `FINAL`, and `FINAL_REPORT` line for STEP add-done.document and STEP add-done.preview.
-5. Set `QA_PROMOTION_STATUS=passed`. `BASELINE=none` with no working runs is a valid no-op.
-
-Promotion copies each complete working run to `_tests/final/run-NNN/` through a temporary sibling and rename. Existing byte-identical snapshots are no-ops; different content at the same final run ID is an immutable conflict. Findings and severity are preserved verbatim — `final` means reviewed delivery evidence, not clean QA.
-
-**IF either script call fails:**
-- ⛔ DO NOT USE: Write to create `changelog.md`
-- ⛔ DO NOT USE: Bash for `done.cjs --merge`
-- ✅ DO: Surface the exact script error. For baseline drift, require `/add-review`; for incomplete/conflicting evidence, require correction before retrying `/add-done`
-
-Do NOT stage, commit, push, move, or delete evidence here. **`done.cjs` owns every LOCAL git write on both routes** — the PR route calls its `--commit-push` and `--cleanup` modes — and promotion remains retry-safe.
+Otherwise read `{{skill:add--doc-schemas/references/add-done-promote-qa.md}}` now and follow it.
 
 ---
 
@@ -687,21 +529,7 @@ IF out-of-scope detected, append to about.md:
 Append feature-level `decisions.jsonl` entries into the project-central `.codeadd/docs/decisions.jsonl`, deduplicating by `ts`.
 
 ```bash
-FEAT_DECISIONS="${DIR}/decisions.jsonl"
-CENTRAL=".codeadd/docs/decisions.jsonl"
-
-if [ -f "$FEAT_DECISIONS" ]; then
-  mkdir -p "$(dirname "$CENTRAL")"
-  if [ -f "$CENTRAL" ]; then
-    while IFS= read -r line; do
-      ts=$(echo "$line" | grep -o '"ts":"[^"]*"' | head -1)
-      grep -q "$ts" "$CENTRAL" 2>/dev/null || echo "$line" >> "$CENTRAL"
-    done < "$FEAT_DECISIONS"
-  else
-    cp "$FEAT_DECISIONS" "$CENTRAL"
-  fi
-  echo "DECISIONS_CONSOLIDATED: $(wc -l < "$FEAT_DECISIONS") entries -> $CENTRAL"
-fi
+node .codeadd/scripts/done.cjs --consolidate-decisions "${DIR}"
 ```
 
 ---
@@ -855,7 +683,7 @@ IF delivered.cjs EXITS 1:
 
 ⛔ DO NOT USE: Bash for git add/commit/push in this substep. **`done.cjs` owns every LOCAL git write on both routes**, exactly as it does for the changelog and the wiki.
 
-<!-- slot:docs-pruning.prune fallback="fallbacks/empty.md" -->
+<!-- slot:docs-pruning.prune owner="add-done" fallback="fallbacks/empty.md" -->
 <!-- feature:docs-pruning:prune -->
 <!-- /feature:docs-pruning:prune -->
 <!-- /slot:docs-pruning.prune -->
@@ -899,114 +727,16 @@ an omission to close.
 
 ### STEP add-done.ask-branch-stop The ASK Branch [STOP]
 
-Taken when STEP add-done.local-route's table said **ASK** — no PR exists and either no `Publish:` line
-was ever written, or one was written naming a PR that is now gone or closed
-unmerged. **These are not the same as a decline, and that distinction is the
-whole reason the record exists.**
-
-State which of the three it is, then ask:
-
-```
-No PR is open for this branch.
-  <no record>          — the build never reached its publish step, so nobody was asked.
-  <record, PR missing> — the build recorded <VALUE> but that PR is gone.
-  <PR closed unmerged> — <PR_URL> was closed without merging.
-
-Merge locally, or open a PR first?
-```
-
-```
-IF THE USER HAS NOT ANSWERED:
-  ⛔ DO NOT USE: Bash for done.cjs --merge
-  ⛔ DO NOT USE: Bash for gh pr merge
-  ⛔ DO NOT: Pick the local route because it is the older default
-  ✅ DO: Ask, and WAIT
-```
-
-| Answer | Go to |
-|---|---|
-| Merge locally | STEP add-done.local-merge |
-| Open a PR first | Say so and STOP — `{{cmd:add-pull-request}}` opens it, then re-run this command, which will route to STEP add-done.pr-merge |
+Taken ONLY when STEP add-done.local-route chose **ASK**: read `{{skill:add--doc-schemas/references/add-done-ask-route.md}}` now and follow it.
 
 ### STEP add-done.pr-merge The PR Route
 
-Taken when `PR_STATE=open`. The forge owns the merge, so its rules — required
-reviews, required checks, protected branches — are the ones that apply.
-
-```bash
-node .codeadd/scripts/done.cjs --commit-push
-```
-
-If it exits 1 with `DIRTY_UNRELATED=<path>` lines, nothing was staged: report the list and STOP, as at STEP add-done.collect.
-
-STEP add-done.document's documents land on the branch and CI is re-triggered on the new commit.
-**That commit has not been tested yet**, which is the whole reason the next two
-items exist.
-
-<!-- slot:agent-mode.ci-watch fallback="fallbacks/agent-mode.add-done.ci-watch.md" -->
-<!-- feature:agent-mode:ci-watch -->
-<!-- /feature:agent-mode:ci-watch -->
-<!-- /slot:agent-mode.ci-watch -->
-
-Then, **before reading the verdict**, compare the SHA:
-
-```bash
-gh pr view --json headRefOid --jq .headRefOid    # must equal:
-git rev-parse HEAD
-```
-
-⛔ **REFUSE a verdict from any other SHA.** A green check is evidence only for
-the commit it ran on. Without this the command reads yesterday's green run and
-calls today's untested code gated — the same class of lie as a gate that invokes
-a script that does not exist, and harder to see, because the output says pass.
-
-⛔ **Only `success` is a pass.** A `skipped`, `queued`, `neutral` or `cancelled`
-required check is the absence of evidence, and this gate treats absence exactly
-as it treats failure.
-
-**No required check configured at all → merge, and say so in the report.** A
-project with no workflows is not a project with a failing gate, and inventing a
-block there would make the PR route unusable.
-
-```bash
-gh pr merge --merge
-```
-
-⛔ **The method is deliberate.** `--merge` keeps every commit the build made
-readable on `main`; a squash flattens them into one line. Never drop the flag:
-`gh pr merge` run non-interactively errors without one. A repository that
-disallows merge commits refuses here, loudly — report the refusal below rather
-than switching method.
-
-Where the repository has auto-merge enabled, `gh pr merge --merge --auto` is the
-same guarantee without holding the session open, with the same deliberate flag.
-
-```bash
-node .codeadd/scripts/done.cjs --cleanup "$(gh pr view --json mergeCommit --jq .mergeCommit.oid)"
-```
-
-From a linked worktree the cleanup prints `WORKTREE_CLEANUP=DEFERRED` and `LOCAL_DELETE=DEFERRED`: the worktree and the local branch stay, and the `HINT=` line carries the commands to run from the primary checkout. Carry that line into STEP add-done.complete.
-
-The sha is passed because the merge creates a NEW commit on the server, and it
-is the commit that put the delivery on `main`. Passing it is what lets the
-cleanup prove the merge landed without deriving anything from local refs, which
-`gh pr merge` does not move.
-
-```
-IF THE MERGE IS REFUSED:
-  ⛔ DO NOT USE: Bash for done.cjs --cleanup
-  ⛔ DO NOT: Retry the merge with a different flag to get past the refusal
-  ✅ DO: Report the refusal reason from `gh pr view --json mergeStateStatus,mergeable` and STOP
-```
-
-The entry and the changelog then stay on the branch, absent from `main`, which is
-the honest state — and STEP add-done.pr-route routes the next run to **Resume**, which skips the
-three STEPs that already ran rather than writing their output twice.
+Taken ONLY when `PR_STATE=open`: read `{{skill:add--doc-schemas/references/add-done-pr-route.md}}` now and follow it.
 
 ### STEP add-done.local-merge The Local Route
 
-Taken when STEP add-done.local-route chose it: `PR_STATE` is `none` with a `declined`, `on-main` or
-`no-gh` record, or `gh` is unavailable.
+Taken when STEP add-done.local-route chose **Local route** (`PR_STATE` is `none` with a `declined`, `on-main` or
+`no-gh` record, or `gh` is unavailable), or when the ASK branch answered **Merge locally**.
 
 ```
 IF CHECKOUT IS linked:
@@ -1037,6 +767,10 @@ LOCAL git write on both routes** — the PR route calls its `--commit-push` and
 local git write: it asks the forge to merge, and touches no ref here. That is
 why it is the one call this command makes directly.
 
+<!-- slot:gitnexus.graph-reindex owner="add-done" fallback="fallbacks/empty.md" -->
+<!-- plugin:gitnexus:graph-reindex -->
+<!-- /plugin:gitnexus:graph-reindex -->
+<!-- /slot:gitnexus.graph-reindex -->
 
 **After merge, carry this into STEP add-done.complete — do NOT print it here:**
 - Wiki result from STEP add-done.wiki — pages touched, explicit no-op, or the "wiki not found" suggestion.
@@ -1044,11 +778,6 @@ why it is the one call this command makes directly.
 
 **Resolve the next activity here, state it at STEP add-done.complete:**
 READ skill `add--ecosystem` Main Flows section. Resolve whether the user stated a next goal for this work FIRST — a merged branch carries none of its own, and branch type alone says only what shipped. Then use the branch type and epic status. ⛔ DO NOT print it at this step — the report comes first and STEP add-done.complete owns it.
-
-<!-- slot:gitnexus.graph-reindex fallback="fallbacks/empty.md" -->
-<!-- plugin:gitnexus:graph-reindex -->
-<!-- /plugin:gitnexus:graph-reindex -->
-<!-- /slot:gitnexus.graph-reindex -->
 
 ---
 

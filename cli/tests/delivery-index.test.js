@@ -6,6 +6,7 @@ import path from 'node:path';
 
 import { FEATURES } from '../src/features.js';
 import { TOTAL_POINTS } from './helpers/agent-mode-points.js';
+import { withChapters } from './helpers/with-chapters.js';
 
 /**
  * Delivery index — the validation matrix for plan
@@ -53,6 +54,7 @@ const NATIVE_TEST = path.join(ROOT, 'scripts', 'tests', 'delivered.test.cjs');
 const FRAGMENT = path.join(CODEADD, 'fragments', 'docs-pruning', 'add-done.md');
 
 const cmd = (name) => read(CODEADD, 'commands', `${name}.md`);
+const cmdChapters = (name) => withChapters(cmd(name));
 const skill = (name) => read(CODEADD, 'skills', name, 'SKILL.md');
 
 /** The `<!-- uses: -->` block, read from raw source the way build.js reads it. */
@@ -156,7 +158,7 @@ describe('L2 — build integrity', () => {
   it('L2.3: add-done carries exactly two injection points — gitnexus and docs-pruning', () => {
     // agent-mode's own points (interaction, ci-watch, offer) are counted by the agent-mode suite.
     const onDone = SIDECAR().points.filter(
-      (p) => p.resource.kind === 'command' && p.resource.name === 'add-done' && p.name !== 'agent-mode',
+      (p) => (p.resource.owner || p.resource.name) === 'add-done' && p.name !== 'agent-mode',
     );
     expect(onDone).toHaveLength(2);
 
@@ -170,18 +172,20 @@ describe('L2 — build integrity', () => {
 
   it('L2.3: every add-done anchor still resolves in the built command', () => {
     // An anchor whose text no longer exists is the exact failure three edits to
-    // one file invite. Resolve each against the BUILT Claude command, which is
-    // what the installer injects into.
-    const built = read(ROOT, 'framwork', '.claude', 'commands', 'add-done.md');
+    // one file invite. Resolve each against the BUILT Claude target (command or
+    // reference chapter), which is what the installer injects into.
     const onDone = SIDECAR().points.filter(
-      (p) => p.resource.kind === 'command' && p.resource.name === 'add-done',
+      (p) => (p.resource.owner || p.resource.name) === 'add-done',
     );
     for (const p of onDone) {
+      const built = p.resource.kind === 'reference'
+        ? read(ROOT, 'framwork', '.claude', 'skills', ...p.resource.name.split('/'))
+        : read(ROOT, 'framwork', '.claude', 'commands', 'add-done.md');
       const hits = built.split('\n').filter((l) => l.trim() === p.anchor.text.trim()).length;
-      expect(hits, `anchor "${p.anchor.text}" does not resolve in the built add-done`)
+      expect(hits, `anchor "${p.anchor.text}" does not resolve in ${p.resource.name}`)
         .toBeGreaterThanOrEqual(p.anchor.ordinal);
       if (p.anchor.next) {
-        expect(built, `drift hint "${p.anchor.next}" is gone from add-done`).toContain(
+        expect(built, `drift hint "${p.anchor.next}" is gone from ${p.resource.name}`).toContain(
           p.anchor.next,
         );
       }
@@ -191,7 +195,7 @@ describe('L2 — build integrity', () => {
   it('L2.3: docs-pruning injects AFTER the entry write, never before it', () => {
     // F13's second refusal — never prune when no entry was written this run —
     // is only structurally satisfiable if the block lands after STEP 6 wrote it.
-    const source = cmd('add-done');
+    const source = cmdChapters('add-done');
     const pruning = SIDECAR().points.find(
       (p) => p.namespace === 'feature' && p.name === 'docs-pruning',
     );
@@ -278,7 +282,7 @@ describe('L2 — build integrity', () => {
 
 describe('L3 — command integration', () => {
   it('L3.1: add-done STEP 6 writes the entry and commits nothing itself', () => {
-    const c = cmd('add-done');
+    const c = cmdChapters('add-done');
     expect(c).toContain('delivered.cjs write');
     const step6 = c.slice(c.indexOf('## STEP add-done.document'), c.indexOf('## STEP add-done.preview'));
     expect(step6, 'STEP 6 does not author the index entry').toContain('delivered.cjs');
@@ -418,7 +422,7 @@ describe('L5.7 — every F-block landed', () => {
     ['F2  skill registration', () => usesBlock(skill('add--doc-schemas')).includes('delivery-index.md')],
     ['F3  delivered.cjs', () => exists(SCRIPT)],
     ['F4  delivered native suite', () => exists(NATIVE_TEST)],
-    ['F5  add-done STEP 6 write', () => cmd('add-done').includes('delivered.cjs write')],
+    ['F5  add-done STEP 6 write', () => cmdChapters('add-done').includes('delivered.cjs write')],
     // Scoped to the STEP 7 slice. An unscoped /STEP 7[\s\S]*find/ matches the
     // word "find" anywhere below STEP 7 and is green before F6 lands.
     ['F6  add-done STEP 7 preview', () => {

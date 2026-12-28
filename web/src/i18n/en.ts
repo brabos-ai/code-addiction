@@ -429,7 +429,7 @@ export const en = {
     },
     features: {
       heading: "Optional Features",
-      intro: 'Features are toggleable behaviors injected into commands via fragment files (supported on Claude Code, Cursor, OpenCode and Antigravity; Codex and ZCode receive baked defaults unless co-installed with Antigravity on <code class="font-mono text-sm">.agents/</code>). Enable or disable them with <code class="text-accent font-mono text-sm">npx codeadd features enable|disable &lt;name&gt;</code>.',
+      intro: 'Features are toggleable behaviors injected into commands and on-demand reference chapters via fragment files (supported across all six providers: Claude Code, Codex, Cursor, OpenCode, Antigravity and ZCode). Enable or disable them with <code class="text-accent font-mono text-sm">npx codeadd features enable|disable &lt;name&gt;</code>.',
       enabledByDefault: "enabled by default",
       disabledByDefault: "disabled by default",
       injectedInto: "Injected into:",
@@ -461,7 +461,7 @@ export const en = {
       ],
       tellTitle: "What you tell the bot",
       quote: "Take the dark-mode-toggle card, build it and open the PR for me.",
-      footer: 'Works on Claude Code, Cursor, OpenCode and Antigravity (Codex and ZCode keep human wording unless co-installed with Antigravity on <code class="font-mono">.agents/</code>). Consumer projects install only <code class="font-mono">.codeadd/agent-mode/result.schema.json</code>; the orchestration skills (<code class="font-mono">codeadd-pm</code>, <code class="font-mono">codeadd-tech-lead</code>) and harness guides for <code class="font-mono">claude -p</code> and <code class="font-mono">agy -p</code> live in the repository at <a href="https://github.com/brabos-ai/code-addiction/blob/main/agent-mode/README.md" class="font-mono text-accent underline underline-offset-2 hover:text-accent-dim">agent-mode/README.md</a>.',
+      footer: 'Works on all six supported providers (Claude Code, Codex, Cursor, OpenCode, Antigravity and ZCode). Consumer projects install only <code class="font-mono">.codeadd/agent-mode/result.schema.json</code>; the orchestration skills (<code class="font-mono">codeadd-pm</code>, <code class="font-mono">codeadd-tech-lead</code>) and harness guides for <code class="font-mono">claude -p</code> and <code class="font-mono">agy -p</code> live in the repository at <a href="https://github.com/brabos-ai/code-addiction/blob/main/agent-mode/README.md" class="font-mono text-accent underline underline-offset-2 hover:text-accent-dim">agent-mode/README.md</a>.',
     },
     plugins: {
       heading: "Plugins",

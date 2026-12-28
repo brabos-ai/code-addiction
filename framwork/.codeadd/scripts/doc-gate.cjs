@@ -8,9 +8,12 @@
 // caller.
 // ============================================
 // Usage:  node .codeadd/scripts/doc-gate.cjs <DOC_FILE> <SCHEMA> [DOCS_ROOT]
+//         node .codeadd/scripts/doc-gate.cjs --knowledge-record <DOC_FILE>
 // Output: GATE=pass|fail, then one `FAIL: <check> — <detail>` or
 //         `WARN: <check> — <detail>` line per finding.
-// Exit:   0 pass (warnings allowed), 1 fail, 2 usage.
+//         (--knowledge-record): KNOWLEDGE_RECORD=ok|broken, TLDR=...,
+//         RELATIONS=..., DETAIL=...
+// Exit:   0 pass/ok (warnings allowed), 1 fail/broken, 2 usage.
 //
 // WHAT IT CHECKS
 //   frontmatter  a `---` block opens on line 1 and closes
@@ -32,9 +35,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { DOCS_ROOT } = require('./docs-root.cjs');
+const { checkDocument } = require('./feature-skills.cjs');
 
 const BRANCH = /^[a-z]+\/[0-9]{4}[A-Z]-[a-z0-9-]+$/;
 const RELATION = /^- (caused_by|depends_on|part_of|links_to) \[\[([^\]\s]+)\]\](?: — .+)?$/;
+const KR_RELATION = /^- [^\s]+ \[\[[^\]\s]+\]\]/;
 
 function frontmatter(text) {
   const lines = String(text).split(/\r?\n/);
@@ -49,12 +54,23 @@ function frontmatter(text) {
   return fields;
 }
 
-function relationLines(text) {
+function sectionLines(text, headingRe) {
   const lines = String(text).split(/\r?\n/);
-  const start = lines.findIndex((l) => /^## Relations\s*$/.test(l));
+  let fence = false;
+  let start = -1;
+  for (let i = 0; i < lines.length; i += 1) {
+    if (/^```/.test(lines[i])) {
+      fence = !fence;
+      continue;
+    }
+    if (!fence && headingRe.test(lines[i])) {
+      start = i;
+      break;
+    }
+  }
   if (start === -1) return null;
   const out = [];
-  let fence = false;
+  fence = false;
   for (let i = start + 1; i < lines.length; i += 1) {
     const l = lines[i];
     if (/^```/.test(l)) fence = !fence;
@@ -63,6 +79,62 @@ function relationLines(text) {
     if (l.trim() !== '') out.push(l.trim());
   }
   return out;
+}
+
+function relationLines(text) {
+  return sectionLines(text, /^## Relations\s*$/);
+}
+
+function knowledgeRecordGate(docFile) {
+  let text;
+  try {
+    if (!fs.existsSync(docFile) || !fs.statSync(docFile).isFile()) {
+      return {
+        status: 'broken',
+        tldr: 'missing',
+        relations: 'missing',
+        detail: `missing or unreadable file: ${docFile}`,
+      };
+    }
+    text = fs.readFileSync(docFile, 'utf8');
+  } catch {
+    return {
+      status: 'broken',
+      tldr: 'missing',
+      relations: 'missing',
+      detail: `missing or unreadable file: ${docFile}`,
+    };
+  }
+  const tldr = sectionLines(text, /^## TL;DR\s*$/);
+  const rels = relationLines(text);
+
+  let tldrState = 'ok';
+  if (tldr === null) tldrState = 'missing';
+  else if (tldr.length === 0) tldrState = 'empty';
+
+  let relState = 'ok';
+  if (rels === null) relState = 'missing';
+  else if (rels.length === 0) relState = 'empty';
+  else if (!(rels.length === 1 && rels[0] === 'None') && !rels.some((l) => KR_RELATION.test(l))) {
+    relState = 'invalid';
+  }
+
+  const ok = tldrState === 'ok' && relState === 'ok';
+  const details = [];
+  if (tldrState !== 'ok') details.push(`TL;DR ${tldrState}`);
+  if (relState !== 'ok') {
+    details.push(
+      relState === 'invalid'
+        ? '## Relations has no - <type> [[<id>]] line or None'
+        : `## Relations ${relState}`,
+    );
+  }
+  return {
+    status: ok ? 'ok' : 'broken',
+    tldr: tldrState,
+    relations: relState,
+    detail: ok ? 'TL;DR and Relations present' : details.join('; '),
+  };
 }
 
 /** The `.codeadd/docs` folder above a document, or null. */
@@ -136,10 +208,27 @@ function gate(docFile, schema, docsRootArg) {
       else if (ids && !ids.has(m[2])) fail('relations', `[[${m[2]}]] is the id of no document`);
     }
   }
+
+  if (schema === 'feature-design' || schema === 'feature-plan') {
+    for (const detail of checkDocument(docFile, schema)) fail('feature-skills', detail);
+  }
   return findings;
 }
 
 function main(argv) {
+  if (argv[2] === '--knowledge-record') {
+    const docFile = argv[3];
+    if (!docFile || argv.length !== 4) {
+      process.stderr.write('Usage: doc-gate.cjs --knowledge-record <DOC_FILE>\n');
+      return 2;
+    }
+    const r = knowledgeRecordGate(docFile);
+    process.stdout.write(
+      `KNOWLEDGE_RECORD=${r.status}\nTLDR=${r.tldr}\nRELATIONS=${r.relations}\nDETAIL=${r.detail}\n`,
+    );
+    return r.status === 'ok' ? 0 : 1;
+  }
+
   const [docFile, schema, docsRootArg] = argv.slice(2);
   if (!docFile || !schema || argv.length > 5) {
     process.stderr.write('Usage: doc-gate.cjs <DOC_FILE> <SCHEMA> [DOCS_ROOT]\n');
@@ -157,4 +246,4 @@ function main(argv) {
 }
 
 if (require.main === module) process.exit(main(process.argv));
-module.exports = { frontmatter, relationLines, knownIds, findDocsRoot, gate, main };
+module.exports = { frontmatter, sectionLines, relationLines, knownIds, findDocsRoot, gate, knowledgeRecordGate, main };

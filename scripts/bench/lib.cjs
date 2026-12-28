@@ -10,10 +10,14 @@ const FLOWS = {
   standard: ['add-new', 'add-plan', 'add-build'],
   lean: ['add-new', 'add-build'],
   hotfix: ['add-hotfix'],
+  full: ['add-new', 'add-plan', 'add-build', 'add-review', 'add-done'],
 };
 
-/** Commands the benchmark never runs: they merge, push or open a PR. */
+/** Commands the benchmark never runs unless the flow explicitly includes them. */
 const NEVER = new Set(['add-done', 'add-pull-request']);
+
+const LOCAL_MERGE_DECLINE = 'No — do not push and do not open a PR. Record local merge (declined) and finish this command.';
+const LOCAL_MERGE_CHOOSE = 'Merge locally — do not open a PR.';
 
 const PROVIDERS = {
   // In a -p run the end of a turn is the end of the run, so nothing may move to the background.
@@ -78,8 +82,14 @@ function nextAction({ flow, stageIndex, result, answers, maxAnswers }) {
 
   if (result.status === 'needs-approval') {
     const question = `${result.reason || ''}\n${result.next_step || ''}`;
-    if (last && PUBLISH_QUESTION.test(question)) return { kind: 'end', outcome: 'reached-publish' };
+    if (last && commands[stageIndex] !== 'add-done' && PUBLISH_QUESTION.test(question)) return { kind: 'end', outcome: 'reached-publish' };
     if (answers >= maxAnswers) return { kind: 'end', outcome: 'too-many-questions' };
+    if (!last && commands.includes('add-done') && PUBLISH_QUESTION.test(question)) {
+      return { kind: 'answer', prompt: LOCAL_MERGE_DECLINE };
+    }
+    if (commands[stageIndex] === 'add-done' && PUBLISH_QUESTION.test(question)) {
+      return { kind: 'answer', prompt: LOCAL_MERGE_CHOOSE };
+    }
     return { kind: 'answer', prompt: 'recommended' };
   }
   if (result.status !== 'done') return { kind: 'end', outcome: result.status };
@@ -87,7 +97,7 @@ function nextAction({ flow, stageIndex, result, answers, maxAnswers }) {
 
   const expected = commands[stageIndex + 1];
   const named = commandOf(result.next_step);
-  if (named && NEVER.has(named)) return { kind: 'end', outcome: 'done' };
+  if (named && NEVER.has(named) && !commands.includes(named)) return { kind: 'end', outcome: 'done' };
   if (named === expected) return { kind: 'command', prompt: result.next_step.trim().split('\n')[0], stageIndex: stageIndex + 1 };
   const id = findWorkId(result.next_step, result.branch, result.reason);
   if (!id) return { kind: 'end', outcome: 'no-work-id' };
@@ -294,6 +304,8 @@ module.exports = {
   pointMcpAtCandidate,
   FLOWS,
   NEVER,
+  LOCAL_MERGE_DECLINE,
+  LOCAL_MERGE_CHOOSE,
   PROVIDERS,
   parseReleasePackaging,
   flowCommands,
