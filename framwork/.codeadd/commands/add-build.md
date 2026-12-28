@@ -302,7 +302,7 @@ Read all relevant feature docs based on status.cjs flags:
 
 **Priority (domain-scoped):** `plan.md` wins on technical contracts (endpoints, DTOs, schemas, module structure, types); `design.md` wins on layout, hierarchy, tokens, states, and every `## Design Contract` dimension; `about.md` remains the functional authority.
 Fallback for anything not covered: plan.md > design.md + about.md > about.md + discovery.md.
-- **Domain Skills (`FEATURE_SKILLS`):** if not resolved from `status.cjs` or `build-setup.cjs` (or for `- Skills:` in epic/SF scope), run `node .codeadd/scripts/feature-skills.cjs "<in-scope about.md>"`, print `SKILL_NOTICE=`, `Read` every `READ_FIRST=` path, copy `[prompt]` as `${FEATURE_SKILLS}` and `[audit]` as `${FEATURE_SKILLS_AUDIT}` (absent → `none`).
+- **Domain Skills (`FEATURE_SKILLS`):** if not resolved from `status.cjs` or `build-setup.cjs` (or for `- Skills:` in epic/SF scope), run `node .codeadd/scripts/feature-skills.cjs "<in-scope about.md>"`, print `SKILL_NOTICE=`, `Read` every `READ_FIRST=` path, copy `[prompt]` as `${FEATURE_SKILLS}` and `[audit]` as `${FEATURE_SKILLS_AUDIT}` (absent → `none`); paste `[prompt]` verbatim into every dispatch—never qualify it ("only if needed", "not for <area>"); relevance is the agent's call after reading.
 
 ---
 
@@ -565,7 +565,7 @@ generic subagent at the same capability plus the area's skill
 `add--frontend-development`, `add--code-review`, `add--ux-design`). Every dispatch
 directive in this command is self-sufficient inline for exactly that reason.
 
-**Named agents have skills preloaded, model optimized, and tool restrictions enforced via their definition.** When dispatching a named agent, skills in the prompt are already loaded — include them as reference for the agent's task, not as load instructions.
+**Named agents have skills preloaded, model optimized, and tool restrictions enforced.** Include their skills as reference, not load instructions.
 
 ### Correction Dispatch (`@fix-agent`)
 
@@ -579,7 +579,7 @@ fifth stop.
 
 ### Subagent Dispatch Template
 
-**DISPATCH AGENT: @${AREA}-agent** (see Agent Roster)
+**DISPATCH AGENT: @${AREA}-agent** (see Agent Roster) (first prompt line: run Domain Skills Bootstrap first)
 - **Prompt:** [use Universal Subagent Prompt below]
 <!-- slot:tdd-pipeline.test-dispatch fallback="fallbacks/empty.md" -->
 <!-- feature:tdd-pipeline:test-dispatch -->
@@ -704,7 +704,7 @@ Its report is handled in this order. The commits already happened, so nothing he
 
 ### STEP add-build.validator-subagent-prompt Validator Subagent Prompt Template
 
-**DISPATCH AGENT: @reviewer-agent** [read-only]
+**DISPATCH AGENT: @reviewer-agent** [read-only] (first prompt line: run Domain Skills Bootstrap first)
 
 ⛔ **The validator writes nothing — not `tasks.md`, not code.** `@reviewer-agent` declares
 `readonly: true`, so `Write` and `Edit` are denied to it. It returns ticks as a report and routes
@@ -1372,16 +1372,6 @@ print the report and the line, then follow the next command from its first step,
 | `.codeadd/docs/features/${FEATURE_ID}/plan.md` | The tasks this build implemented against, and the ones still open |
 | `${LEDGER_FILE}`, resolved to the actual feature or subfeature `build-ledger.md` | The rulings and latest `Final review:` verdict, including what `/add-done` reads |
 | {{skill:add--delivery-mode/SKILL.md}} | Which stops the next command waits at |
-
----
-
-## Skip Planning for Simple Features
-
-Single field or small UI change: skip planning; implement from `about.md` and `discovery.md`.
-
-## Example: Development Mode (2+ areas = SUBAGENTS)
-
-`Detected Mode: DEVELOPMENT | Feature: F0003 | Areas: DB, Backend, Frontend (3) → SUBAGENTS`
 
 ---
 

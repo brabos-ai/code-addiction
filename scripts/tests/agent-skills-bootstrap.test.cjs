@@ -19,7 +19,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const CODEADD = path.join(ROOT, 'framwork', '.codeadd');
-const { readMap, buildAgents } = require(path.join(ROOT, 'scripts', 'build.js'));
+const { readMap, buildAgents, buildCommands, buildSkills } = require(path.join(ROOT, 'scripts', 'build.js'));
 const MAP = readMap();
 
 const IMPL_AGENTS = [
@@ -44,9 +44,23 @@ const AGENT_PROVIDERS = Object.entries(MAP.providers)
   .filter(([, p]) => Boolean(p.agents))
   .map(([key, p]) => ({ key, ...p }));
 
+const ALL_PROVIDERS = Object.entries(MAP.providers)
+  .map(([key, p]) => ({ key, ...p }));
+
 function compiledAgentPath(provider, name) {
   const root = path.join(ROOT, provider.agentsDir || provider.dir);
   return path.join(root, provider.agents.replace('{name}', name));
+}
+
+function compiledCommandPath(provider, name) {
+  const root = path.join(ROOT, provider.commandsDir || provider.dir);
+  return path.join(root, provider.commands.replace('{name}', name));
+}
+
+function compiledSkillRefPath(provider, skillName, relPath) {
+  const root = path.join(ROOT, provider.dir);
+  const skillMd = path.join(root, provider.skills.replace('{name}', skillName));
+  return path.join(path.dirname(skillMd), relPath);
 }
 
 function redirectedMap(tmpOut) {
@@ -116,6 +130,16 @@ function assertBootstrapRule(content, { label, isAudit }) {
     content,
     /`?READ_FIRST=`?[\s\S]*`Read`[\s\S]*every[\s\S]*READ_FIRST=[\s\S]*unrelated[\s\S]*apply[\s\S]*concerns/i,
     `${label}: must require Reading every READ_FIRST= path with Read tool even when unrelated`,
+  );
+  assert.match(
+    content,
+    /`?READ_FIRST=`?[\s\S]*in full[\s\S]*no\s+`?limit`?\s*\/\s*`?offset`?/i,
+    `${label}: step 3 must require reading each READ_FIRST= file in full (no limit/offset)`,
+  );
+  assert.match(
+    content,
+    /dispatch prompt[\s\S]*optional[\s\S]*not for (?:this|your) area[\s\S]*(?:does not|never) exempt/i,
+    `${label}: step 3 must state a dispatch prompt saying optional or not for this area does not exempt the read`,
   );
   assert.match(content, /FEATURE_SKILLS=none/, `${label}: must handle FEATURE_SKILLS=none`);
   assert.match(content, /SKILL_NOTICE=?/, `${label}: must handle SKILL_NOTICE`);
@@ -218,4 +242,88 @@ test('add-build dispatch templates remind dispatched agents to run Domain Skills
     'utf8',
   );
   assert.match(tddBuild, /Domain Skills Bootstrap/i, 'tdd-pipeline/add-build must remind @test-agent to run Domain Skills Bootstrap first');
+});
+
+function assertAddBuildContracts(buildMd, devModeMd, label) {
+  const implLine = /\*\*DISPATCH AGENT: @\$\{AREA\}-agent\*\*[^\n]*/.exec(buildMd);
+  assert.ok(implLine, `${label}: missing area-implementer DISPATCH AGENT line in add-build`);
+  assert.match(
+    implLine[0],
+    /\(first prompt line: run Domain Skills Bootstrap first\)/,
+    `${label}: area-implementer dispatch line must remind first prompt line: run Domain Skills Bootstrap first`,
+  );
+
+  const validatorSection = buildMd.split('### STEP add-build.validator-subagent-prompt')[1]?.split('### STEP add-build.merge-ticks')[0] || '';
+  const validatorLine = /\*\*DISPATCH AGENT: @reviewer-agent\*\*[^\n]*/.exec(validatorSection);
+  assert.ok(validatorLine, `${label}: missing area-validator DISPATCH AGENT line in add-build`);
+  assert.match(
+    validatorLine[0],
+    /\(first prompt line: run Domain Skills Bootstrap first\)/,
+    `${label}: area-validator dispatch line must remind first prompt line: run Domain Skills Bootstrap first`,
+  );
+
+  const devImplLine = /\*\*DISPATCH AGENT: @\$\{AREA\}-agent\*\*[^\n]*/.exec(devModeMd);
+  assert.ok(devImplLine, `${label}: missing area-implementer DISPATCH AGENT line in add-build-development-mode`);
+  assert.match(
+    devImplLine[0],
+    /\(first prompt line: run Domain Skills Bootstrap first\)/,
+    `${label}: add-build-development-mode dispatch line must remind first prompt line: run Domain Skills Bootstrap first`,
+  );
+
+  const loadDocsSection = buildMd.split('## STEP add-build.load-docs:')[1]?.split('## STEP add-build.wiki:')[0] || '';
+  const domainSkillsLine = /- \*\*Domain Skills \(`FEATURE_SKILLS`\):\*\*[^\n]*/.exec(loadDocsSection);
+  assert.ok(domainSkillsLine, `${label}: missing Domain Skills coordinator rule in STEP add-build.load-docs`);
+  assert.match(
+    domainSkillsLine[0],
+    /paste[\s\S]*\[prompt\][\s\S]*verbatim[\s\S]*every dispatch/i,
+    `${label}: Domain Skills rule must require pasting [prompt] verbatim into every dispatch`,
+  );
+  assert.match(
+    domainSkillsLine[0],
+    /never qualify[\s\S]*only if needed[\s\S]*not for <area>/i,
+    `${label}: Domain Skills rule must forbid qualifying [prompt] ("only if needed", "not for <area>")`,
+  );
+  assert.match(
+    domainSkillsLine[0],
+    /relevance is the agent's call after reading/i,
+    `${label}: Domain Skills rule must state relevance is the agent's call after reading`,
+  );
+}
+
+test('add-build dispatch reminders and verbatim Domain Skills coordinator rule hold in source and all 6 provider outputs', (t) => {
+  const srcBuild = fs.readFileSync(path.join(CODEADD, 'commands', 'add-build.md'), 'utf8');
+  const srcDevMode = fs.readFileSync(
+    path.join(CODEADD, 'skills', 'add--subagent-driven-development', 'references', 'add-build-development-mode.md'),
+    'utf8',
+  );
+  assertAddBuildContracts(srcBuild, srcDevMode, 'source');
+
+  assert.equal(ALL_PROVIDERS.length, 6, 'expected 6 providers');
+  const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'build-bootstrap-'));
+  t.after(() => fs.rmSync(tmpBase, { recursive: true, force: true }));
+
+  const builtMap = redirectedMap(path.join(tmpBase, 'out'));
+  buildCommands(builtMap);
+  buildSkills(builtMap);
+
+  const builtProviders = Object.entries(builtMap.providers).map(([key, p]) => ({ key, ...p }));
+  for (const provider of builtProviders) {
+    const buildOut = fs.readFileSync(compiledCommandPath(provider, 'add-build'), 'utf8');
+    const devModeOut = fs.readFileSync(
+      compiledSkillRefPath(provider, 'add--subagent-driven-development', path.join('references', 'add-build-development-mode.md')),
+      'utf8',
+    );
+    assertAddBuildContracts(buildOut, devModeOut, provider.key);
+  }
+
+  if (fs.existsSync(path.join(ROOT, 'framwork', '.claude', 'commands', 'add-build.md'))) {
+    for (const provider of ALL_PROVIDERS) {
+      const buildDisk = fs.readFileSync(compiledCommandPath(provider, 'add-build'), 'utf8');
+      const devModeDisk = fs.readFileSync(
+        compiledSkillRefPath(provider, 'add--subagent-driven-development', path.join('references', 'add-build-development-mode.md')),
+        'utf8',
+      );
+      assertAddBuildContracts(buildDisk, devModeDisk, `disk ${provider.key}`);
+    }
+  }
 });

@@ -287,6 +287,44 @@ test('resolves SFxx subfeature directory with fallback to feature about.md', (t)
   assert.equal(sf02.meta.FEATURE_SKILLS, 'parent-skill');
 });
 
+test('MINOR-1: <epic> SFxx falls back to parent epic about.md when SF about.md exists without Skills:', (t) => {
+  const dir = '.codeadd/docs/features/0008F-epic';
+  const box = sandbox(t, {
+    project: {
+      [`${dir}/about.md`]: '- Skills: `parent-skill` (preset: `vsl`)\n',
+      [`${dir}/subfeatures/SF01-hero/about.md`]: '# SF01 Hero\n\n## TL;DR\nNo skills declared at SF level.\n',
+      [`${dir}/subfeatures/SF02-custom/about.md`]: '- Skills: `sf-skill`\n',
+      '.claude/skills/parent-skill/SKILL.md': SAMPLE_SKILL_MD,
+      '.claude/skills/parent-skill/references/presets/vsl.md': '# VSL\n',
+      '.claude/skills/sf-skill/SKILL.md': '# SF\n',
+    },
+  });
+
+  // SF01 exists without Skills: -> resolves from parent epic about.md
+  const sf01 = parseOutput(run(box, [dir, 'SF01']).stdout);
+  assert.equal(sf01.meta.FEATURE_SKILLS, 'parent-skill(preset:vsl)');
+  assert.deepEqual(sf01.meta.READ_FIRST, [
+    '.claude/skills/parent-skill/SKILL.md',
+    '.claude/skills/parent-skill/references/presets/vsl.md',
+  ]);
+
+  // SF02 has its own Skills: -> keeps SF-level skill without pulling parent
+  const sf02 = parseOutput(run(box, [dir, 'SF02']).stdout);
+  assert.equal(sf02.meta.FEATURE_SKILLS, 'sf-skill');
+  assert.equal(sf02.meta.READ_FIRST, '.claude/skills/sf-skill/SKILL.md');
+
+  // Epic + SF with no Skills anywhere -> FEATURE_SKILLS=none
+  const plainBox = sandbox(t, {
+    project: {
+      [`${dir}/about.md`]: '# Plain Epic\n',
+      [`${dir}/subfeatures/SF01-plain/about.md`]: '# Plain SF\n',
+    },
+  });
+  const plainOut = parseOutput(run(plainBox, [dir, 'SF01']).stdout);
+  assert.equal(plainOut.meta.FEATURE_SKILLS, 'none');
+  assert.equal(plainOut.meta.READ_FIRST, 'none');
+});
+
 test('--check design enforces design-review.md rubric and design.md block + Design Review trail', (t) => {
   const dir = '.codeadd/docs/features/0001F-lp';
   const baseFiles = {

@@ -94,17 +94,21 @@ function listSubdirs(dir) {
 }
 
 function resolveAboutForDir(dir, sf) {
+  const mainAbout = path.join(dir, 'about.md');
   if (sf) {
     const subDir = path.join(dir, 'subfeatures');
     const prefix = `${sf}-`;
     for (const name of listSubdirs(subDir)) {
       if (name.startsWith(prefix)) {
         const candidate = path.join(subDir, name, 'about.md');
-        if (isFile(candidate)) return [candidate];
+        if (isFile(candidate)) {
+          const text = readText(candidate);
+          if (text && parseSkillsFromText(text).length > 0) return [candidate];
+          return isFile(mainAbout) ? [candidate, mainAbout] : [candidate];
+        }
       }
     }
   }
-  const mainAbout = path.join(dir, 'about.md');
   return isFile(mainAbout) ? [mainAbout] : [];
 }
 
