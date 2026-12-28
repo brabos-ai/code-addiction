@@ -7,7 +7,7 @@ Read on an epic only: the DELTA pass from `## Final Review` on the last subfeatu
 **Run from `## Final Review`, on the epic's last subfeature, before its review dispatch.** Dispatch the
 cross-subfeature judge once more.
 
-**DISPATCH AGENT: @consistency-agent**
+**DISPATCH AGENT: @consistency-agent** (first prompt line: run Domain Skills Bootstrap first) — start prompt with `Run Domain Skills Bootstrap first.`, never waive
 - **Capability:** read-only
 - **Input:** `mode: DELTA`, the full resolved subfeature roster from `epic.md`, `HAS_DESIGN`, every
   subfeature's `plan.md` / `about.md` / `design.md` (paths), the last `FULL`-pass verdict recorded for each

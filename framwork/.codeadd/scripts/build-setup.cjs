@@ -65,7 +65,7 @@ const { discoverMainBranch } = require('./get-main-branch.cjs');
 const { currentBranch, DOCS_BRANCH_TYPE } = require('./get-branch-metadata.cjs');
 const { DOCS_ROOT, DOCS_LAYOUT, docsPath } = require('./docs-root.cjs');
 const { linkDocs } = require('./docs-branch.cjs');
-const { resolveFeatureSkills, renderResolve } = require('./feature-skills.cjs');
+const { resolveFeatureSkills, renderInlineBodies, renderResolve } = require('./feature-skills.cjs');
 
 // The features folder as messages and the feature-dir contract print it: POSIX,
 // relative to the repository top.
@@ -379,7 +379,16 @@ function main(argv = process.argv.slice(2)) {
     wtAbs = path.resolve(cwd, wtPath);
   }
 
+  const skillRes = resolveFeatureSkills(featureAbs, {
+    project: worktree ? wtAbs : cwd,
+    fallbackProject: worktree ? cwd : null,
+  });
+
   // --- 8. Output ---
+  if (skillRes.installed.length > 0) {
+    const inlineBodies = renderInlineBodies(skillRes);
+    if (inlineBodies) process.stdout.write(`${inlineBodies}\n`);
+  }
   if (docsLink !== null) {
     process.stdout.write(`DOCS=${docsLink.status}\n`);
     if (docsLink.reason) process.stdout.write(`DOCS_REASON=${String(docsLink.reason).split('\n')[0]}\n`);
@@ -390,12 +399,8 @@ function main(argv = process.argv.slice(2)) {
   if (worktree) out += ` WORKTREE:${wtAbs}`;
   process.stdout.write(`${out}\n`);
 
-  const skillRes = resolveFeatureSkills(featureAbs, {
-    project: worktree ? wtAbs : cwd,
-    fallbackProject: worktree ? cwd : null,
-  });
   if (skillRes.installed.length > 0) {
-    process.stdout.write(`${renderResolve(skillRes, { inline: true })}\n`);
+    process.stdout.write(`${renderResolve(skillRes)}\n`);
   } else {
     for (const n of skillRes.notices) {
       process.stdout.write(`SKILL_NOTICE=${n}\n`);

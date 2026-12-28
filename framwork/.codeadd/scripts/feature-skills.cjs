@@ -455,6 +455,23 @@ function resolveSkills({ aboutPaths, project, home = os.homedir(), fallbackProje
   return { declared: rawEntries, installed, notices, readFirst, readFirstFiles };
 }
 
+function renderInlineBodies(res) {
+  if (!res || !res.installed || !res.installed.length) return '';
+  const files = Array.isArray(res.readFirstFiles)
+    ? res.readFirstFiles
+    : (res.readFirst || []).map((rf) => ({ path: rf, absPath: rf }));
+  const lines = [];
+  for (const file of files) {
+    const body = readText(file.absPath);
+    if (body === null) continue;
+    lines.push(`=== ${file.path} ===`);
+    lines.push(body.replace(/\r?\n$/, ''));
+  }
+  if (!lines.length) return '';
+  lines.push('=== END DOMAIN SKILLS ===');
+  return lines.join('\n');
+}
+
 function renderResolve(res, { inline = false } = {}) {
   const lines = [];
   if (!res.installed.length) {
@@ -490,15 +507,8 @@ function renderResolve(res, { inline = false } = {}) {
   }
 
   if (inline) {
-    const files = Array.isArray(res.readFirstFiles)
-      ? res.readFirstFiles
-      : (res.readFirst || []).map((rf) => ({ path: rf, absPath: rf }));
-    for (const file of files) {
-      const body = readText(file.absPath);
-      if (body === null) continue;
-      lines.push(`=== ${file.path} ===`);
-      lines.push(body.replace(/\r?\n$/, ''));
-    }
+    const inlineBlock = renderInlineBodies(res);
+    if (inlineBlock) lines.push(inlineBlock);
   }
 
   return lines.join('\n');
@@ -898,6 +908,7 @@ module.exports = {
   resolveFeatureSkills,
   projectRootFromTarget,
   resolveSkills,
+  renderInlineBodies,
   renderResolve,
   checkStage,
   checkDocument,

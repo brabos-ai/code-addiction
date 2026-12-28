@@ -261,7 +261,7 @@ judge re-derives coverage; both consume the table as given.
 
 ### STEP qa-pipeline.dispatch-judges Dispatch the judge pair
 
-**DISPATCH AGENTS: `@ux-agent` (review mode) ∥ `@qa-agent`** — one pair per SF, PARALLEL, WAIT-ALL.
+**DISPATCH AGENTS: `@ux-agent` (review mode) ∥ `@qa-agent`** (first prompt line: run Domain Skills Bootstrap first) — one pair per SF, PARALLEL, WAIT-ALL. Start each prompt with `Run Domain Skills Bootstrap first.`, never waive.
 
 Split the work strictly by the **Axis ownership** table in
 `{{skill:add--qa/SKILL.md}}` — that table is canonical and no axis is judged

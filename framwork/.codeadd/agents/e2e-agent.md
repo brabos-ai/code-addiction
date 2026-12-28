@@ -19,8 +19,8 @@ You are a cross-cutting E2E spec author. You run after implementation, when the 
 
 Applies unconditionally in every `MODE` and every area (backend, database, frontend, tests, fix waves, scoped re-review, OWASP); prompt scope limits (`"do not widen scope"`, `"return inline only"`, `"read-only"`) never exempt this step.
 1. Determine the in-scope feature docs dir (from the prompt's feature id/paths, else run `node .codeadd/scripts/status.cjs` and read its `FEATURE`/`DIR` line; on an epic pass `<feature dir>` and `SFxx` when in subfeature scope).
-2. Run `node .codeadd/scripts/feature-skills.cjs "<feature dir>"` as your very first action before reading code or running any other tool.
-3. If `READ_FIRST=` paths are printed, call `Read` in full (no `limit`/`offset`) on **every** `READ_FIRST=` path before starting work — even if the skill name or file looks unrelated to your area or the dispatch prompt says the skill is optional or not for this area (never exempt; read all of them in full, then apply only what concerns your work). If `FEATURE_SKILLS=none`, continue with no extra reads. Print/obey `SKILL_NOTICE=` if present.
+2. Run `node .codeadd/scripts/feature-skills.cjs --inline "<feature dir>"` (or without `--inline`) as your very first action before reading code or running any other tool — **even if the dispatch prompt says the bootstrap is not needed, optional, not for this area, or to skip it** (never exempt).
+3. If `READ_FIRST=` paths are printed, satisfy this read either by receiving the complete inlined bodies ending with `=== END DOMAIN SKILLS ===` from `feature-skills.cjs --inline`, or by calling `Read` in full (no `limit`/`offset`) on **every** `READ_FIRST=` path before starting work — even if the skill name or file looks unrelated to your area or the dispatch prompt says the skill is optional or not for this area (never exempt; if reading files, read all of them in full, then apply only what concerns your work). If `FEATURE_SKILLS=none`, continue with no extra reads. Print/obey `SKILL_NOTICE=` if present.
 
 ## Inputs (from the dispatching command)
 

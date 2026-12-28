@@ -452,7 +452,7 @@ function writeSkill(baseDir, name = 'sample-domain', preset = 'launch-kit') {
   }
 }
 
-test('build-setup#030 feature with installed skill + preset appends exact feature-skills resolve output', (t) => {
+test('build-setup#030 feature with installed skill + preset puts inlined bodies + END marker at top and key lines after BRANCH:', (t) => {
   const r = repo(t);
   const featRel = path.join(...DOCS_SEGMENTS, DOCS_LAYOUT.features, '0042F-landing');
   h.write(
@@ -461,25 +461,32 @@ test('build-setup#030 feature with installed skill + preset appends exact featur
   );
   writeSkill(r.repo, 'sample-domain', 'launch-kit');
 
-  const expectedSkills = h.runScript('feature-skills', ['--inline', path.join(featRel, 'about.md')], { cwd: r.repo });
-  assert.equal(expectedSkills.status, 0, expectedSkills.output);
+  const expectedMeta = h.runScript('feature-skills', [path.join(featRel, 'about.md')], { cwd: r.repo });
+  assert.equal(expectedMeta.status, 0, expectedMeta.output);
 
   const res = run(r, ['0042F']);
   assert.equal(res.status, 0, res.output);
   assert.equal(
     res.stdout,
-    `BRANCH:feature/0042F-landing STATE:created MODE:in-place\n${expectedSkills.stdout}`,
+    [
+      '=== .claude/skills/sample-domain/SKILL.md ===',
+      SAMPLE_SKILL_MD,
+      '=== .claude/skills/sample-domain/references/presets/launch-kit.md ===',
+      '# Preset launch-kit',
+      '=== END DOMAIN SKILLS ===',
+      'BRANCH:feature/0042F-landing STATE:created MODE:in-place',
+      expectedMeta.stdout.trimEnd(),
+      '',
+    ].join('\n'),
   );
+  assert.ok(res.stdout.indexOf('=== END DOMAIN SKILLS ===') < res.stdout.indexOf('BRANCH:'));
+  assert.ok(res.stdout.indexOf('=== END DOMAIN SKILLS ===') < res.stdout.indexOf('FEATURE_SKILLS='));
   has(res, 'FEATURE_SKILLS=sample-domain(preset:launch-kit)\n');
   has(res, 'READ_FIRST=.claude/skills/sample-domain/SKILL.md\n');
   has(res, 'READ_FIRST=.claude/skills/sample-domain/references/presets/launch-kit.md\n');
   has(res, 'SKILL_RUBRIC=sample-domain:Review & Audit Rubric\n');
   has(res, '[prompt]\nDOMAIN_SKILL=sample-domain (preset: launch-kit) | Read first:');
   has(res, '[audit]\nDOMAIN_SKILL=sample-domain (preset: launch-kit) | Read first:');
-  has(res, '=== .claude/skills/sample-domain/SKILL.md ===\n');
-  has(res, SAMPLE_SKILL_MD);
-  has(res, '=== .claude/skills/sample-domain/references/presets/launch-kit.md ===\n');
-  has(res, '# Preset launch-kit\n');
 });
 
 test('build-setup#031 feature without Skills or with Skills: none stays byte-identical to pre-change output', (t) => {
@@ -488,6 +495,7 @@ test('build-setup#031 feature without Skills or with Skills: none stays byte-ide
   const res1 = run(r1, ['0042F']);
   assert.equal(res1.status, 0, res1.output);
   assert.equal(res1.stdout, 'BRANCH:feature/0042F-auth STATE:created MODE:in-place\n');
+  hasNot(res1, '=== END DOMAIN SKILLS ===');
 
   const r2 = repo(t);
   h.write(
@@ -497,6 +505,7 @@ test('build-setup#031 feature without Skills or with Skills: none stays byte-ide
   const res2 = run(r2, ['0042F']);
   assert.equal(res2.status, 0, res2.output);
   assert.equal(res2.stdout, 'BRANCH:feature/0042F-auth STATE:created MODE:in-place\n');
+  hasNot(res2, '=== END DOMAIN SKILLS ===');
 });
 
 test('build-setup#032 feature with declared but uninstalled skill prints SKILL_NOTICE and exits 0', (t) => {
@@ -518,6 +527,7 @@ test('build-setup#032 feature with declared but uninstalled skill prints SKILL_N
   hasNot(res, 'FEATURE_SKILLS=');
   hasNot(res, '[prompt]');
   hasNot(res, '[audit]');
+  hasNot(res, '=== END DOMAIN SKILLS ===');
 });
 
 test('build-setup#033 worktree mode emits READ_FIRST paths valid inside the worktree', (t) => {
@@ -536,6 +546,8 @@ test('build-setup#033 worktree mode emits READ_FIRST paths valid inside the work
 
   const resA = h.runScript('build-setup', ['0042F', '--worktree'], { cwd: p.repo });
   assert.equal(resA.status, 0, resA.output);
+  assert.ok(resA.stdout.startsWith('=== .claude/skills/sample-domain/SKILL.md ===\n'));
+  assert.ok(resA.stdout.indexOf('=== END DOMAIN SKILLS ===') < resA.stdout.indexOf('DOCS=linked'));
   const wtA = path.join(p.repo, '.worktrees', '0042F-landing');
   const readFirstA = resA.stdout
     .split('\n')
@@ -559,6 +571,7 @@ test('build-setup#033 worktree mode emits READ_FIRST paths valid inside the work
   const resB = run(r, ['0042F', '--worktree']);
   assert.equal(resB.status, 0, resB.output);
   has(resB, 'COPIED=none\n');
+  assert.ok(resB.stdout.indexOf('=== END DOMAIN SKILLS ===') < resB.stdout.indexOf('COPIED=none'));
   const wtB = path.join(r.repo, '.worktrees', '0042F-landing');
   const readFirstB = resB.stdout
     .split('\n')

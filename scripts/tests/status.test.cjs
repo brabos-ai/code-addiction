@@ -985,7 +985,7 @@ function writeDomainSkill(baseDir, name = 'sample-domain', preset = 'launch-kit'
   }
 }
 
-test('status#081 feature branch with installed skill + preset prints feature-skills resolve block', (t) => {
+test('status#081 feature branch with installed skill + preset puts inlined bodies + END marker at top and key lines at bottom', (t) => {
   const r = repo(t);
   withDocsRoot(r);
   const featRel = featurePath('0042F-landing');
@@ -997,24 +997,31 @@ test('status#081 feature branch with installed skill + preset prints feature-ski
   writeDomainSkill(r.repo, 'sample-domain', 'launch-kit');
   onBranch(r, 'feature/0042F-landing');
 
-  const expected = h.runScript('feature-skills', ['--inline', path.join(featRel, 'about.md')], { cwd: r.repo });
-  assert.equal(expected.status, 0, expected.output);
+  const expectedMeta = h.runScript('feature-skills', [path.join(featRel, 'about.md')], { cwd: r.repo });
+  assert.equal(expectedMeta.status, 0, expectedMeta.output);
 
   const res = status(r);
   assert.equal(res.status, 0, res.output);
-  assert.ok(res.stdout.endsWith(expected.stdout), `expected status stdout to end with:\n${expected.stdout}\n--- got ---\n${res.stdout}`);
+  const expectedTop = [
+    '=== .claude/skills/sample-domain/SKILL.md ===',
+    SAMPLE_SKILL_MD,
+    '=== .claude/skills/sample-domain/references/presets/launch-kit.md ===',
+    '# Preset launch-kit',
+    '=== END DOMAIN SKILLS ===',
+    'BRANCH:',
+  ].join('\n');
+  assert.ok(res.stdout.startsWith(expectedTop), `expected status stdout to start with:\n${expectedTop}\n--- got ---\n${res.stdout}`);
+  assert.ok(res.stdout.endsWith(expectedMeta.stdout), `expected status stdout to end with:\n${expectedMeta.stdout}\n--- got ---\n${res.stdout}`);
+  assert.ok(res.stdout.indexOf('=== END DOMAIN SKILLS ===') < res.stdout.indexOf('BRANCH:'));
+  assert.ok(res.stdout.indexOf('=== END DOMAIN SKILLS ===') < res.stdout.indexOf('FEATURE_SKILLS='));
   has(res, 'FEATURE_SKILLS=sample-domain(preset:launch-kit)\n');
   has(res, 'READ_FIRST=.claude/skills/sample-domain/SKILL.md\n');
   has(res, 'READ_FIRST=.claude/skills/sample-domain/references/presets/launch-kit.md\n');
   has(res, '[prompt]\nDOMAIN_SKILL=sample-domain (preset: launch-kit) | Read first:');
   has(res, '[audit]\nDOMAIN_SKILL=sample-domain (preset: launch-kit) | Read first:');
-  has(res, '=== .claude/skills/sample-domain/SKILL.md ===\n');
-  has(res, SAMPLE_SKILL_MD);
-  has(res, '=== .claude/skills/sample-domain/references/presets/launch-kit.md ===\n');
-  has(res, '# Preset launch-kit\n');
 });
 
-test('status#082 main branch with single pending feature prints its domain skills block', (t) => {
+test('status#082 main branch with single pending feature puts inlined bodies + END marker at top and key lines at bottom', (t) => {
   const r = repo(t);
   withDocsRoot(r);
   const featRel = featurePath('0042F-landing');
@@ -1025,13 +1032,15 @@ test('status#082 main branch with single pending feature prints its domain skill
   );
   writeDomainSkill(r.repo, 'sample-domain', 'launch-kit');
 
-  const expected = h.runScript('feature-skills', ['--inline', path.join(featRel, 'about.md')], { cwd: r.repo });
-  assert.equal(expected.status, 0, expected.output);
+  const expectedMeta = h.runScript('feature-skills', [path.join(featRel, 'about.md')], { cwd: r.repo });
+  assert.equal(expectedMeta.status, 0, expectedMeta.output);
 
   const res = status(r);
   assert.equal(res.status, 0, res.output);
+  assert.ok(res.stdout.startsWith('=== .claude/skills/sample-domain/SKILL.md ===\n'));
+  has(res, '=== END DOMAIN SKILLS ===\nBRANCH:');
   has(res, 'PENDING:0042F-landing PHASE:documented');
-  assert.ok(res.stdout.endsWith(expected.stdout), `expected status stdout to end with:\n${expected.stdout}\n--- got ---\n${res.stdout}`);
+  assert.ok(res.stdout.endsWith(expectedMeta.stdout), `expected status stdout to end with:\n${expectedMeta.stdout}\n--- got ---\n${res.stdout}`);
   has(res, SAMPLE_SKILL_MD);
   has(res, '# Preset launch-kit\n');
 });
@@ -1074,12 +1083,16 @@ test('status#084 feature without Skills or with Skills: none stays byte-identica
   hasNot(baseBranch, 'FEATURE_SKILLS=');
   hasNot(baseBranch, 'SKILL_NOTICE=');
   hasNot(baseBranch, '=== ');
+  hasNot(baseBranch, '=== END DOMAIN SKILLS ===');
+  assert.ok(baseBranch.stdout.startsWith('BRANCH:'));
 
   const baseMain = buildFixture('---\nid: 0042F\nbranch: feature/0042F-plain\n---\n\n# About\n', false);
   const noneMain = buildFixture('---\nid: 0042F\nbranch: feature/0042F-plain\n---\n\n- Skills: none\n', false);
   assert.equal(baseMain.stdout, noneMain.stdout);
   hasNot(baseMain, 'FEATURE_SKILLS=');
   hasNot(baseMain, '=== ');
+  hasNot(baseMain, '=== END DOMAIN SKILLS ===');
+  assert.ok(baseMain.stdout.startsWith('BRANCH:'));
 });
 
 test('status#085 declared but uninstalled skill prints SKILL_NOTICE and exits 0', (t) => {
@@ -1096,6 +1109,8 @@ test('status#085 declared but uninstalled skill prints SKILL_NOTICE and exits 0'
   has(res, 'SKILL_NOTICE=Note: domain skill missing-domain listed in about.md is not installed — continuing without it');
   hasNot(res, 'FEATURE_SKILLS=');
   hasNot(res, '=== ');
+  hasNot(res, '=== END DOMAIN SKILLS ===');
+  assert.ok(res.stdout.startsWith('BRANCH:'));
 });
 
 test('status#086 epic resolves skills from active subfeature when epic about.md omits Skills', (t) => {

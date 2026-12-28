@@ -767,6 +767,7 @@ test('MAJOR-A: --inline appends full SKILL.md and preset bodies across providers
   assert.ok(inlineBefore.includes(SAMPLE_SKILL_MD));
   assert.ok(inlineBefore.includes('=== .claude/skills/sample-domain/references/presets/infoproduct-launch.md ===\n'));
   assert.ok(inlineBefore.includes(presetBody));
+  assert.ok(inlineBefore.endsWith('=== END DOMAIN SKILLS ===\n'));
 
   // Works across all 6 providers and $HOME fallback
   const providerRoots = [
@@ -791,6 +792,7 @@ test('MAJOR-A: --inline appends full SKILL.md and preset bodies across providers
     assert.ok(pOut.includes(SAMPLE_SKILL_MD), provider);
     assert.ok(pOut.includes(`=== ${rootDir}/skills/sample-domain/references/presets/infoproduct-launch.md ===\n`), provider);
     assert.ok(pOut.includes(presetBody), provider);
+    assert.ok(pOut.endsWith('=== END DOMAIN SKILLS ===\n'), provider);
   }
 
   // Absent Skills: and Skills: none stay byte-identical
@@ -800,6 +802,7 @@ test('MAJOR-A: --inline appends full SKILL.md and preset bodies across providers
     });
     assert.equal(run(plainBox, ['--inline', dir]).stdout, run(plainBox, [dir]).stdout);
     assert.doesNotMatch(run(plainBox, ['--inline', dir]).stdout, /^=== /m);
+    assert.doesNotMatch(run(plainBox, ['--inline', dir]).stdout, /=== END DOMAIN SKILLS ===/);
   }
 
   // Uninstalled skill keeps exact SKILL_NOTICE, byte-identical output, and exit 0
@@ -811,6 +814,7 @@ test('MAJOR-A: --inline appends full SKILL.md and preset bodies across providers
   assert.equal(missInline.stdout, missNonInline.stdout);
   assert.match(missInline.stdout, /SKILL_NOTICE=Note: domain skill ghost-skill listed in about\.md is not installed/);
   assert.doesNotMatch(missInline.stdout, /^=== /m);
+  assert.doesNotMatch(missInline.stdout, /=== END DOMAIN SKILLS ===/);
 
   // --inline with --check exits 2
   run(box, ['--check', 'design', dir, '--inline'], { expectStatus: 2 });

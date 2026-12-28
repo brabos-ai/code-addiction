@@ -113,8 +113,8 @@ function assertBootstrapRule(content, { label, isAudit }) {
   );
   assert.match(
     content,
-    /very first action before reading code or running any other tool/i,
-    `${label}: must require feature-skills.cjs as the very first action before any other tool`,
+    /very first action before reading code or running any other tool[\s\S]*not needed[\s\S]*optional[\s\S]*not for (?:this|your) area[\s\S]*skip/i,
+    `${label}: step 2 must run feature-skills.cjs first even if dispatch prompt says not needed/optional/not for this area/skip`,
   );
   assert.match(
     content,
@@ -128,8 +128,8 @@ function assertBootstrapRule(content, { label, isAudit }) {
   );
   assert.match(
     content,
-    /`?READ_FIRST=`?[\s\S]*`Read`[\s\S]*every[\s\S]*READ_FIRST=[\s\S]*unrelated[\s\S]*apply[\s\S]*concerns/i,
-    `${label}: must require Reading every READ_FIRST= path with Read tool even when unrelated`,
+    /`?READ_FIRST=`?[\s\S]*=== END DOMAIN SKILLS ===[\s\S]*`Read`[\s\S]*every[\s\S]*READ_FIRST=[\s\S]*unrelated[\s\S]*apply[\s\S]*concerns/i,
+    `${label}: step 3 must allow complete --inline bodies ending with END marker or Reading every READ_FIRST= path in full`,
   );
   assert.match(
     content,
@@ -244,31 +244,31 @@ test('add-build dispatch templates remind dispatched agents to run Domain Skills
   assert.match(tddBuild, /Domain Skills Bootstrap/i, 'tdd-pipeline/add-build must remind @test-agent to run Domain Skills Bootstrap first');
 });
 
+function assertAllDispatchLines(text, label) {
+  const lines = text.split('\n').filter((line) => /\bDISPATCH AGENTS?:/.test(line));
+  assert.ok(lines.length > 0, `${label}: expected at least one DISPATCH AGENT line`);
+  for (const line of lines) {
+    assert.match(
+      line,
+      /\(first prompt line: run Domain Skills Bootstrap first\)/,
+      `${label}: DISPATCH AGENT line missing bootstrap first-line reminder: ${line}`,
+    );
+  }
+}
+
 function assertAddBuildContracts(buildMd, devModeMd, label) {
-  const implLine = /\*\*DISPATCH AGENT: @\$\{AREA\}-agent\*\*[^\n]*/.exec(buildMd);
-  assert.ok(implLine, `${label}: missing area-implementer DISPATCH AGENT line in add-build`);
-  assert.match(
-    implLine[0],
-    /\(first prompt line: run Domain Skills Bootstrap first\)/,
-    `${label}: area-implementer dispatch line must remind first prompt line: run Domain Skills Bootstrap first`,
-  );
+  assertAllDispatchLines(buildMd, `${label} add-build`);
+  assertAllDispatchLines(devModeMd, `${label} add-build-development-mode`);
+
+  const step1 = buildMd.split('## STEP add-build.context:')[1]?.split('## STEP add-build.branch:')[0] || '';
+  assert.match(step1, /Never pipe `status\.cjs` or `build-setup\.cjs` through `head`\/`tail`\/`sed -n`/);
+  assert.match(step1, /=== END DOMAIN SKILLS ===[\s\S]*`Read` every `READ_FIRST=` path in full/);
+
+  const universal = buildMd.split('#### STEP add-build.universal-subagent-prompt')[1]?.split('### DEVELOPMENT MODE')[0] || '';
+  assert.match(universal, /```\nRun Domain Skills Bootstrap first\.\nYou are implementing/);
 
   const validatorSection = buildMd.split('### STEP add-build.validator-subagent-prompt')[1]?.split('### STEP add-build.merge-ticks')[0] || '';
-  const validatorLine = /\*\*DISPATCH AGENT: @reviewer-agent\*\*[^\n]*/.exec(validatorSection);
-  assert.ok(validatorLine, `${label}: missing area-validator DISPATCH AGENT line in add-build`);
-  assert.match(
-    validatorLine[0],
-    /\(first prompt line: run Domain Skills Bootstrap first\)/,
-    `${label}: area-validator dispatch line must remind first prompt line: run Domain Skills Bootstrap first`,
-  );
-
-  const devImplLine = /\*\*DISPATCH AGENT: @\$\{AREA\}-agent\*\*[^\n]*/.exec(devModeMd);
-  assert.ok(devImplLine, `${label}: missing area-implementer DISPATCH AGENT line in add-build-development-mode`);
-  assert.match(
-    devImplLine[0],
-    /\(first prompt line: run Domain Skills Bootstrap first\)/,
-    `${label}: add-build-development-mode dispatch line must remind first prompt line: run Domain Skills Bootstrap first`,
-  );
+  assert.match(validatorSection, /```\nRun Domain Skills Bootstrap first\.\nYou are the \$\{AREA\} VALIDATOR/);
 
   const loadDocsSection = buildMd.split('## STEP add-build.load-docs:')[1]?.split('## STEP add-build.wiki:')[0] || '';
   const domainSkillsLine = /- \*\*Domain Skills \(`FEATURE_SKILLS`\):\*\*[^\n]*/.exec(loadDocsSection);
@@ -280,13 +280,18 @@ function assertAddBuildContracts(buildMd, devModeMd, label) {
   );
   assert.match(
     domainSkillsLine[0],
-    /paste[\s\S]*\[prompt\][\s\S]*verbatim[\s\S]*every dispatch/i,
-    `${label}: Domain Skills rule must require pasting [prompt] verbatim into every dispatch`,
+    /Run Domain Skills Bootstrap first\.[\s\S]*paste[\s\S]*\[prompt\][\s\S]*verbatim[\s\S]*every dispatch/i,
+    `${label}: Domain Skills rule must require first line Run Domain Skills Bootstrap first. and pasting [prompt] verbatim into every dispatch`,
   );
   assert.match(
     domainSkillsLine[0],
-    /never qualify[\s\S]*only if needed[\s\S]*not for <area>/i,
-    `${label}: Domain Skills rule must forbid qualifying [prompt] ("only if needed", "not for <area>")`,
+    /TDD red contract tests[\s\S]*scoped\/backend-only re-reviews/i,
+    `${label}: Domain Skills rule must explicitly cover TDD red contract tests and scoped/backend-only re-reviews`,
+  );
+  assert.match(
+    domainSkillsLine[0],
+    /never qualify or waive[\s\S]*not needed[\s\S]*optional[\s\S]*skip[\s\S]*only if needed[\s\S]*not for <area>/i,
+    `${label}: Domain Skills rule must forbid qualifying or waiving [prompt]`,
   );
   assert.match(
     domainSkillsLine[0],
@@ -295,12 +300,18 @@ function assertAddBuildContracts(buildMd, devModeMd, label) {
   );
   assert.match(
     loadDocsSection,
-    /Main thread must hold all `READ_FIRST=` content \(inline output or `Read`\) before implementing or dispatching/,
-    `${label}: add-build must include the main-thread READ_FIRST guard next to Domain Skills rule`,
+    /Main thread must hold all `READ_FIRST=` content \(inline output or `Read`\) before implementing or dispatching; if `READ_FIRST=` appears without `=== END DOMAIN SKILLS ===`, `Read` every path in full/,
+    `${label}: add-build must include the main-thread READ_FIRST and END marker guard next to Domain Skills rule`,
   );
 }
 
 function assertAddReviewContracts(reviewMd, label) {
+  assertAllDispatchLines(reviewMd, `${label} add-review`);
+
+  const detect = reviewMd.split('### STEP add-review.detect-current-feature')[1]?.split('### STEP add-review.baseline')[0] || '';
+  assert.match(detect, /Never pipe `status\.cjs` through `head`\/`tail`\/`sed -n`/);
+  assert.match(detect, /=== END DOMAIN SKILLS ===[\s\S]*`Read` every `READ_FIRST=` path in full/);
+
   const baseline = reviewMd.split('### STEP add-review.baseline')[1]?.split('### STEP add-review.load-project-architecture')[0] || '';
   assert.match(
     baseline,
@@ -309,20 +320,65 @@ function assertAddReviewContracts(reviewMd, label) {
   );
   assert.match(
     baseline,
-    /Main thread must hold all `READ_FIRST=` content \(inline output or `Read`\) before dispatching/,
-    `${label}: add-review step 4e must include the main-thread READ_FIRST guard`,
+    /Start EVERY dispatched reviewer prompt[\s\S]*Run Domain Skills Bootstrap first\.[\s\S]*never waive/i,
+    `${label}: add-review step 4e must require starting every reviewer prompt with Run Domain Skills Bootstrap first.`,
   );
+  assert.match(
+    baseline,
+    /Main thread must hold all `READ_FIRST=` content \(inline output or `Read`\) before dispatching; if `READ_FIRST=` appears without `=== END DOMAIN SKILLS ===`, `Read` every path in full/,
+    `${label}: add-review step 4e must include the main-thread READ_FIRST and END marker guard`,
+  );
+
+  for (const reviewer of ['Frontend Review', 'Backend Review', 'OWASP Focus']) {
+    const block = reviewMd.split(`### DISPATCH AGENT: @reviewer-agent — ${reviewer}`)[1]?.split('\n---\n')[0] || '';
+    assert.match(
+      block,
+      /prompt: \|\n  Run Domain Skills Bootstrap first\.\n/,
+      `${label}: ${reviewer} prompt template must start with Run Domain Skills Bootstrap first.`,
+    );
+  }
 }
 
-test('add-build and add-review dispatch/main-thread Domain Skills rules hold in source and all 6 provider outputs', (t) => {
+test('add-build and add-review dispatch/main-thread Domain Skills rules and all DISPATCH AGENT lines hold in source and all 6 provider outputs', (t) => {
   const srcBuild = fs.readFileSync(path.join(CODEADD, 'commands', 'add-build.md'), 'utf8');
   const srcReview = fs.readFileSync(path.join(CODEADD, 'commands', 'add-review.md'), 'utf8');
   const srcDevMode = fs.readFileSync(
     path.join(CODEADD, 'skills', 'add--subagent-driven-development', 'references', 'add-build-development-mode.md'),
     'utf8',
   );
+  const srcFixDispatch = fs.readFileSync(
+    path.join(CODEADD, 'skills', 'add--subagent-driven-development', 'references', 'add-build-fix-dispatch.md'),
+    'utf8',
+  );
+  const srcEpicClose = fs.readFileSync(
+    path.join(CODEADD, 'skills', 'add--subagent-driven-development', 'references', 'add-build-epic-close.md'),
+    'utf8',
+  );
+  const srcReviewDisc = fs.readFileSync(
+    path.join(CODEADD, 'skills', 'add--review-discipline', 'SKILL.md'),
+    'utf8',
+  );
+  const srcTddBuild = fs.readFileSync(
+    path.join(CODEADD, 'fragments', 'tdd-pipeline', 'add-build.md'),
+    'utf8',
+  );
+  const srcQaBuild = fs.readFileSync(
+    path.join(CODEADD, 'fragments', 'qa-pipeline', 'add-build.md'),
+    'utf8',
+  );
+  const srcQaReview = fs.readFileSync(
+    path.join(CODEADD, 'fragments', 'qa-pipeline', 'add-review.md'),
+    'utf8',
+  );
+
   assertAddBuildContracts(srcBuild, srcDevMode, 'source');
   assertAddReviewContracts(srcReview, 'source');
+  assertAllDispatchLines(srcFixDispatch, 'source add-build-fix-dispatch');
+  assertAllDispatchLines(srcEpicClose, 'source add-build-epic-close');
+  assertAllDispatchLines(srcReviewDisc, 'source add--review-discipline');
+  assertAllDispatchLines(srcTddBuild, 'source fragments/tdd-pipeline/add-build');
+  assertAllDispatchLines(srcQaBuild, 'source fragments/qa-pipeline/add-build');
+  assertAllDispatchLines(srcQaReview, 'source fragments/qa-pipeline/add-review');
 
   assert.equal(ALL_PROVIDERS.length, 6, 'expected 6 providers');
   const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'build-bootstrap-'));
@@ -340,8 +396,23 @@ test('add-build and add-review dispatch/main-thread Domain Skills rules hold in 
       compiledSkillRefPath(provider, 'add--subagent-driven-development', path.join('references', 'add-build-development-mode.md')),
       'utf8',
     );
+    const fixDispatchOut = fs.readFileSync(
+      compiledSkillRefPath(provider, 'add--subagent-driven-development', path.join('references', 'add-build-fix-dispatch.md')),
+      'utf8',
+    );
+    const epicCloseOut = fs.readFileSync(
+      compiledSkillRefPath(provider, 'add--subagent-driven-development', path.join('references', 'add-build-epic-close.md')),
+      'utf8',
+    );
+    const reviewDiscOut = fs.readFileSync(
+      path.join(ROOT, provider.dir, provider.skills.replace('{name}', 'add--review-discipline')),
+      'utf8',
+    );
     assertAddBuildContracts(buildOut, devModeOut, provider.key);
     assertAddReviewContracts(reviewOut, provider.key);
+    assertAllDispatchLines(fixDispatchOut, `${provider.key} add-build-fix-dispatch`);
+    assertAllDispatchLines(epicCloseOut, `${provider.key} add-build-epic-close`);
+    assertAllDispatchLines(reviewDiscOut, `${provider.key} add--review-discipline`);
   }
 
   if (fs.existsSync(path.join(ROOT, 'framwork', '.claude', 'commands', 'add-build.md'))) {
@@ -352,8 +423,23 @@ test('add-build and add-review dispatch/main-thread Domain Skills rules hold in 
         compiledSkillRefPath(provider, 'add--subagent-driven-development', path.join('references', 'add-build-development-mode.md')),
         'utf8',
       );
+      const fixDispatchDisk = fs.readFileSync(
+        compiledSkillRefPath(provider, 'add--subagent-driven-development', path.join('references', 'add-build-fix-dispatch.md')),
+        'utf8',
+      );
+      const epicCloseDisk = fs.readFileSync(
+        compiledSkillRefPath(provider, 'add--subagent-driven-development', path.join('references', 'add-build-epic-close.md')),
+        'utf8',
+      );
+      const reviewDiscDisk = fs.readFileSync(
+        path.join(ROOT, provider.dir, provider.skills.replace('{name}', 'add--review-discipline')),
+        'utf8',
+      );
       assertAddBuildContracts(buildDisk, devModeDisk, `disk ${provider.key}`);
       assertAddReviewContracts(reviewDisk, `disk ${provider.key}`);
+      assertAllDispatchLines(fixDispatchDisk, `disk ${provider.key} add-build-fix-dispatch`);
+      assertAllDispatchLines(epicCloseDisk, `disk ${provider.key} add-build-epic-close`);
+      assertAllDispatchLines(reviewDiscDisk, `disk ${provider.key} add--review-discipline`);
     }
   }
 });

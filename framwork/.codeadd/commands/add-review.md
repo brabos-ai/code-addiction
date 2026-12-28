@@ -223,10 +223,7 @@ All gates must be checked sequentially before proceeding to the next step. Gate 
 **Success Criteria:** `review-NNN.md` written with all gates populated and every finding routed.
 **Failure:** Write fails. Do NOT output console report. Debug and retry.
 
-**Why there is no baseline-invalidation row:** this command is read-only on code,
-so `REVIEW_TREE_AFTER == REVIEW_TREE_BEFORE` holds by construction. The whole
-"corrections invalidated the QA evidence" category is structurally unreachable —
-removed, not handled. STEP add-review.gates is the self-check that keeps it that way.
+**No baseline-invalidation row:** read-only guarantees `REVIEW_TREE_AFTER == REVIEW_TREE_BEFORE` (checked at STEP add-review.read-only-check).
 
 ---
 
@@ -300,6 +297,7 @@ Proceed directly. Save `STAGED_CHANGES=false`.
 ```bash
 node .codeadd/scripts/status.cjs
 ```
+Never pipe `status.cjs` through `head`/`tail`/`sed -n`. Inlined `READ_FIRST=` bodies sit at the top before `=== END DOMAIN SKILLS ===`; if `READ_FIRST=` appears without `=== END DOMAIN SKILLS ===`, `Read` every `READ_FIRST=` path in full before dispatching.
 
 **Parse the output to get:**
 - `FEATURE_ID`
@@ -316,11 +314,11 @@ List the feature docs directory, then **load ALL documents IN ORDER:**
 2. `discovery.md` - Discovery insights (CHECK: Prerequisites Analysis)
 3. `plan.md` - Technical plan (PRIMARY - verification checklist)
 4. `design.md` - UX design (if exists). **Resolve it per the Location rule in `{{skill:add--doc-schemas/references/schemas/feature-design.md}}` (SF-level first, feature-level fallback).**, once per subfeature the changed files touch. SET `HAS_DESIGN=true` if ANY resolved, and pass every resolved path into `TASK_DOCUMENTS`. Concluding "no design.md" from the feature-level path alone is a review defect — the frontend validator then reviews contract-free and every `## Design Contract` dimension goes unchecked.
-4b. **QA baseline (`QA_BASELINE`) — resolve now; the `qa-pipeline` evidence step emits it when the feature is enabled.** Run `node .codeadd/scripts/qa-evidence.cjs working-baseline "${FEATURE_DIR}"` and parse `BASELINE`. The script returns the highest WORKING run independently per scope (`feature`, `SFxx`), or `none`; final snapshots never enter a new review baseline. Preserve the returned scope/run pairs as the promotion manifest `/add-done` consumes. Resolve it from the filesystem at review time — never copy it from a previous review document, author it by hand, reformat it, or convert it to a filesystem path. `QA_BASELINE` IS the script's stdout, verbatim, and nothing else. ⛔ DO NOT write a path like `_tests/run-001` in place of the script's `feature:run-001` — that exact substitution once passed review and `/add-done` rejected the whole epic at merge time.
+4b. **QA baseline (`QA_BASELINE`) — resolve now; the `qa-pipeline` evidence step emits it when the feature is enabled.** Run `node .codeadd/scripts/qa-evidence.cjs working-baseline "${FEATURE_DIR}"` and parse `BASELINE` (highest WORKING run per scope, or `none`). Resolve from the filesystem now—never copy from a prior review, reformat, or convert to a path like `_tests/run-001`; `QA_BASELINE` is the script's verbatim stdout (e.g. `feature:run-001`).
 4c. **Reviewed-tree fingerprint (`REVIEW_TREE_BEFORE`).** Compute a deterministic digest over every tracked or nonignored untracked file in the working tree, including each relative path and current content. Represent deleted tracked files explicitly. Exclude only this review's bookkeeping paths: `${FEATURE_DIR}/review-*.md`, `${FEATURE_DIR}/tasks.md`, and `${FEATURE_DIR}/iterations.jsonl`. Store the digest before dispatching reviewers.
 4d. **Review scope (`SCOPE_DIR`, `REVIEW_SCOPE`) — resolve now, unconditionally.** An epic with subfeatures gives one `SCOPE_DIR` per in-scope `SFxx` under `FEATURE_DIR/subfeatures/`; a simple feature gives `SCOPE_DIR = FEATURE_DIR`. `REVIEW_SCOPE` is the YAML list of those scopes — `[SF01, SF02]`, or `[feature]` for a simple feature. ⛔ **This runs whether or not `qa-pipeline` is enabled.** STEP add-review.report's `Scope` column and STEP add-review.report's mandatory `scope:` frontmatter field both read it, and both are ungated; the QA steps consume the same value when the feature supplies them, and own none of it.
-4e. **Domain Skills (`FEATURE_SKILLS`):** if absent from `status.cjs`, run `node .codeadd/scripts/feature-skills.cjs --inline "${FEATURE_DIR}"`; print `SKILL_NOTICE=`, copy `[audit]` as `${FEATURE_SKILLS_AUDIT}` (else `none`).
-    - ⛔ Main thread must hold all `READ_FIRST=` content (inline output or `Read`) before dispatching.
+4e. **Domain Skills (`FEATURE_SKILLS`):** if absent from `status.cjs`, run `node .codeadd/scripts/feature-skills.cjs --inline "${FEATURE_DIR}"`; print `SKILL_NOTICE=`, copy `[audit]` as `${FEATURE_SKILLS_AUDIT}` (else `none`). Start EVERY dispatched reviewer prompt (Frontend, Backend, OWASP) with first line `Run Domain Skills Bootstrap first.` and never waive or qualify it for any area.
+    - ⛔ Main thread must hold all `READ_FIRST=` content (inline output or `Read`) before dispatching; if `READ_FIRST=` appears without `=== END DOMAIN SKILLS ===`, `Read` every path in full.
 5. `iterations.jsonl` - Implementation history (JSONL: what was implemented, pivots, areas touched)
    - Each line: `{"ts":"...","agent":"...","type":"...","slug":"...","what":"...","files":["..."]}`
    - Use to understand: implementation sequence, which areas were modified, any pivots/corrections
@@ -328,7 +326,7 @@ List the feature docs directory, then **load ALL documents IN ORDER:**
 6. `decisions.jsonl` - Pivot decisions (if exists, check for areas with multiple pivots = extra review attention)
 7. Consult knowledge base for validation:
    - IF `WIKI:present` (from script output): Load `{{skill:add--knowledge-discovery/SKILL.md}}`, read the hub (`{{addpath:wiki/index.md}}`), then SELECT + read the `{{addpath:wiki/domains/<area>.md}}` page(s) matching the changed code's areas, plus `{{addpath:wiki/conventions.md}}`. Freshness-check each selected page.
-   - Run the skill's GRAPH step over the changed file list. **GRAPH question:** which deliveries last changed the files in this diff? The question is phrased over PATHS, not keywords, because a diff is what this step holds — resolve it in the skill's action table rather than reducing the paths to words first. **`RELATED_WORK` destination:** STEP qa-pipeline.judge's dispatch payload, which carries it to both judges as the deliveries that last changed these files. **STEP qa-pipeline.judge arrives with `qa-pipeline`** — with the feature disabled there are no judges to carry it to, and `RELATED_WORK` stays coordinator context for STEPs 3 and 5. ⛔ DO NOT skip the GRAPH step on that branch: the history it returns is what tells STEP add-review.spec-audit a file was rewritten two deliveries ago and is not the new work it looks like.
+   - Run the skill's GRAPH step over the changed file list. **GRAPH question** (over diff PATHS, not keywords): which deliveries last changed these files? Store in `RELATED_WORK` (sent to STEP qa-pipeline.judge when enabled; otherwise coordinator context for STEPs 3 and 5—never skip, as it flags recently rewritten files).
 
 ```
 IF `RELATED_WORK` IS STILL BLANK AFTER THE GRAPH STEP:
@@ -368,10 +366,7 @@ From `status.cjs` output, read ALL files in `FILES_TO_REVIEW`.
 
 ### STEP add-review.build-coverage Does the Build's Final Review Still Cover This Tree?
 
-Decide `BUILD_REVIEW_COVERS` (`yes` | `no`) once, here, before the spec audit. The build's Final review already ran
-the spec audit and the OWASP pass on the finished unit; repeating them on the same code costs two dispatches and finds
-nothing new. It is `yes` only when, for EVERY in-scope ledger — `.codeadd/docs/features/${FEATURE_ID}/build-ledger.md`, or each
-`build-ledger.md` of `REVIEW_SCOPE` on an epic — all four hold:
+Decide `BUILD_REVIEW_COVERS` (`yes` | `no`) once before the spec audit. When `yes`, the build's Final review already covered this exact tree, skipping the spec audit and OWASP pass. `yes` only when EVERY in-scope ledger — `.codeadd/docs/features/${FEATURE_ID}/build-ledger.md`, or each `build-ledger.md` of `REVIEW_SCOPE` on an epic — satisfies all four:
 
 1. The last `Final review:` line reads `passed` or `ruled N` (`blocked N` never skips anything).
 2. A `Final review head: <sha>` line follows it.
@@ -384,7 +379,7 @@ IF ANY LEDGER IS MISSING, HAS NO HEAD LINE, OR ANY CONDITION FAILS:
   ✅ DO: Set BUILD_REVIEW_COVERS=no and run the review in full
 ```
 
-On an epic every in-scope ledger must qualify, so the skip rarely fires there: a later subfeature's source commit fails condition 3 for the earlier ones. That is intended — the earlier Final review never read that code.
+On an epic every in-scope ledger must qualify, so later subfeature commits keep `BUILD_REVIEW_COVERS=no`.
 
 The area reviewers, the build, the validation gates, the test-spec coverage slot and the QA steps run in both cases.
 
@@ -520,18 +515,19 @@ IF THE OWASP TRIGGER DID NOT FIRE:
 
 **Before any dispatch in this command:** read `{{skill:add--subagent-driven-development/references/dispatch-rules.md}}` — a fresh dispatch leaves the engine's resume and session fields empty; only an id an earlier dispatch returned is ever passed.
 
-### DISPATCH AGENT: @reviewer-agent — Frontend Review
+### DISPATCH AGENT: @reviewer-agent — Frontend Review (first prompt line: run Domain Skills Bootstrap first)
 
 **Intent:** Review frontend code quality, patterns, and UX implementation for the feature.
 
 ```
 description: "Review Frontend for ${FEATURE_ID}"
 prompt: |
+  Run Domain Skills Bootstrap first.
   ## ROLE
   You are the FRONTEND REVIEWER for feature ${FEATURE_ID}.
 
   ## BOOTSTRAP
-  1. Run: node .codeadd/scripts/status.cjs
+  1. Run Domain Skills Bootstrap (`feature-skills.cjs --inline` or `Read` all `READ_FIRST=` in full), then `node .codeadd/scripts/status.cjs`
   2. Read ALL files listed in TASK_DOCUMENTS
   3. IF WIKI:present: read {{addpath:wiki/domains/frontend.md}} (+ {{addpath:wiki/conventions.md}})
   4. Read changed files: [files in the frontend area per the Architecture Contract]
@@ -565,18 +561,19 @@ prompt: |
 
 ---
 
-### DISPATCH AGENT: @reviewer-agent — Backend Review
+### DISPATCH AGENT: @reviewer-agent — Backend Review (first prompt line: run Domain Skills Bootstrap first)
 
 **Intent:** Review backend code quality, architecture, security, database, and product completeness for the feature.
 
 ```
 description: "Review Backend for ${FEATURE_ID}"
 prompt: |
+  Run Domain Skills Bootstrap first.
   ## ROLE
   You are the BACKEND REVIEWER for feature ${FEATURE_ID}.
 
   ## BOOTSTRAP
-  1. Run: node .codeadd/scripts/status.cjs
+  1. Run Domain Skills Bootstrap (`feature-skills.cjs --inline` or `Read` all `READ_FIRST=` in full), then `node .codeadd/scripts/status.cjs`
   2. Read ALL files listed in TASK_DOCUMENTS
   3. IF WIKI:present: read {{addpath:wiki/domains/backend.md}} + {{addpath:wiki/domains/database.md}} (+ {{addpath:wiki/conventions.md}})
   4. Read changed files: [files in the backend area per the Architecture Contract]
@@ -621,7 +618,7 @@ prompt: |
 
 ---
 
-### DISPATCH AGENT: @reviewer-agent — OWASP Focus (conditional — only when STEP add-review.scope's owasp trigger fired)
+### DISPATCH AGENT: @reviewer-agent — OWASP Focus (conditional — only when STEP add-review.scope's owasp trigger fired) (first prompt line: run Domain Skills Bootstrap first)
 
 **Intent:** A systematic OWASP Top 10 pass over the diff's sensitive-area files, alongside the
 frontend/backend review — not instead of it.
@@ -629,14 +626,19 @@ frontend/backend review — not instead of it.
 ```
 description: "OWASP review for ${FEATURE_ID}"
 prompt: |
+  Run Domain Skills Bootstrap first.
   MODE: owasp
 
   ## ROLE
   You are the OWASP REVIEWER for feature ${FEATURE_ID}.
 
   ## BOOTSTRAP
-  1. Read the sensitive-area changed files: [the files that fired STEP add-review.scope's owasp trigger]
-  2. Read skill: add--security-audit
+  1. Run Domain Skills Bootstrap (`feature-skills.cjs --inline` or `Read` all `READ_FIRST=` in full)
+  2. Read the sensitive-area changed files: [the files that fired STEP add-review.scope's owasp trigger]
+  3. Read skill: add--security-audit
+
+  ## Domain Skills (verbatim if not `none`; violations as routed findings)
+  ${FEATURE_SKILLS_AUDIT}
 
   ## TASK
   Go through OWASP Top 10 A01 through A10, in order, against the files above. Report only the
@@ -686,11 +688,7 @@ prompt: |
 
 4. **Emit findings as routed rows.** Every consolidated finding becomes a `## Fix Routing` row in STEP add-review.report — area, route, file, symptom. Nothing is applied here.
 
-**One review, one fix wave, by design.** A reviewer's `Confidence` field (when present) is not carried
-into `## Fix Routing` and does not gate this pipeline — every row reaches `/add-build` STEP add-build.correct's single
-correction dispatch. `Confidence` gates the in-build task loop
-(`add--subagent-driven-development` §7); it stays informational here, on purpose, so this pipeline keeps
-one simple rule: review once, fix the whole wave once, done.
+**One review, one fix wave:** `Confidence` stays informational here (all rows reach `/add-build` STEP add-build.correct's single fix wave).
 
 ---
 
@@ -903,7 +901,7 @@ status: open
 ## Resolution Annex
 [empty on write — /add-build appends here and sets status: finalized]
 ```
-⛔ `${FEATURE_NUMBER}` is the **bare** feature id (`0042F`) — the `[NNNN]F` prefix of the directory name, NOT `${FEATURE_ID}`, which `status.cjs` sets to the full slug (`0042F-user-preferences`). The sibling `qa-validation` schema is validated against the bare form by `qa-evidence.cjs` (it derives it from the directory basename), so a slug here produces an id the schema rejects.
+⛔ `${FEATURE_NUMBER}` is the bare `[NNNN]F` prefix (e.g. `0042F`), NOT the full slug `${FEATURE_ID}` (`qa-evidence.cjs` rejects slugs).
 
 The frontmatter block above is REQUIRED and its seven fields are the exact set
 the `review` schema declares, in that order — `id`, `type`, `created`,

@@ -2,7 +2,7 @@
 
 Read when a wave has routed rows, before its first `@fix-agent` dispatch. It covers the dispatch, the round cap, the re-review rule and the breaker. Then return to the /add-build step that routed the rows.
 
-**DISPATCH AGENT: `@fix-agent`** [full-access, standard] (first prompt line: run Domain Skills Bootstrap first) — **ONE dispatch for the whole wave**, never one per area.
+**DISPATCH AGENT: `@fix-agent`** [full-access, standard] (first prompt line: run Domain Skills Bootstrap first) — **ONE dispatch for the whole wave**, never one per area; start prompt with `Run Domain Skills Bootstrap first.`, never waive for any area.
 - **Inputs:** `AREAS` (every area the wave's rows touch), the wave's `ROUTED_ROWS` **in the table's own order**, `ATTEMPT`, `MAX_ATTEMPTS = 3`, `BUILD_ERRORS` verbatim.
 - **`ATTEMPT` is supplied by this command, never by the agent, and it counts WAVES.** A leaf agent cannot see its own history, so the cap lives here where the loop can see it.
 
