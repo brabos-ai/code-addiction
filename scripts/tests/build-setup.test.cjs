@@ -464,23 +464,28 @@ test('build-setup#030 feature with installed skill + preset puts inlined bodies 
   const expectedMeta = h.runScript('feature-skills', [path.join(featRel, 'about.md')], { cwd: r.repo });
   assert.equal(expectedMeta.status, 0, expectedMeta.output);
 
+  const skillLines = SAMPLE_SKILL_MD.split('\n').length;
   const res = run(r, ['0042F']);
   assert.equal(res.status, 0, res.output);
   assert.equal(
     res.stdout,
     [
+      'READ_FIRST=.claude/skills/sample-domain/SKILL.md',
+      'READ_FIRST=.claude/skills/sample-domain/references/presets/launch-kit.md',
       '=== .claude/skills/sample-domain/SKILL.md ===',
       SAMPLE_SKILL_MD,
+      `=== END .claude/skills/sample-domain/SKILL.md (${skillLines} lines) ===`,
       '=== .claude/skills/sample-domain/references/presets/launch-kit.md ===',
       '# Preset launch-kit',
-      '=== END DOMAIN SKILLS ===',
+      '=== END .claude/skills/sample-domain/references/presets/launch-kit.md (1 lines) ===',
+      '=== END DOMAIN SKILLS (2 files) ===',
       'BRANCH:feature/0042F-landing STATE:created MODE:in-place',
       expectedMeta.stdout.trimEnd(),
       '',
     ].join('\n'),
   );
-  assert.ok(res.stdout.indexOf('=== END DOMAIN SKILLS ===') < res.stdout.indexOf('BRANCH:'));
-  assert.ok(res.stdout.indexOf('=== END DOMAIN SKILLS ===') < res.stdout.indexOf('FEATURE_SKILLS='));
+  assert.ok(res.stdout.indexOf('=== END DOMAIN SKILLS (2 files) ===') < res.stdout.indexOf('BRANCH:'));
+  assert.ok(res.stdout.indexOf('=== END DOMAIN SKILLS (2 files) ===') < res.stdout.indexOf('FEATURE_SKILLS='));
   has(res, 'FEATURE_SKILLS=sample-domain(preset:launch-kit)\n');
   has(res, 'READ_FIRST=.claude/skills/sample-domain/SKILL.md\n');
   has(res, 'READ_FIRST=.claude/skills/sample-domain/references/presets/launch-kit.md\n');
@@ -546,13 +551,15 @@ test('build-setup#033 worktree mode emits READ_FIRST paths valid inside the work
 
   const resA = h.runScript('build-setup', ['0042F', '--worktree'], { cwd: p.repo });
   assert.equal(resA.status, 0, resA.output);
-  assert.ok(resA.stdout.startsWith('=== .claude/skills/sample-domain/SKILL.md ===\n'));
-  assert.ok(resA.stdout.indexOf('=== END DOMAIN SKILLS ===') < resA.stdout.indexOf('DOCS=linked'));
+  assert.ok(resA.stdout.startsWith('READ_FIRST=.claude/skills/sample-domain/SKILL.md\n'));
+  assert.ok(resA.stdout.indexOf('=== END DOMAIN SKILLS (2 files) ===') < resA.stdout.indexOf('DOCS=linked'));
   const wtA = path.join(p.repo, '.worktrees', '0042F-landing');
-  const readFirstA = resA.stdout
-    .split('\n')
-    .filter((l) => l.startsWith('READ_FIRST='))
-    .map((l) => l.slice('READ_FIRST='.length));
+  const readFirstA = [...new Set(
+    resA.stdout
+      .split('\n')
+      .filter((l) => l.startsWith('READ_FIRST='))
+      .map((l) => l.slice('READ_FIRST='.length)),
+  )];
   assert.equal(readFirstA.length, 2);
   for (const rf of readFirstA) {
     assert.equal(fs.existsSync(path.resolve(wtA, rf)), true, `missing in worktree: ${rf}`);
@@ -571,12 +578,14 @@ test('build-setup#033 worktree mode emits READ_FIRST paths valid inside the work
   const resB = run(r, ['0042F', '--worktree']);
   assert.equal(resB.status, 0, resB.output);
   has(resB, 'COPIED=none\n');
-  assert.ok(resB.stdout.indexOf('=== END DOMAIN SKILLS ===') < resB.stdout.indexOf('COPIED=none'));
+  assert.ok(resB.stdout.indexOf('=== END DOMAIN SKILLS (2 files) ===') < resB.stdout.indexOf('COPIED=none'));
   const wtB = path.join(r.repo, '.worktrees', '0042F-landing');
-  const readFirstB = resB.stdout
-    .split('\n')
-    .filter((l) => l.startsWith('READ_FIRST='))
-    .map((l) => l.slice('READ_FIRST='.length));
+  const readFirstB = [...new Set(
+    resB.stdout
+      .split('\n')
+      .filter((l) => l.startsWith('READ_FIRST='))
+      .map((l) => l.slice('READ_FIRST='.length)),
+  )];
   assert.equal(readFirstB.length, 2);
   for (const rf of readFirstB) {
     assert.equal(fs.existsSync(path.resolve(wtB, rf)), true, `missing from worktree: ${rf}`);
@@ -612,6 +621,30 @@ test('build-setup#034 epic resolves skills from the in-scope subfeature when epi
   assert.equal(res.status, 0, res.output);
   has(res, 'FEATURE_SKILLS=sample-domain(preset:launch-kit)\n');
   hasNot(res, 'old-skill');
+});
+
+test('build-setup#036 two-skill fixture exceeding 20000 bytes prints READ_FIRST + INLINE=skipped (size) at top without bodies', (t) => {
+  const r = repo(t);
+  const featRel = path.join(...DOCS_SEGMENTS, DOCS_LAYOUT.features, '0042F-big');
+  h.write(
+    path.join(r.repo, featRel, 'about.md'),
+    '---\nid: 0042F\nbranch: feature/0042F-big\n---\n\n- Skills: `skill-one`, `skill-two`\n',
+  );
+  const filler = `${'y'.repeat(200)}\n`.repeat(60);
+  h.write(path.join(r.repo, '.claude', 'skills', 'skill-one', 'SKILL.md'), `# Skill One\n${filler}`);
+  h.write(path.join(r.repo, '.claude', 'skills', 'skill-two', 'SKILL.md'), `# Skill Two\n${filler}`);
+
+  const res = run(r, ['0042F']);
+  assert.equal(res.status, 0, res.output);
+  const expectedTop = [
+    'READ_FIRST=.claude/skills/skill-one/SKILL.md',
+    'READ_FIRST=.claude/skills/skill-two/SKILL.md',
+    'INLINE=skipped (size): Read every READ_FIRST= path in full before dispatching.',
+    'BRANCH:feature/0042F-big STATE:created MODE:in-place',
+  ].join('\n');
+  assert.ok(res.stdout.startsWith(expectedTop), res.stdout);
+  hasNot(res, '=== .claude/skills/skill-one/SKILL.md ===');
+  hasNot(res, '=== END DOMAIN SKILLS');
 });
 
 test('build-setup#035 existing exit codes remain unchanged when about.md declares Skills', (t) => {

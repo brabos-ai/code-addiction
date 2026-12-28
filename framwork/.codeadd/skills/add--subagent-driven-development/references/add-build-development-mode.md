@@ -50,7 +50,7 @@ of this command's base body, not of the feature that adds test generation to it.
 Per STEP add-build.dependency-order: they share one working tree, so overlapping them is what makes a build failure
 unattributable.
 
-**DISPATCH AGENT: @${AREA}-agent** (see the Agent Roster in STEP add-build.implement) (first prompt line: run Domain Skills Bootstrap first) — start prompt with `Run Domain Skills Bootstrap first.`, never waive for any area or TDD red contract tests
+**DISPATCH AGENT: @${AREA}-agent** (see the Agent Roster in STEP add-build.implement) (first prompt line: run Domain Skills Bootstrap first) — start prompt with `Run Domain Skills Bootstrap first: node .codeadd/scripts/feature-skills.cjs --inline "<feature docs dir>"` (fill dir + `SFxx` on epic), never waive for any area or TDD red contract tests
 - **Prompt:** Use the Universal Subagent Prompt Template (STEP add-build.universal-subagent-prompt), filled from the paths STEP add-build.handoff-by-path resolved
 
 #### STEP add-build.coordination-flow Coordination Flow

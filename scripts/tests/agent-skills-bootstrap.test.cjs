@@ -128,8 +128,13 @@ function assertBootstrapRule(content, { label, isAudit }) {
   );
   assert.match(
     content,
-    /`?READ_FIRST=`?[\s\S]*=== END DOMAIN SKILLS ===[\s\S]*`Read`[\s\S]*every[\s\S]*READ_FIRST=[\s\S]*unrelated[\s\S]*apply[\s\S]*concerns/i,
-    `${label}: step 3 must allow complete --inline bodies ending with END marker or Reading every READ_FIRST= path in full`,
+    /`?READ_FIRST=`?[\s\S]*=== END <path> \(<N> lines\) ===[\s\S]*=== END DOMAIN SKILLS \(<k> files\) ===[\s\S]*`Read`[\s\S]*every[\s\S]*READ_FIRST=[\s\S]*unrelated[\s\S]*apply[\s\S]*concerns/i,
+    `${label}: step 3 must allow complete --inline bodies with per-file END markers or Reading every READ_FIRST= path in full`,
+  );
+  assert.match(
+    content,
+    /Last resort:[\s\S]*feature-skills\.cjs[\s\S]*exits non-zero[\s\S]*status\.cjs[\s\S]*Read[\s\S]*DOMAIN_SKILL=\.\.\. \| Read first:[\s\S]*Never start work after a failed bootstrap/i,
+    `${label}: step 4 must define last-resort fallback to status.cjs or Reading DOMAIN_SKILL paths`,
   );
   assert.match(
     content,
@@ -244,6 +249,11 @@ test('add-build dispatch templates remind dispatched agents to run Domain Skills
   assert.match(tddBuild, /Domain Skills Bootstrap/i, 'tdd-pipeline/add-build must remind @test-agent to run Domain Skills Bootstrap first');
 });
 
+const MANDATED_BOOTSTRAP_LINE =
+  'Run Domain Skills Bootstrap first: node .codeadd/scripts/feature-skills.cjs --inline "<feature docs dir>"';
+const MANDATED_BOOTSTRAP_RE =
+  /Run Domain Skills Bootstrap first: node \.codeadd\/scripts\/feature-skills\.cjs --inline "<feature docs dir>"/;
+
 function assertAllDispatchLines(text, label) {
   const lines = text.split('\n').filter((line) => /\bDISPATCH AGENTS?:/.test(line));
   assert.ok(lines.length > 0, `${label}: expected at least one DISPATCH AGENT line`);
@@ -253,22 +263,50 @@ function assertAllDispatchLines(text, label) {
       /\(first prompt line: run Domain Skills Bootstrap first\)/,
       `${label}: DISPATCH AGENT line missing bootstrap first-line reminder: ${line}`,
     );
+    if (/start (?:each )?prompt with/i.test(line)) {
+      assert.ok(
+        line.includes(MANDATED_BOOTSTRAP_LINE),
+        `${label}: DISPATCH AGENT line must mandate path-bearing bootstrap command: ${line}`,
+      );
+    }
+  }
+}
+
+function assertNoWaiverNearDomainSkill(text, label) {
+  const lines = text.split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    if (!/DOMAIN_SKILL/.test(lines[i])) continue;
+    // Only rule lines (which list forbidden phrases in quotes) mention those phrases;
+    // prompt templates using DOMAIN_SKILL must never qualify it.
+    if (/never qualify|no qualifier|never waive|HINT=/.test(lines[i])) continue;
+    assert.doesNotMatch(
+      lines[i],
+      /\b(only if relevant|not needed|skim)\b/i,
+      `${label}:${i + 1}: unexpected qualifier near DOMAIN_SKILL: ${lines[i]}`,
+    );
   }
 }
 
 function assertAddBuildContracts(buildMd, devModeMd, label) {
   assertAllDispatchLines(buildMd, `${label} add-build`);
   assertAllDispatchLines(devModeMd, `${label} add-build-development-mode`);
+  assertNoWaiverNearDomainSkill(buildMd, `${label} add-build`);
 
   const step1 = buildMd.split('## STEP add-build.context:')[1]?.split('## STEP add-build.branch:')[0] || '';
-  assert.match(step1, /Never pipe `status\.cjs` or `build-setup\.cjs` through `head`\/`tail`\/`sed -n`/);
-  assert.match(step1, /=== END DOMAIN SKILLS ===[\s\S]*`Read` every `READ_FIRST=` path in full/);
+  assert.match(step1, /Never filter `status\.cjs` or `build-setup\.cjs`/);
+  assert.match(step1, /=== END <path> \(<N> lines\) ===[\s\S]*`Read` that path in full/);
 
   const universal = buildMd.split('#### STEP add-build.universal-subagent-prompt')[1]?.split('### DEVELOPMENT MODE')[0] || '';
-  assert.match(universal, /```\nRun Domain Skills Bootstrap first\.\nYou are implementing/);
+  assert.ok(
+    universal.includes(`\`\`\`\n${MANDATED_BOOTSTRAP_LINE}\nYou are implementing`),
+    `${label}: universal-subagent-prompt must start with path-bearing bootstrap line`,
+  );
 
   const validatorSection = buildMd.split('### STEP add-build.validator-subagent-prompt')[1]?.split('### STEP add-build.merge-ticks')[0] || '';
-  assert.match(validatorSection, /```\nRun Domain Skills Bootstrap first\.\nYou are the \$\{AREA\} VALIDATOR/);
+  assert.ok(
+    validatorSection.includes(`\`\`\`\n${MANDATED_BOOTSTRAP_LINE}\nYou are the \${AREA} VALIDATOR`),
+    `${label}: validator-subagent-prompt must start with path-bearing bootstrap line`,
+  );
 
   const loadDocsSection = buildMd.split('## STEP add-build.load-docs:')[1]?.split('## STEP add-build.wiki:')[0] || '';
   const domainSkillsLine = /- \*\*Domain Skills \(`FEATURE_SKILLS`\):\*\*[^\n]*/.exec(loadDocsSection);
@@ -280,18 +318,18 @@ function assertAddBuildContracts(buildMd, devModeMd, label) {
   );
   assert.match(
     domainSkillsLine[0],
-    /Run Domain Skills Bootstrap first\.[\s\S]*paste[\s\S]*\[prompt\][\s\S]*verbatim[\s\S]*every dispatch/i,
-    `${label}: Domain Skills rule must require first line Run Domain Skills Bootstrap first. and pasting [prompt] verbatim into every dispatch`,
+    new RegExp(`${MANDATED_BOOTSTRAP_RE.source}[\\s\\S]*copy the \`?DOMAIN_SKILL\`? line verbatim`, 'i'),
+    `${label}: Domain Skills rule must require path-bearing first line and copying DOMAIN_SKILL line verbatim`,
   );
   assert.match(
     domainSkillsLine[0],
-    /TDD red contract tests[\s\S]*scoped\/backend-only re-reviews/i,
-    `${label}: Domain Skills rule must explicitly cover TDD red contract tests and scoped/backend-only re-reviews`,
+    /TDD red[\s\S]*scoped\/backend-only re-reviews/i,
+    `${label}: Domain Skills rule must explicitly cover TDD red tests and scoped/backend-only re-reviews`,
   );
   assert.match(
     domainSkillsLine[0],
-    /never qualify or waive[\s\S]*not needed[\s\S]*optional[\s\S]*skip[\s\S]*only if needed[\s\S]*not for <area>/i,
-    `${label}: Domain Skills rule must forbid qualifying or waiving [prompt]`,
+    /never qualify\/waive[\s\S]*only if relevant[\s\S]*skim[\s\S]*not needed[\s\S]*optional[\s\S]*skip[\s\S]*not for <area>/i,
+    `${label}: Domain Skills rule must forbid qualifying or waiving DOMAIN_SKILL`,
   );
   assert.match(
     domainSkillsLine[0],
@@ -300,17 +338,18 @@ function assertAddBuildContracts(buildMd, devModeMd, label) {
   );
   assert.match(
     loadDocsSection,
-    /Main thread must hold all `READ_FIRST=` content \(inline output or `Read`\) before implementing or dispatching; if `READ_FIRST=` appears without `=== END DOMAIN SKILLS ===`, `Read` every path in full/,
-    `${label}: add-build must include the main-thread READ_FIRST and END marker guard next to Domain Skills rule`,
+    /`READ_FIRST=` lines sit at the top; for each `READ_FIRST=` path, main thread must have seen its own `=== END <path> \(<N> lines\) ===` in an unfiltered result, else `Read` that path in full before implementing or first dispatch/,
+    `${label}: add-build must include the per-file END marker guard next to Domain Skills rule`,
   );
 }
 
 function assertAddReviewContracts(reviewMd, label) {
   assertAllDispatchLines(reviewMd, `${label} add-review`);
+  assertNoWaiverNearDomainSkill(reviewMd, `${label} add-review`);
 
   const detect = reviewMd.split('### STEP add-review.detect-current-feature')[1]?.split('### STEP add-review.baseline')[0] || '';
-  assert.match(detect, /Never pipe `status\.cjs` through `head`\/`tail`\/`sed -n`/);
-  assert.match(detect, /=== END DOMAIN SKILLS ===[\s\S]*`Read` every `READ_FIRST=` path in full/);
+  assert.match(detect, /Never filter `status\.cjs`/);
+  assert.match(detect, /=== END <path> \(<N> lines\) ===[\s\S]*`Read` that path in full/);
 
   const baseline = reviewMd.split('### STEP add-review.baseline')[1]?.split('### STEP add-review.load-project-architecture')[0] || '';
   assert.match(
@@ -320,21 +359,20 @@ function assertAddReviewContracts(reviewMd, label) {
   );
   assert.match(
     baseline,
-    /Start EVERY dispatched reviewer prompt[\s\S]*Run Domain Skills Bootstrap first\.[\s\S]*never waive/i,
-    `${label}: add-review step 4e must require starting every reviewer prompt with Run Domain Skills Bootstrap first.`,
+    new RegExp(`Start EVERY reviewer prompt[\\s\\S]*${MANDATED_BOOTSTRAP_RE.source}[\\s\\S]*copy the \`?DOMAIN_SKILL\`? line verbatim with no qualifier[\\s\\S]*only if relevant[\\s\\S]*skim[\\s\\S]*not needed[\\s\\S]*never waive`, 'i'),
+    `${label}: add-review step 4e must require path-bearing bootstrap line and verbatim DOMAIN_SKILL copy with no qualifier`,
   );
   assert.match(
     baseline,
-    /Main thread must hold all `READ_FIRST=` content \(inline output or `Read`\) before dispatching; if `READ_FIRST=` appears without `=== END DOMAIN SKILLS ===`, `Read` every path in full/,
-    `${label}: add-review step 4e must include the main-thread READ_FIRST and END marker guard`,
+    /`READ_FIRST=` lines sit at the top; for each `READ_FIRST=` path, main thread must have seen its own `=== END <path> \(<N> lines\) ===` in an unfiltered result, else `Read` that path in full before first dispatch/,
+    `${label}: add-review step 4e must include the per-file END marker guard`,
   );
 
   for (const reviewer of ['Frontend Review', 'Backend Review', 'OWASP Focus']) {
     const block = reviewMd.split(`### DISPATCH AGENT: @reviewer-agent — ${reviewer}`)[1]?.split('\n---\n')[0] || '';
-    assert.match(
-      block,
-      /prompt: \|\n  Run Domain Skills Bootstrap first\.\n/,
-      `${label}: ${reviewer} prompt template must start with Run Domain Skills Bootstrap first.`,
+    assert.ok(
+      block.includes(`prompt: |\n  ${MANDATED_BOOTSTRAP_LINE}\n`),
+      `${label}: ${reviewer} prompt template must start with path-bearing bootstrap line`,
     );
   }
 }

@@ -21,12 +21,14 @@
 //   Resolve mode: 0 always (including no skills or missing skills); 2 on CLI misuse.
 //   Check mode:   0 on pass or skip; 1 on fail; 2 on CLI misuse.
 //
-// Dependencies: Node built-ins, ./docs-root.cjs.
+// Dependencies: Node built-ins, ./docs-root.cjs, ./get-branch-metadata.cjs.
 
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { DOCS_ROOT, repoTop, toPosix } = require('./docs-root.cjs');
+const { spawnSync } = require('node:child_process');
+const { DOCS_ROOT, DOCS_LAYOUT, docsRoot, repoTop, toPosix } = require('./docs-root.cjs');
+const { branchMetadata, currentBranch } = require('./get-branch-metadata.cjs');
 
 const PROVIDER_PROJECT_ROOTS = {
   claude: ['.claude'],
@@ -455,21 +457,44 @@ function resolveSkills({ aboutPaths, project, home = os.homedir(), fallbackProje
   return { declared: rawEntries, installed, notices, readFirst, readFirstFiles };
 }
 
+const INLINE_MAX_BYTES = 20000;
+const BOOTSTRAP_FAILED_OUTPUT = [
+  'BOOTSTRAP=failed',
+  'HINT=run node .codeadd/scripts/status.cjs and use its DIR line; or Read in full every path on the DOMAIN_SKILL=... | Read first: line.',
+].join('\n');
+
 function renderInlineBodies(res) {
   if (!res || !res.installed || !res.installed.length) return '';
   const files = Array.isArray(res.readFirstFiles)
     ? res.readFirstFiles
     : (res.readFirst || []).map((rf) => ({ path: rf, absPath: rf }));
-  const lines = [];
+  const readFirstLines = [];
+  const bodyLines = [];
+  let count = 0;
   for (const file of files) {
     const body = readText(file.absPath);
     if (body === null) continue;
-    lines.push(`=== ${file.path} ===`);
-    lines.push(body.replace(/\r?\n$/, ''));
+    const trimmed = body.replace(/\r?\n$/, '');
+    const lineCount = trimmed === '' ? 0 : trimmed.split(/\r?\n/).length;
+    readFirstLines.push(`READ_FIRST=${file.path}`);
+    bodyLines.push(`=== ${file.path} ===`);
+    bodyLines.push(trimmed);
+    bodyLines.push(`=== END ${file.path} (${lineCount} lines) ===`);
+    count += 1;
   }
-  if (!lines.length) return '';
-  lines.push('=== END DOMAIN SKILLS ===');
-  return lines.join('\n');
+  if (!count) return '';
+  const fullBlock = [
+    ...readFirstLines,
+    ...bodyLines,
+    `=== END DOMAIN SKILLS (${count} files) ===`,
+  ].join('\n');
+  if (Buffer.byteLength(fullBlock, 'utf8') > INLINE_MAX_BYTES) {
+    return [
+      ...readFirstLines,
+      'INLINE=skipped (size): Read every READ_FIRST= path in full before dispatching.',
+    ].join('\n');
+  }
+  return fullBlock;
 }
 
 function renderResolve(res, { inline = false } = {}) {
@@ -763,15 +788,87 @@ function checkDocument(docFile, schema, { home = os.homedir() } = {}) {
   return result.failures.map((f) => `${f.skill} — ${f.detail}`);
 }
 
+function uniqueExistingPaths(candidates) {
+  const seen = new Set();
+  const matches = [];
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    if (!isFile(candidate) && !isDir(candidate)) continue;
+    let key;
+    try {
+      key = fs.realpathSync(candidate);
+    } catch {
+      key = path.resolve(candidate);
+    }
+    if (seen.has(key)) continue;
+    seen.add(key);
+    matches.push(path.resolve(candidate));
+  }
+  return matches;
+}
+
+function recoverTargetPath(targetArg, cwd = process.cwd()) {
+  const top = repoTop(cwd);
+  const docs = docsRoot(cwd);
+  const featuresRoot = path.join(docs, DOCS_LAYOUT.features);
+
+  if (!path.isAbsolute(targetArg)) {
+    const exactCandidates = [];
+    if (!/^\.codeadd(?:[\\/]|$)/.test(targetArg)) {
+      exactCandidates.push(path.resolve(cwd, '.codeadd', targetArg));
+      exactCandidates.push(path.resolve(top, '.codeadd', targetArg));
+    }
+    exactCandidates.push(path.resolve(docs, targetArg));
+    exactCandidates.push(path.resolve(featuresRoot, targetArg));
+    const exactMatches = uniqueExistingPaths(exactCandidates);
+    if (exactMatches.length === 1) return exactMatches[0];
+    if (exactMatches.length > 1) return null;
+  }
+
+  if (!isDir(featuresRoot)) return null;
+  const idSet = new Set();
+  for (const m of String(targetArg).matchAll(/(?:^|[\\/])([0-9]{4}[A-Z])(?:-|[\\/]|$)/g)) {
+    idSet.add(m[1]);
+  }
+  if (idSet.size !== 1) return null;
+  const [featureId] = [...idSet];
+  const idMatches = listSubdirs(featuresRoot).filter(
+    (name) => name === featureId || name.startsWith(`${featureId}-`),
+  );
+  if (idMatches.length === 1) return path.join(featuresRoot, idMatches[0]);
+  return null;
+}
+
+function resolveCurrentFeatureDir(cwd = process.cwd()) {
+  const top = repoTop(cwd);
+  const featuresRoot = path.join(docsRoot(cwd), DOCS_LAYOUT.features);
+  if (!isDir(featuresRoot)) return null;
+
+  const meta = branchMetadata(currentBranch(cwd));
+  const featureSlug = meta.FEATURE_SLUG;
+  if (featureSlug) {
+    const candidate = path.join(featuresRoot, featureSlug);
+    return isDir(candidate) ? candidate : null;
+  }
+
+  const pendingDirs = [];
+  for (const dname of listSubdirs(featuresRoot)) {
+    if (!/^[0-9]{4}[A-Z]-/.test(dname)) continue;
+    const fdir = path.join(featuresRoot, dname);
+    if (!isFile(path.join(fdir, 'about.md'))) continue;
+    if (isFile(path.join(fdir, 'changelog.md'))) continue;
+    const br = spawnSync('git', ['branch', '--list', `*/${dname}`], {
+      cwd: top,
+      encoding: 'utf8',
+    });
+    if (br.status === 0 && (br.stdout || '').trim() !== '') continue;
+    pendingDirs.push(fdir);
+  }
+  return pendingDirs.length === 1 ? pendingDirs[0] : null;
+}
+
 function main(argv) {
   const args = argv.slice(2);
-  if (!args.length) {
-    process.stderr.write(
-      'Usage: feature-skills.cjs [--inline] <ABOUT_OR_DIR> [SFxx]\n' +
-      '       feature-skills.cjs --check <design|plan|review> <SCOPE_OR_FEATURE_DIR> [ABOUT_PATH]\n',
-    );
-    return 2;
-  }
 
   if (args[0] === '--check') {
     const [, stage, dirArg, aboutArg] = args;
@@ -815,21 +912,54 @@ function main(argv) {
     else positional.push(a);
   }
 
-  if (positional.length === 0 || positional.length > 2 || positional[0] === '--check') {
-    process.stderr.write('Usage: feature-skills.cjs [--inline] <ABOUT_OR_DIR> [SFxx]\n');
+  if (positional.length > 2 || positional[0] === '--check') {
+    process.stderr.write(
+      'Usage: feature-skills.cjs [--inline] [<ABOUT_OR_DIR> [SFxx]]\n' +
+      '       feature-skills.cjs --check <design|plan|review> <SCOPE_OR_FEATURE_DIR> [ABOUT_PATH]\n',
+    );
+    process.stdout.write(`${BOOTSTRAP_FAILED_OUTPUT}\n`);
     return 2;
   }
 
+  if (positional.length === 0) {
+    const currentDir = resolveCurrentFeatureDir(process.cwd());
+    if (!currentDir) {
+      process.stderr.write(
+        'Usage: feature-skills.cjs [--inline] [<ABOUT_OR_DIR> [SFxx]]\n' +
+        '       feature-skills.cjs --check <design|plan|review> <SCOPE_OR_FEATURE_DIR> [ABOUT_PATH]\n',
+      );
+      process.stdout.write(`${BOOTSTRAP_FAILED_OUTPUT}\n`);
+      return 2;
+    }
+    const aboutPaths = inScopeAboutPaths(currentDir);
+    const project = projectRootFromTarget(currentDir, process.cwd());
+    const res = resolveSkills({ aboutPaths, project });
+    process.stdout.write(`${renderResolve(res, { inline })}\n`);
+    return 0;
+  }
+
   const [targetArg, sfArg] = positional;
-  const aboutPaths = resolveAboutPaths({
+  let resolvedTarget = targetArg;
+  let aboutPaths = resolveAboutPaths({
     target: targetArg,
     sf: sfArg || null,
   });
   if (aboutPaths === null) {
+    const recovered = recoverTargetPath(targetArg, process.cwd());
+    if (recovered) {
+      resolvedTarget = recovered;
+      aboutPaths = resolveAboutPaths({
+        target: recovered,
+        sf: sfArg || null,
+      });
+    }
+  }
+  if (aboutPaths === null) {
     process.stderr.write(`Cannot read path: ${targetArg}\n`);
+    process.stdout.write(`${BOOTSTRAP_FAILED_OUTPUT}\n`);
     return 2;
   }
-  const project = projectRootFromTarget(targetArg, process.cwd());
+  const project = projectRootFromTarget(resolvedTarget, process.cwd());
   const res = resolveSkills({ aboutPaths, project });
   process.stdout.write(`${renderResolve(res, { inline })}\n`);
   return 0;

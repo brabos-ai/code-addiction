@@ -1000,20 +1000,25 @@ test('status#081 feature branch with installed skill + preset puts inlined bodie
   const expectedMeta = h.runScript('feature-skills', [path.join(featRel, 'about.md')], { cwd: r.repo });
   assert.equal(expectedMeta.status, 0, expectedMeta.output);
 
+  const skillLines = SAMPLE_SKILL_MD.split('\n').length;
   const res = status(r);
   assert.equal(res.status, 0, res.output);
   const expectedTop = [
+    'READ_FIRST=.claude/skills/sample-domain/SKILL.md',
+    'READ_FIRST=.claude/skills/sample-domain/references/presets/launch-kit.md',
     '=== .claude/skills/sample-domain/SKILL.md ===',
     SAMPLE_SKILL_MD,
+    `=== END .claude/skills/sample-domain/SKILL.md (${skillLines} lines) ===`,
     '=== .claude/skills/sample-domain/references/presets/launch-kit.md ===',
     '# Preset launch-kit',
-    '=== END DOMAIN SKILLS ===',
+    '=== END .claude/skills/sample-domain/references/presets/launch-kit.md (1 lines) ===',
+    '=== END DOMAIN SKILLS (2 files) ===',
     'BRANCH:',
   ].join('\n');
   assert.ok(res.stdout.startsWith(expectedTop), `expected status stdout to start with:\n${expectedTop}\n--- got ---\n${res.stdout}`);
   assert.ok(res.stdout.endsWith(expectedMeta.stdout), `expected status stdout to end with:\n${expectedMeta.stdout}\n--- got ---\n${res.stdout}`);
-  assert.ok(res.stdout.indexOf('=== END DOMAIN SKILLS ===') < res.stdout.indexOf('BRANCH:'));
-  assert.ok(res.stdout.indexOf('=== END DOMAIN SKILLS ===') < res.stdout.indexOf('FEATURE_SKILLS='));
+  assert.ok(res.stdout.indexOf('=== END DOMAIN SKILLS (2 files) ===') < res.stdout.indexOf('BRANCH:'));
+  assert.ok(res.stdout.indexOf('=== END DOMAIN SKILLS (2 files) ===') < res.stdout.indexOf('FEATURE_SKILLS='));
   has(res, 'FEATURE_SKILLS=sample-domain(preset:launch-kit)\n');
   has(res, 'READ_FIRST=.claude/skills/sample-domain/SKILL.md\n');
   has(res, 'READ_FIRST=.claude/skills/sample-domain/references/presets/launch-kit.md\n');
@@ -1037,8 +1042,8 @@ test('status#082 main branch with single pending feature puts inlined bodies + E
 
   const res = status(r);
   assert.equal(res.status, 0, res.output);
-  assert.ok(res.stdout.startsWith('=== .claude/skills/sample-domain/SKILL.md ===\n'));
-  has(res, '=== END DOMAIN SKILLS ===\nBRANCH:');
+  assert.ok(res.stdout.startsWith('READ_FIRST=.claude/skills/sample-domain/SKILL.md\n'));
+  has(res, '=== END DOMAIN SKILLS (2 files) ===\nBRANCH:');
   has(res, 'PENDING:0042F-landing PHASE:documented');
   assert.ok(res.stdout.endsWith(expectedMeta.stdout), `expected status stdout to end with:\n${expectedMeta.stdout}\n--- got ---\n${res.stdout}`);
   has(res, SAMPLE_SKILL_MD);
@@ -1133,4 +1138,31 @@ test('status#086 epic resolves skills from active subfeature when epic about.md 
   assert.equal(res.status, 0, res.output);
   has(res, 'FEATURE_SKILLS=sample-domain(preset:launch-kit)\n');
   hasNot(res, 'old-skill');
+});
+
+test('status#087 two-skill fixture exceeding 20000 bytes prints READ_FIRST + INLINE=skipped (size) at top without bodies', (t) => {
+  const r = repo(t);
+  withDocsRoot(r);
+  const featRel = featurePath('0042F-big');
+  writeIn(
+    r,
+    path.join(featRel, 'about.md'),
+    '---\nid: 0042F\nbranch: feature/0042F-big\n---\n\n- Skills: `skill-one`, `skill-two`\n',
+  );
+  const filler = `${'y'.repeat(200)}\n`.repeat(60);
+  h.write(path.join(r.repo, '.claude', 'skills', 'skill-one', 'SKILL.md'), `# Skill One\n${filler}`);
+  h.write(path.join(r.repo, '.claude', 'skills', 'skill-two', 'SKILL.md'), `# Skill Two\n${filler}`);
+  onBranch(r, 'feature/0042F-big');
+
+  const res = status(r);
+  assert.equal(res.status, 0, res.output);
+  const expectedTop = [
+    'READ_FIRST=.claude/skills/skill-one/SKILL.md',
+    'READ_FIRST=.claude/skills/skill-two/SKILL.md',
+    'INLINE=skipped (size): Read every READ_FIRST= path in full before dispatching.',
+    'BRANCH:',
+  ].join('\n');
+  assert.ok(res.stdout.startsWith(expectedTop), res.stdout);
+  hasNot(res, '=== .claude/skills/skill-one/SKILL.md ===');
+  hasNot(res, '=== END DOMAIN SKILLS');
 });

@@ -65,9 +65,9 @@ Coordinator for feature implementation, bug fixes, and epic feature execution. D
 
 Load `{{skill:add--doc-schemas/SKILL.md}}` before STEP add-build.context (schemas, IDs, universal doc rules). Apply `{{skill:add--id-convention/SKILL.md}}` for ID/branch format.
 
-`add--subagent-driven-development` is loaded only in SUBAGENTS mode, at STEP add-build.execution; in DIRECT mode this command carries every rule of the loop you run. It defines the loop (ledger, resume, pre-flight, path handoff, re-review, escalation, breaker, `Ruling:`, hard stops); this command implements it and never invents a second vocabulary. On disagreement, the skill wins.
+Load `add--subagent-driven-development` in SUBAGENTS mode at STEP add-build.execution (skill wins on disagreement); DIRECT mode uses the rules below.
 
-`/add-build` is a **mutator**: it updates existing `plan.md`/`about.md` during/after implementation. It MUST NOT allocate new IDs — always reuse the `[NNNN]F` from existing frontmatter. Every write MUST follow the cache rule: read existing doc → preserve valid content → complement with new info → bump `updated:` to today. `created:`, `id:`, and `type:` are immutable.
+**Mutator:** never allocate new IDs (reuse frontmatter `[NNNN]F`); update `plan.md`/`about.md` via cache rule (read → preserve → complement → bump `updated:`; keep `created:`, `id:`, `type:` immutable).
 
 ---
 
@@ -111,7 +111,7 @@ STEP add-build.complete: Completion                  → Inform user based on mo
 - **IMMUTABILITY:** Never allocate new [NNNN]F ID. Always reuse from existing frontmatter. Preserve created:, id:, type:
 - **IDEMPOTENCY:** Check file existence before writing. Never overwrite artefacts without reading first
 - **BUILD GATE:** Code MUST compile 100%. Fix errors before advancing
-- **COMMIT CONTRACT:** **One semantic commit per batch.** In TASKS MODE a batch is one `tasks.md` task (`T01`, `T02`, …); in DEVELOPMENT and CORRECTION MODE a batch is one area dispatch, because there are no task ids to commit against. Message follows `{{skill:add--commit/SKILL.md}}`, with the task id and the feature id as **trailers** (`Task-Id: T02`, `Feature-Id: ${FEATURE_ID}`) so the ledger, the commit and `tasks.md` can be joined later. ⛔ **In DEVELOPMENT and CORRECTION MODE the commit lands ONLY after the area validator returned AND the build passed** — a commit that lands before validation there is a commit of unvalidated code. **In TASKS MODE the commit gate is the build** plus the task's own `Verify` command; the area validator then runs once, after the area's last task, over the committed range, and what it finds goes to a fix round. STEP add-build.commit is the single place any commit happens
+- **COMMIT CONTRACT:** **One semantic commit per batch** (TASKS MODE: one `tasks.md` task; DEVELOPMENT and CORRECTION MODE: one area dispatch). Follow `{{skill:add--commit/SKILL.md}}` with `Task-Id` and `Feature-Id: ${FEATURE_ID}` trailers. ⛔ **In DEVELOPMENT and CORRECTION MODE commit ONLY after area validator + build pass.** **In TASKS MODE the commit gate is the build** + `Verify`; validator runs once after the area's last task over the committed range. Only STEP add-build.commit commits.
 - **LEDGER:** `${FEATURE_DIR}/build-ledger.md` (or `${SF_DIR}/build-ledger.md` on an epic) is read on entry and appended after **every** task, fix round, deferred minor, parked finding and ruling — always through `node .codeadd/scripts/build-ledger.cjs`, never by hand, one `--lines` call per step. A task carrying a `complete` line is NEVER re-dispatched
 - **FILE WRITES:** you write every file, tests included, with the Write and Edit tools, never `cat >`, `>>`, a heredoc or `sed -i`: a headless run denies them
 - **THE LEDGER IS APPEND-ONLY:** lines go in only through `build-ledger.cjs` and `batch-commit.cjs`. Never Write or Edit it; a wrong line is answered by a new line, never removed
@@ -124,7 +124,7 @@ STEP add-build.complete: Completion                  → Inform user based on mo
 ```bash
 node .codeadd/scripts/status.cjs
 ```
-Never pipe `status.cjs` or `build-setup.cjs` through `head`/`tail`/`sed -n`. Inlined `READ_FIRST=` bodies sit at the top before `=== END DOMAIN SKILLS ===`; if `READ_FIRST=` appears without `=== END DOMAIN SKILLS ===`, `Read` every `READ_FIRST=` path in full before implementing or dispatching.
+Never filter `status.cjs` or `build-setup.cjs` (`head`/`tail`/`sed -n`/`grep`). `READ_FIRST=` lines sit at the top; for each `READ_FIRST=` path, you must have seen its own `=== END <path> (<N> lines) ===` in an unfiltered result (before `=== END DOMAIN SKILLS (<k> files) ===`), else `Read` that path in full before implementing or first dispatch.
 Then read the feature documents from the repo root: no `cd`, no chained `cat`.
 
 ### STEP add-build.ledger Read the Build Ledger (the resume map)
@@ -164,7 +164,7 @@ line on an epic (`EPIC_DELIVERY` = `automatic` | `semi-automatic` | absent). No 
 2. Run `node .codeadd/scripts/build-setup.cjs <FEATURE_ID> [--worktree]` alone (never pipe through `head`/`tail`/`sed -n`): a non-zero exit shows stderr, so add no `echo $?`.
 3. On non-zero exit: STOP, show stderr verbatim, let the user decide (dirty tree, missing docs, invalid `branch:`) — NEVER auto-resolve. **Deciding**, in every state.
 4. If `WORKTREE:` in output: inform the path and instruct that implementation happens inside it (subsequent commands run in that directory). Read `COPIED=` only when the line is present: report what was copied; on `COPIED=none`, say the worktree has no installed framework, ask the user to run `npx codeadd install` inside it (or copy `.codeadd/` and the installed provider folders listed in the `.gitignore` ADD block), and WAIT — **Deciding**, in every state; do not run `status.cjs` there before. No line (in-place mode, or a worktree that already existed) means nothing to report.
-5. If `build-setup.cjs` outputs Domain Skills: print `SKILL_NOTICE=` verbatim, hold all `READ_FIRST=` bodies (if `READ_FIRST=` appears without `=== END DOMAIN SKILLS ===`, `Read` every path in full before implementing/dispatching), copy `[prompt]` as `${FEATURE_SKILLS}` and `[audit]` as `${FEATURE_SKILLS_AUDIT}` (else `none`). Re-run `status.cjs` and continue to STEP add-build.detect.
+5. If `build-setup.cjs` outputs Domain Skills: print `SKILL_NOTICE=` verbatim; for each `READ_FIRST=` path without its own `=== END <path> (<N> lines) ===` in an unfiltered result, `Read` it in full before implementing or first dispatch; copy `[prompt]` as `${FEATURE_SKILLS}` and `[audit]` as `${FEATURE_SKILLS_AUDIT}` (else `none`). Re-run `status.cjs` and continue to STEP add-build.detect.
 
 ---
 
@@ -300,8 +300,8 @@ Read all relevant feature docs based on status.cjs flags:
 
 **Priority (domain-scoped):** `plan.md` wins on technical contracts (endpoints, DTOs, schemas, module structure, types); `design.md` wins on layout, hierarchy, tokens, states, and every `## Design Contract` dimension; `about.md` remains the functional authority.
 Fallback for anything not covered: plan.md > design.md + about.md > about.md + discovery.md.
-- **Domain Skills (`FEATURE_SKILLS`):** if not resolved from `status.cjs` or `build-setup.cjs` (or for `- Skills:` in epic/SF scope), run `node .codeadd/scripts/feature-skills.cjs --inline "<in-scope about.md>"`, print `SKILL_NOTICE=`, keep inlined bodies, copy `[prompt]` as `${FEATURE_SKILLS}` and `[audit]` as `${FEATURE_SKILLS_AUDIT}` (absent → `none`). Start EVERY dispatch prompt (including TDD red contract tests and scoped/backend-only re-reviews) with first line `Run Domain Skills Bootstrap first.` and paste `[prompt]` verbatim into every dispatch—never qualify or waive it ("not needed", "optional", "skip", "only if needed", "not for <area>"); relevance is the agent's call after reading.
-- ⛔ Main thread must hold all `READ_FIRST=` content (inline output or `Read`) before implementing or dispatching; if `READ_FIRST=` appears without `=== END DOMAIN SKILLS ===`, `Read` every path in full.
+- **Domain Skills (`FEATURE_SKILLS`):** if absent from `status.cjs`/`build-setup.cjs` (or `- Skills:` in epic/SF scope), run `node .codeadd/scripts/feature-skills.cjs --inline "<in-scope about.md>"`, print `SKILL_NOTICE=`, copy `[prompt]` as `${FEATURE_SKILLS}` and `[audit]` as `${FEATURE_SKILLS_AUDIT}` (else `none`). Start EVERY dispatch (incl. TDD red tests & scoped/backend-only re-reviews) with `Run Domain Skills Bootstrap first: node .codeadd/scripts/feature-skills.cjs --inline "<feature docs dir>"` (fill in-scope dir + `SFxx` on epic) and copy the `DOMAIN_SKILL` line verbatim—never qualify/waive ("only if relevant", "skim", "not needed", "optional", "skip", "only if needed", "not for <area>"); relevance is the agent's call after reading.
+- ⛔ `READ_FIRST=` lines sit at the top; for each `READ_FIRST=` path, main thread must have seen its own `=== END <path> (<N> lines) ===` in an unfiltered result, else `Read` that path in full before implementing or first dispatch.
 
 ---
 
@@ -578,7 +578,7 @@ fifth stop.
 
 ### Subagent Dispatch Template
 
-**DISPATCH AGENT: @${AREA}-agent** (see Agent Roster) (first prompt line: run Domain Skills Bootstrap first) — start prompt with `Run Domain Skills Bootstrap first.`, never waive for any area or TDD red contract tests
+**DISPATCH AGENT: @${AREA}-agent** (see Agent Roster) (first prompt line: run Domain Skills Bootstrap first) — start prompt with `Run Domain Skills Bootstrap first: node .codeadd/scripts/feature-skills.cjs --inline "<feature docs dir>"` (fill dir + `SFxx` on epic), never waive for any area or TDD red contract tests
 - **Prompt:** [use Universal Subagent Prompt below]
 <!-- slot:tdd-pipeline.test-dispatch fallback="fallbacks/empty.md" -->
 <!-- feature:tdd-pipeline:test-dispatch -->
@@ -594,7 +594,7 @@ names a file is a **path** the coordinator resolved in STEP add-build.handoff-by
 in this template, not a shortcut.
 
 ```
-Run Domain Skills Bootstrap first.
+Run Domain Skills Bootstrap first: node .codeadd/scripts/feature-skills.cjs --inline "<feature docs dir>"
 You are implementing the ${AREA} for feature ${FEATURE_ID}.
 
 ## MANDATORY: Self-Bootstrap Context (FIRST STEP)
@@ -696,14 +696,14 @@ Its report is handled in this order. The commits already happened, so nothing he
 
 ### STEP add-build.validator-subagent-prompt Validator Subagent Prompt Template
 
-**DISPATCH AGENT: @reviewer-agent** [read-only] (first prompt line: run Domain Skills Bootstrap first) — start prompt with `Run Domain Skills Bootstrap first.`, never waive for any area
+**DISPATCH AGENT: @reviewer-agent** [read-only] (first prompt line: run Domain Skills Bootstrap first) — start prompt with `Run Domain Skills Bootstrap first: node .codeadd/scripts/feature-skills.cjs --inline "<feature docs dir>"` (fill dir + `SFxx` on epic), never waive for any area
 
 ⛔ **The validator writes nothing — not `tasks.md`, not code.** `@reviewer-agent` declares
 `readonly: true`, so `Write` and `Edit` are denied to it. It returns ticks as a report and routes
 every violation; **STEP add-build.merge-ticks merges and writes `tasks.md`, and `@fix-agent` applies every correction.**
 
 ```
-Run Domain Skills Bootstrap first.
+Run Domain Skills Bootstrap first: node .codeadd/scripts/feature-skills.cjs --inline "<feature docs dir>"
 You are the ${AREA} VALIDATOR for feature ${FEATURE_ID}.
 Validate implemented code against skill checklist, audit spec compliance against plan.md prose,
 and DETERMINE the tasks.md ticks (§2 TDD, §3 Execution, §4 Acceptance Checklist) for items covered
@@ -966,7 +966,7 @@ a reviewer gets dispatched against nothing and returns "looks fine". ⛔ On exit
 NOT mark the round re-reviewed: an empty range means the fix produced no commit, which is itself the
 finding.
 
-**DISPATCH AGENT: `@reviewer-agent`** [read-only] (first prompt line: run Domain Skills Bootstrap first) — start prompt with `Run Domain Skills Bootstrap first.`, never waive even for scoped/backend-only re-reviews — with:
+**DISPATCH AGENT: `@reviewer-agent`** [read-only] (first prompt line: run Domain Skills Bootstrap first) — start prompt with `Run Domain Skills Bootstrap first: node .codeadd/scripts/feature-skills.cjs --inline "<feature docs dir>"` (fill dir + `SFxx` on epic), never waive even for scoped/backend-only re-reviews — with:
 
 | Field | Content |
 |---|---|
@@ -1028,7 +1028,7 @@ After the fix wave, append to the SAME `review-NNN.md` you consumed:
 
 **Runs once per delivery unit, after its last area and before STEP add-build.comply.** `add--review-discipline` owns it — **LOAD `{{skill:add--review-discipline/SKILL.md}}`** and follow **The Build's Final Review**: the
 `MODE: feature` dispatch, the conditional OWASP pass, one fix wave, and the `Final review:` ledger line with the
-`Final review head:` line after it. Pass ${FEATURE_SKILLS_AUDIT} (if not `none`); start every dispatched reviewer prompt (including OWASP/DELTA) with `Run Domain Skills Bootstrap first.` and never waive it. On the epic's last subfeature, run the **DELTA pass** from the epic chapter (`### Epic only`) first; its findings join this review.
+`Final review head:` line after it. Pass ${FEATURE_SKILLS_AUDIT} (if not `none`); start every dispatched reviewer prompt (including OWASP/DELTA) with `Run Domain Skills Bootstrap first: node .codeadd/scripts/feature-skills.cjs --inline "<feature docs dir>"` (fill dir + `SFxx` on epic) and never waive it. On the epic's last subfeature, run the **DELTA pass** from the epic chapter (`### Epic only`) first; its findings join this review.
 
 **After a CORRECTION run, dispatch nothing new — unless the scope check below fails.** STEP add-build.re-review's re-review is this run's review: write
 the verdict from it in the `Final review: <verdict> (after review-NNN)` grammar (`build-ledger.cjs` refuses any other), plus its `Final review head:` line — all `ADDRESSED` → `passed`, open non-blockers → `ruled N`, an open blocker →

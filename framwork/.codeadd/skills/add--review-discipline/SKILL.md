@@ -24,6 +24,7 @@ description: "Use when a command dispatches a reviewer or a cold reader over a d
 - mention: qa-evidence.cjs
 - script: review-package.cjs
 - script: build-ledger.cjs
+- script: feature-skills.cjs
 -->
 
 <!--
@@ -167,7 +168,7 @@ writes is the one `converge-gates.cjs` reads when no newer review exists.
 
    Exit 2 means an empty range: nothing was built, so there is nothing to review. Record
    `Final review: passed (after review-NNN)` and its `Final review head: <sha>` line, and stop here.
-2. **DISPATCH AGENT: `@reviewer-agent`** [read-only] (first prompt line: run Domain Skills Bootstrap first) — start prompt with `Run Domain Skills Bootstrap first.`, never waive — with `MODE: feature`, the package path and the
+2. **DISPATCH AGENT: `@reviewer-agent`** [read-only] (first prompt line: run Domain Skills Bootstrap first) — start prompt with `Run Domain Skills Bootstrap first: node .codeadd/scripts/feature-skills.cjs --inline "<feature docs dir>"` (fill dir + `SFxx` on epic), never waive — with `MODE: feature`, the package path and the
    unit's `about.md` / `plan.md` paths. **In the same parallel batch**, and only when the package
    touches a sensitive area — authentication, payment, file upload, input handling or validation,
    session or token paths, the trigger `/add-review` STEP add-review.scope names — dispatch a second

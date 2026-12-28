@@ -464,10 +464,16 @@ test('--check review inspects highest review-NNN.md and unions epic subfeatures'
   assert.match(rGood.stdout, /^SKILLS_CHECK=pass$/m);
 });
 
-test('bad CLI args and unreadable paths exit 2', (t) => {
+test('bad CLI args and unreadable paths exit 2 and emit BOOTSTRAP=failed + HINT', (t) => {
   const box = sandbox(t);
-  run(box, [], { expectStatus: 2 });
-  run(box, ['/does-not-exist/about.md'], { expectStatus: 2 });
+  for (const args of [[], ['--inline'], ['/does-not-exist/about.md'], ['9999F']]) {
+    const r = run(box, args, { expectStatus: 2 });
+    assert.match(r.stdout, /^BOOTSTRAP=failed$/m);
+    assert.match(
+      r.stdout,
+      /^HINT=run node \.codeadd\/scripts\/status\.cjs and use its DIR line; or Read in full every path on the DOMAIN_SKILL=\.\.\. \| Read first: line\.$/m,
+    );
+  }
   run(box, ['--check', 'unknown-stage', '.'], { expectStatus: 2 });
   run(box, ['--check', 'design'], { expectStatus: 2 });
   run(box, ['--check', 'design', '/does-not-exist'], { expectStatus: 2 });
@@ -742,7 +748,7 @@ test('NITs: ~~~ fences in extractH2Section and no ~/.codeadd/manifest.json fallb
   assert.equal(out.meta.READ_FIRST, '.claude/skills/alpha-skill/SKILL.md');
 });
 
-test('MAJOR-A: --inline appends full SKILL.md and preset bodies across providers and stays byte-identical when absent or uninstalled', (t) => {
+test('MAJOR-A & MAJOR-2: --inline emits READ_FIRST at top, per-file END markers with line count, summary count, and enforces 20000-byte size cap', (t) => {
   const presetBody = '# Infoproduct Launch Preset\n\n## Section Order\n1. Hero\n2. Offer\n';
   const dir = '.codeadd/docs/features/0009F-inline';
   const box = sandbox(t, {
@@ -763,11 +769,22 @@ test('MAJOR-A: --inline appends full SKILL.md and preset bodies across providers
 
   // Prefix up to inline section is identical to non-inline output (READ_FIRST, [prompt], [audit] unchanged)
   assert.ok(inlineBefore.startsWith(nonInline));
-  assert.ok(inlineBefore.includes('=== .claude/skills/sample-domain/SKILL.md ===\n'));
-  assert.ok(inlineBefore.includes(SAMPLE_SKILL_MD));
-  assert.ok(inlineBefore.includes('=== .claude/skills/sample-domain/references/presets/infoproduct-launch.md ===\n'));
-  assert.ok(inlineBefore.includes(presetBody));
-  assert.ok(inlineBefore.endsWith('=== END DOMAIN SKILLS ===\n'));
+  const skillLines = SAMPLE_SKILL_MD.replace(/\r?\n$/, '').split(/\r?\n/).length;
+  const presetLines = presetBody.replace(/\r?\n$/, '').split(/\r?\n/).length;
+  const inlineTail = inlineBefore.slice(nonInline.length);
+  const expectedInlineTail = [
+    'READ_FIRST=.claude/skills/sample-domain/SKILL.md',
+    'READ_FIRST=.claude/skills/sample-domain/references/presets/infoproduct-launch.md',
+    '=== .claude/skills/sample-domain/SKILL.md ===',
+    SAMPLE_SKILL_MD.replace(/\r?\n$/, ''),
+    `=== END .claude/skills/sample-domain/SKILL.md (${skillLines} lines) ===`,
+    '=== .claude/skills/sample-domain/references/presets/infoproduct-launch.md ===',
+    presetBody.replace(/\r?\n$/, ''),
+    `=== END .claude/skills/sample-domain/references/presets/infoproduct-launch.md (${presetLines} lines) ===`,
+    '=== END DOMAIN SKILLS (2 files) ===',
+    '',
+  ].join('\n');
+  assert.equal(inlineTail, expectedInlineTail);
 
   // Works across all 6 providers and $HOME fallback
   const providerRoots = [
@@ -789,10 +806,10 @@ test('MAJOR-A: --inline appends full SKILL.md and preset bodies across providers
     });
     const pOut = run(pBox, ['--inline', `${dir}/about.md`]).stdout;
     assert.ok(pOut.includes(`=== ${rootDir}/skills/sample-domain/SKILL.md ===\n`), provider);
-    assert.ok(pOut.includes(SAMPLE_SKILL_MD), provider);
+    assert.ok(pOut.includes(`=== END ${rootDir}/skills/sample-domain/SKILL.md (${skillLines} lines) ===\n`), provider);
     assert.ok(pOut.includes(`=== ${rootDir}/skills/sample-domain/references/presets/infoproduct-launch.md ===\n`), provider);
-    assert.ok(pOut.includes(presetBody), provider);
-    assert.ok(pOut.endsWith('=== END DOMAIN SKILLS ===\n'), provider);
+    assert.ok(pOut.includes(`=== END ${rootDir}/skills/sample-domain/references/presets/infoproduct-launch.md (${presetLines} lines) ===\n`), provider);
+    assert.ok(pOut.endsWith('=== END DOMAIN SKILLS (2 files) ===\n'), provider);
   }
 
   // Absent Skills: and Skills: none stay byte-identical
@@ -802,7 +819,7 @@ test('MAJOR-A: --inline appends full SKILL.md and preset bodies across providers
     });
     assert.equal(run(plainBox, ['--inline', dir]).stdout, run(plainBox, [dir]).stdout);
     assert.doesNotMatch(run(plainBox, ['--inline', dir]).stdout, /^=== /m);
-    assert.doesNotMatch(run(plainBox, ['--inline', dir]).stdout, /=== END DOMAIN SKILLS ===/);
+    assert.doesNotMatch(run(plainBox, ['--inline', dir]).stdout, /=== END DOMAIN SKILLS/);
   }
 
   // Uninstalled skill keeps exact SKILL_NOTICE, byte-identical output, and exit 0
@@ -814,8 +831,89 @@ test('MAJOR-A: --inline appends full SKILL.md and preset bodies across providers
   assert.equal(missInline.stdout, missNonInline.stdout);
   assert.match(missInline.stdout, /SKILL_NOTICE=Note: domain skill ghost-skill listed in about\.md is not installed/);
   assert.doesNotMatch(missInline.stdout, /^=== /m);
-  assert.doesNotMatch(missInline.stdout, /=== END DOMAIN SKILLS ===/);
+  assert.doesNotMatch(missInline.stdout, /=== END DOMAIN SKILLS/);
+
+  // Two-skill fixture exceeding 20,000 bytes skips inlining and instructs Read in full
+  const bigLine = 'x'.repeat(200);
+  const skillOneBody = `# Skill One\n\n${Array.from({ length: 60 }, (_, i) => `${i + 1}. ${bigLine}`).join('\n')}\n`;
+  const skillTwoBody = `# Skill Two\n\n${Array.from({ length: 60 }, (_, i) => `${i + 1}. ${bigLine}`).join('\n')}\n`;
+  const bigBox = sandbox(t, {
+    project: {
+      [`${dir}/about.md`]: '- Skills: `skill-one`, `skill-two`\n',
+      '.claude/skills/skill-one/SKILL.md': skillOneBody,
+      '.claude/skills/skill-two/SKILL.md': skillTwoBody,
+    },
+  });
+  const bigOut = run(bigBox, ['--inline', dir]).stdout;
+  assert.match(bigOut, /^READ_FIRST=\.claude\/skills\/skill-one\/SKILL\.md$/m);
+  assert.match(bigOut, /^READ_FIRST=\.claude\/skills\/skill-two\/SKILL\.md$/m);
+  assert.match(bigOut, /^INLINE=skipped \(size\): Read every READ_FIRST= path in full before dispatching\.$/m);
+  assert.doesNotMatch(bigOut, /^=== \.claude\/skills\/skill-one\/SKILL\.md ===$/m);
+  assert.doesNotMatch(bigOut, /=== END DOMAIN SKILLS/);
 
   // --inline with --check exits 2
   run(box, ['--check', 'design', dir, '--inline'], { expectStatus: 2 });
+});
+
+test('MAJOR-1: deterministic recovery for wrong prefix, bare feature ID, and omitted positional arg', (t) => {
+  const dir = '.codeadd/docs/features/0001F-course-landing-page';
+  const box = sandbox(t, {
+    project: {
+      [`${dir}/about.md`]: '- Skills: `sample-domain` (preset: `infoproduct-launch`)\n',
+      [`${dir}/subfeatures/SF01-hero/about.md`]: '- Skills: `sf-domain`\n',
+      '.claude/skills/sample-domain/SKILL.md': SAMPLE_SKILL_MD,
+      '.claude/skills/sample-domain/references/presets/infoproduct-launch.md': '# Preset\n',
+      '.claude/skills/sf-domain/SKILL.md': '# SF Domain\n',
+    },
+  });
+
+  const canonical = run(box, ['--inline', dir]).stdout;
+  const legacyPrefix = ['do' + 'cs', 'features'].join('/');
+
+  // Missing .codeadd/ prefix recovers identically
+  assert.equal(run(box, ['--inline', `${legacyPrefix}/0001F-course-landing-page`]).stdout, canonical);
+  assert.equal(run(box, ['--inline', `${legacyPrefix}/0001F-course-landing-page/about.md`]).stdout, canonical);
+
+  // Bare feature ID recovers identically (and with SFxx arg)
+  assert.equal(run(box, ['--inline', '0001F']).stdout, canonical);
+  assert.equal(run(box, ['--inline', '0001F', 'SF01']).stdout, run(box, ['--inline', dir, 'SF01']).stdout);
+
+  // Wrong slug with unique feature ID recovers
+  assert.equal(run(box, ['--inline', `${legacyPrefix}/0001F-wrong-slug`]).stdout, canonical);
+
+  // No positional argument resolves single in-progress/pending feature
+  assert.equal(run(box, []).stdout, run(box, [dir]).stdout);
+  assert.equal(run(box, ['--inline']).stdout, canonical);
+
+  // Ambiguous feature ID or multiple pending features refuse recovery and emit BOOTSTRAP=failed + HINT
+  const ambigBox = sandbox(t, {
+    project: {
+      '.codeadd/docs/features/0001F-alpha/about.md': '- Skills: `sample-domain`\n',
+      '.codeadd/docs/features/0001F-beta/about.md': '- Skills: `sample-domain`\n',
+      '.claude/skills/sample-domain/SKILL.md': SAMPLE_SKILL_MD,
+    },
+  });
+  for (const args of [['--inline', '0001F'], ['--inline']]) {
+    const fail = run(ambigBox, args, { expectStatus: 2 });
+    assert.match(fail.stdout, /^BOOTSTRAP=failed$/m);
+    assert.match(fail.stdout, /^HINT=run node \.codeadd\/scripts\/status\.cjs/m);
+  }
+
+  // Exact .codeadd/ prefix still resolves when two features share the same ID prefix
+  const exactAmbig = run(ambigBox, ['--inline', `${legacyPrefix}/0001F-alpha`]);
+  assert.match(exactAmbig.stdout, /^FEATURE_SKILLS=sample-domain$/m);
+
+  // Git branch resolves current feature even when another pending feature exists
+  const gitBox = sandbox(t, {
+    project: {
+      '.codeadd/docs/features/0001F-alpha/about.md': '- Skills: `sample-domain`\n',
+      '.codeadd/docs/features/0002F-beta/about.md': '- Skills: `sf-domain`\n',
+      '.claude/skills/sample-domain/SKILL.md': SAMPLE_SKILL_MD,
+      '.claude/skills/sf-domain/SKILL.md': '# SF Domain\n',
+    },
+  });
+  spawnSync('git', ['init', '-b', 'feature/0002F-beta'], { cwd: gitBox.project, encoding: 'utf8' });
+  const branchResolved = run(gitBox, ['--inline']).stdout;
+  assert.match(branchResolved, /^FEATURE_SKILLS=sf-domain$/m);
+  assert.match(branchResolved, /=== END \.claude\/skills\/sf-domain\/SKILL\.md \(1 lines\) ===/);
 });
