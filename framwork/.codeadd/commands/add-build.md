@@ -598,7 +598,7 @@ in this template, not a shortcut.
 You are implementing the ${AREA} for feature ${FEATURE_ID}.
 
 ## MANDATORY: Self-Bootstrap Context (FIRST STEP)
-1. Run: node .codeadd/scripts/status.cjs
+1. Run Domain Skills Bootstrap first (`feature-skills.cjs` + `Read` all `READ_FIRST=`), then `node .codeadd/scripts/status.cjs`
 2. Read ALL files in TASK_DOCUMENTS below
 3. Read the file at BRIEF
 4. IF WIKI:present in output: read {{addpath:wiki/index.md}}, then {{addpath:wiki/domains/${AREA}.md}} (+ {{addpath:wiki/conventions.md}} when conventions matter for this task)
@@ -722,7 +722,7 @@ by your area. You are read-only: you report those ticks, you do not apply them.
 ${GLOBAL_CONSTRAINTS}
 
 ## Self-Bootstrap (FIRST STEP)
-1. Run: node .codeadd/scripts/status.cjs
+1. Run Domain Skills Bootstrap first (`feature-skills.cjs` + `Read` all `READ_FIRST=`), then `node .codeadd/scripts/status.cjs`
 2. Read skill: add--${AREA}-development
 3. Read skill: add--tasks-checklist (tick rules, [!] semantics, "non-trivial change")
 4. Read ALL files in FILES_CREATED and FILES_MODIFIED below; IF REVIEW_PACKAGE is not "none", read it too — it is the area's committed diff
@@ -977,7 +977,7 @@ a reviewer gets dispatched against nothing and returns "looks fine". ⛔ On exit
 NOT mark the round re-reviewed: an empty range means the fix produced no commit, which is itself the
 finding.
 
-**DISPATCH AGENT: `@reviewer-agent`** [read-only] with:
+**DISPATCH AGENT: `@reviewer-agent`** [read-only] (first prompt line: run Domain Skills Bootstrap first) with:
 
 | Field | Content |
 |---|---|
@@ -1039,7 +1039,7 @@ After the fix wave, append to the SAME `review-NNN.md` you consumed:
 
 **Runs once per delivery unit, after its last area and before STEP add-build.comply.** `add--review-discipline` owns it — **LOAD `{{skill:add--review-discipline/SKILL.md}}`** and follow **The Build's Final Review**: the
 `MODE: feature` dispatch, the conditional OWASP pass, one fix wave, and the `Final review:` ledger line with the
-`Final review head:` line after it. Pass ${FEATURE_SKILLS_AUDIT} (if not `none`) to MODE: feature. On the epic's last subfeature, run the **DELTA pass** from the epic chapter (`### Epic only`) first; its findings join this review.
+`Final review head:` line after it. Pass ${FEATURE_SKILLS_AUDIT} (if not `none`) and tell every dispatched reviewer (including OWASP/DELTA) to run Domain Skills Bootstrap first. On the epic's last subfeature, run the **DELTA pass** from the epic chapter (`### Epic only`) first; its findings join this review.
 
 **After a CORRECTION run, dispatch nothing new — unless the scope check below fails.** STEP add-build.re-review's re-review is this run's review: write
 the verdict from it in the `Final review: <verdict> (after review-NNN)` grammar (`build-ledger.cjs` refuses any other), plus its `Final review head:` line — all `ADDRESSED` → `passed`, open non-blockers → `ruled N`, an open blocker →
@@ -1377,31 +1377,11 @@ print the report and the line, then follow the next command from its first step,
 
 ## Skip Planning for Simple Features
 
-For simple features (single field, small UI change):
-1. Skip `/plan` command
-2. Go directly from `/feature` to `/dev`
-3. Implement from `about.md` and `discovery.md`
-
----
+Single field or small UI change: skip planning; implement from `about.md` and `discovery.md`.
 
 ## Example: Development Mode (2+ areas = SUBAGENTS)
 
-```
-# User executes: /dev
-# Agent detects: F0003-user-preferences active, plan.md with pending tasks
-
-"Detected Mode: DEVELOPMENT
-Feature: F0003-user-preferences
-Context: Implementing tasks from plan.md
-
-## Execution Decision
-**Areas identified:** Database, Backend, Frontend
-**Count:** 3
-**Strategy:** SUBAGENTS
-**Justification:** 3 areas = mandatory subagents
-
-Dispatching subagents..."
-```
+`Detected Mode: DEVELOPMENT | Feature: F0003 | Areas: DB, Backend, Frontend (3) → SUBAGENTS`
 
 ---
 

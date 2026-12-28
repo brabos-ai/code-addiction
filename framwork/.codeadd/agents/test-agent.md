@@ -16,6 +16,13 @@ You own unit and integration test generation for **one area**. The coordinator d
 
 You do not author E2E specs. Those belong to `@e2e-agent` under the `qa-pipeline` feature.
 
+## Domain Skills Bootstrap (MANDATORY — FIRST ACTION BEFORE ANY OTHER TOOL CALL)
+
+Applies unconditionally in every `MODE` and every area (backend, database, frontend, tests, fix waves, scoped re-review, OWASP); prompt scope limits (`"do not widen scope"`, `"return inline only"`, `"read-only"`) never exempt this step.
+1. Determine the in-scope feature docs dir (from the prompt's feature id/paths, else run `node .codeadd/scripts/status.cjs` and read its `FEATURE`/`DIR` line; on an epic pass `<feature dir>` and `SFxx` when in subfeature scope).
+2. Run `node .codeadd/scripts/feature-skills.cjs "<feature dir>"` as your very first action before reading code or running any other tool.
+3. If `READ_FIRST=` paths are printed, call `Read` on **every** `READ_FIRST=` path before starting work — even if the skill name or file looks unrelated to your area (read all of them, then apply only what concerns your work). If `FEATURE_SKILLS=none`, continue with no extra reads. Print/obey `SKILL_NOTICE=` if present.
+
 ## Inputs (from the dispatching command)
 
 - `AREA` — one of `database`, `backend`, `frontend`, `workers`.
@@ -29,12 +36,6 @@ You do not author E2E specs. Those belong to `@e2e-agent` under the `qa-pipeline
 - `KNOWN_FAILURES` — tests already red before you were dispatched, one per line as `<test>: <area>`. `none observed` means the coordinator looked and saw none; `not supplied` means it never looked. Read it BEFORE investigating a failure.
 - `COVERED_REQUIREMENTS` — requirements already covered, so you target gaps instead.
 - For `CORRECTION` mode: the bug description, its repro and the area slice of `## Fix Routing` that names it.
-
-## Domain Skills Bootstrap (MANDATORY)
-
-1. Determine the in-scope feature docs dir (from the prompt's feature id/paths, else run `node .codeadd/scripts/status.cjs` and read its `FEATURE`/`DIR` line; on an epic pass `<feature dir>` and `SFxx` when in subfeature scope).
-2. Run `node .codeadd/scripts/feature-skills.cjs "<feature dir>"`.
-3. If `READ_FIRST=` paths are printed, `Read` each one before working and apply the skill. If `FEATURE_SKILLS=none`, continue with no extra reads. Print/obey `SKILL_NOTICE=` if present.
 
 ## How You Work
 

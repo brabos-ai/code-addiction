@@ -63,11 +63,44 @@ function redirectedMap(tmpOut) {
   return { ...MAP, providers };
 }
 
+function stripFrontmatter(content) {
+  const m = /^---\n[\s\S]*?\n---\n*/.exec(content);
+  return m ? content.slice(m[0].length) : content;
+}
+
 function assertBootstrapRule(content, { label, isAudit }) {
+  const body = stripFrontmatter(content);
+  const firstHeading = /^## .+$/m.exec(body);
+  assert.ok(firstHeading, `${label}: expected at least one H2 heading`);
+  assert.match(
+    firstHeading[0],
+    /^## Domain Skills Bootstrap/,
+    `${label}: Domain Skills Bootstrap must be the first H2 section right after frontmatter/opening line (got "${firstHeading[0]}")`,
+  );
+  assert.match(
+    firstHeading[0],
+    /FIRST ACTION BEFORE ANY OTHER TOOL CALL/i,
+    `${label}: heading must state first action before any other tool call`,
+  );
+  assert.match(
+    content,
+    /every `?MODE`? and every area[^\n]*backend[^\n]*database[^\n]*tests[^\n]*fix waves[^\n]*scoped re-review[^\n]*OWASP/i,
+    `${label}: must explicitly apply in every MODE and every area`,
+  );
+  assert.match(
+    content,
+    /do not widen scope[\s\S]*return inline only[\s\S]*read-only[\s\S]*(never|do not) exempt/i,
+    `${label}: must state prompt scope limits never exempt bootstrap`,
+  );
   assert.match(
     content,
     /node \.codeadd\/scripts\/feature-skills\.cjs/,
     `${label}: must call node .codeadd/scripts/feature-skills.cjs`,
+  );
+  assert.match(
+    content,
+    /very first action before reading code or running any other tool/i,
+    `${label}: must require feature-skills.cjs as the very first action before any other tool`,
   );
   assert.match(
     content,
@@ -79,7 +112,11 @@ function assertBootstrapRule(content, { label, isAudit }) {
     /FEATURE.*DIR|FEATURE\/DIR/i,
     `${label}: must reference FEATURE/DIR line from status.cjs`,
   );
-  assert.match(content, /READ_FIRST=/, `${label}: must handle READ_FIRST=`);
+  assert.match(
+    content,
+    /`?READ_FIRST=`?[\s\S]*`Read`[\s\S]*every[\s\S]*READ_FIRST=[\s\S]*unrelated[\s\S]*apply[\s\S]*concerns/i,
+    `${label}: must require Reading every READ_FIRST= path with Read tool even when unrelated`,
+  );
   assert.match(content, /FEATURE_SKILLS=none/, `${label}: must handle FEATURE_SKILLS=none`);
   assert.match(content, /SKILL_NOTICE=?/, `${label}: must handle SKILL_NOTICE`);
   assert.doesNotMatch(
@@ -157,4 +194,28 @@ test('add-build STEP 1 directs the main thread to Read any READ_FIRST= domain sk
   const buildMd = fs.readFileSync(path.join(CODEADD, 'commands', 'add-build.md'), 'utf8');
   const step1 = buildMd.split('## STEP add-build.context:')[1].split('## STEP add-build.branch:')[0];
   assert.match(step1, /READ_FIRST=/, 'STEP add-build.context must instruct reading READ_FIRST= paths');
+});
+
+test('add-build dispatch templates remind dispatched agents to run Domain Skills Bootstrap first', () => {
+  const buildMd = fs.readFileSync(path.join(CODEADD, 'commands', 'add-build.md'), 'utf8');
+  const universal = buildMd.split('#### STEP add-build.universal-subagent-prompt')[1].split('### DEVELOPMENT MODE')[0];
+  assert.match(universal, /Domain Skills Bootstrap/i, 'universal-subagent-prompt must remind agent to run Domain Skills Bootstrap first');
+
+  const validator = buildMd.split('### STEP add-build.validator-subagent-prompt')[1].split('### STEP add-build.merge-ticks')[0];
+  assert.match(validator, /Domain Skills Bootstrap/i, 'validator-subagent-prompt must remind agent to run Domain Skills Bootstrap first');
+
+  const reReview = buildMd.split('### STEP add-build.re-review')[1].split('### STEP add-build.resolution')[0];
+  assert.match(reReview, /Domain Skills Bootstrap/i, 'STEP add-build.re-review must remind agent to run Domain Skills Bootstrap first');
+
+  const fixDispatch = fs.readFileSync(
+    path.join(CODEADD, 'skills', 'add--subagent-driven-development', 'references', 'add-build-fix-dispatch.md'),
+    'utf8',
+  );
+  assert.match(fixDispatch, /Domain Skills Bootstrap/i, 'add-build-fix-dispatch must remind @fix-agent to run Domain Skills Bootstrap first');
+
+  const tddBuild = fs.readFileSync(
+    path.join(CODEADD, 'fragments', 'tdd-pipeline', 'add-build.md'),
+    'utf8',
+  );
+  assert.match(tddBuild, /Domain Skills Bootstrap/i, 'tdd-pipeline/add-build must remind @test-agent to run Domain Skills Bootstrap first');
 });

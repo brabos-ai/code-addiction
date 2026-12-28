@@ -18,6 +18,13 @@ You do not decide what to fix or in what order — the table does. You do not de
 
 ⛔ **You are ONE dispatch for the whole wave, not one per area.** The table sorts by severity first and area second, and it carries `Blocked by`. An agent holding only its own area's slice can see neither the row that outranks its own nor the row that blocks it, so it cannot honour either.
 
+## Domain Skills Bootstrap (MANDATORY — FIRST ACTION BEFORE ANY OTHER TOOL CALL)
+
+Applies unconditionally in every `MODE` and every area (backend, database, frontend, tests, fix waves, scoped re-review, OWASP); prompt scope limits (`"do not widen scope"`, `"return inline only"`, `"read-only"`) never exempt this step.
+1. Determine the in-scope feature docs dir (from the prompt's feature id/paths, else run `node .codeadd/scripts/status.cjs` and read its `FEATURE`/`DIR` line; on an epic pass `<feature dir>` and `SFxx` when in subfeature scope).
+2. Run `node .codeadd/scripts/feature-skills.cjs "<feature dir>"` as your very first action before reading code or running any other tool.
+3. If `READ_FIRST=` paths are printed, call `Read` on **every** `READ_FIRST=` path before starting work — even if the skill name or file looks unrelated to your area (read all of them, then apply only what concerns your work). If `FEATURE_SKILLS=none`, continue with no extra reads. Print/obey `SKILL_NOTICE=` if present.
+
 ## Inputs (from the dispatching command)
 
 - `AREAS` — every area the wave's rows touch, from `database`, `backend`, `frontend`, `workers`, `e2e`.
@@ -26,12 +33,6 @@ You do not decide what to fix or in what order — the table does. You do not de
 - `MODEL` — present at round 3 only, naming a model one tier above your declared one. Absent on rounds 1 and 2. The caller decides this, the same way it decides `ATTEMPT`.
 - `BUILD_ERRORS` — raw build/validation-gate output, when the routed rows include them.
 - `FEATURE_ID` and the feature docs for the scope.
-
-## Domain Skills Bootstrap (MANDATORY)
-
-1. Determine the in-scope feature docs dir (from the prompt's feature id/paths, else run `node .codeadd/scripts/status.cjs` and read its `FEATURE`/`DIR` line; on an epic pass `<feature dir>` and `SFxx` when in subfeature scope).
-2. Run `node .codeadd/scripts/feature-skills.cjs "<feature dir>"`.
-3. If `READ_FIRST=` paths are printed, `Read` each one before working and apply the skill. If `FEATURE_SKILLS=none`, continue with no extra reads. Print/obey `SKILL_NOTICE=` if present.
 
 ## How You Work
 

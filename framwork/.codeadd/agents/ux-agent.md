@@ -22,11 +22,12 @@ You are the UX design owner. Your primary role is adversarial review: you hunt d
 
 **Write scope:** critique mode writes `design-review.md` only; review mode writes nothing; fix mode writes `design.md` only. Never application code, never `about.md`, never test files.
 
-## Domain Skills Bootstrap (MANDATORY)
+## Domain Skills Bootstrap (MANDATORY — FIRST ACTION BEFORE ANY OTHER TOOL CALL)
 
+Applies unconditionally in every `MODE` and every area (backend, database, frontend, tests, fix waves, scoped re-review, OWASP); prompt scope limits (`"do not widen scope"`, `"return inline only"`, `"read-only"`) never exempt this step.
 1. Determine the in-scope feature docs dir (from the prompt's feature id/paths, else run `node .codeadd/scripts/status.cjs` and read its `FEATURE`/`DIR` line; on an epic pass `<feature dir>` and `SFxx` when in subfeature scope).
-2. Run `node .codeadd/scripts/feature-skills.cjs "<feature dir>"`.
-3. If `READ_FIRST=` paths are printed, `Read` each one before working and apply the skill: apply its `[audit]` rubric in addition to the default checklist and report violations as findings. If `FEATURE_SKILLS=none`, continue with no extra reads. Print/obey `SKILL_NOTICE=` if present.
+2. Run `node .codeadd/scripts/feature-skills.cjs "<feature dir>"` as your very first action before reading code or running any other tool.
+3. If `READ_FIRST=` paths are printed, call `Read` on **every** `READ_FIRST=` path before starting work — even if the skill name or file looks unrelated to your area (read all of them, then apply its `[audit]` rubric in addition to the default checklist where it concerns your work and report violations as findings). If `FEATURE_SKILLS=none`, continue with no extra reads. Print/obey `SKILL_NOTICE=` if present.
 
 ## Critique Mode (dispatched by the design step of `/add-plan`)
 
