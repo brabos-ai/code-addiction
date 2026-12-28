@@ -275,6 +275,11 @@ function assertAddBuildContracts(buildMd, devModeMd, label) {
   assert.ok(domainSkillsLine, `${label}: missing Domain Skills coordinator rule in STEP add-build.load-docs`);
   assert.match(
     domainSkillsLine[0],
+    /feature-skills\.cjs --inline/,
+    `${label}: Domain Skills fallback rule must call feature-skills.cjs --inline`,
+  );
+  assert.match(
+    domainSkillsLine[0],
     /paste[\s\S]*\[prompt\][\s\S]*verbatim[\s\S]*every dispatch/i,
     `${label}: Domain Skills rule must require pasting [prompt] verbatim into every dispatch`,
   );
@@ -288,15 +293,36 @@ function assertAddBuildContracts(buildMd, devModeMd, label) {
     /relevance is the agent's call after reading/i,
     `${label}: Domain Skills rule must state relevance is the agent's call after reading`,
   );
+  assert.match(
+    loadDocsSection,
+    /Main thread must hold all `READ_FIRST=` content \(inline output or `Read`\) before implementing or dispatching/,
+    `${label}: add-build must include the main-thread READ_FIRST guard next to Domain Skills rule`,
+  );
 }
 
-test('add-build dispatch reminders and verbatim Domain Skills coordinator rule hold in source and all 6 provider outputs', (t) => {
+function assertAddReviewContracts(reviewMd, label) {
+  const baseline = reviewMd.split('### STEP add-review.baseline')[1]?.split('### STEP add-review.load-project-architecture')[0] || '';
+  assert.match(
+    baseline,
+    /feature-skills\.cjs --inline/,
+    `${label}: add-review step 4e must use feature-skills.cjs --inline`,
+  );
+  assert.match(
+    baseline,
+    /Main thread must hold all `READ_FIRST=` content \(inline output or `Read`\) before dispatching/,
+    `${label}: add-review step 4e must include the main-thread READ_FIRST guard`,
+  );
+}
+
+test('add-build and add-review dispatch/main-thread Domain Skills rules hold in source and all 6 provider outputs', (t) => {
   const srcBuild = fs.readFileSync(path.join(CODEADD, 'commands', 'add-build.md'), 'utf8');
+  const srcReview = fs.readFileSync(path.join(CODEADD, 'commands', 'add-review.md'), 'utf8');
   const srcDevMode = fs.readFileSync(
     path.join(CODEADD, 'skills', 'add--subagent-driven-development', 'references', 'add-build-development-mode.md'),
     'utf8',
   );
   assertAddBuildContracts(srcBuild, srcDevMode, 'source');
+  assertAddReviewContracts(srcReview, 'source');
 
   assert.equal(ALL_PROVIDERS.length, 6, 'expected 6 providers');
   const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'build-bootstrap-'));
@@ -309,21 +335,25 @@ test('add-build dispatch reminders and verbatim Domain Skills coordinator rule h
   const builtProviders = Object.entries(builtMap.providers).map(([key, p]) => ({ key, ...p }));
   for (const provider of builtProviders) {
     const buildOut = fs.readFileSync(compiledCommandPath(provider, 'add-build'), 'utf8');
+    const reviewOut = fs.readFileSync(compiledCommandPath(provider, 'add-review'), 'utf8');
     const devModeOut = fs.readFileSync(
       compiledSkillRefPath(provider, 'add--subagent-driven-development', path.join('references', 'add-build-development-mode.md')),
       'utf8',
     );
     assertAddBuildContracts(buildOut, devModeOut, provider.key);
+    assertAddReviewContracts(reviewOut, provider.key);
   }
 
   if (fs.existsSync(path.join(ROOT, 'framwork', '.claude', 'commands', 'add-build.md'))) {
     for (const provider of ALL_PROVIDERS) {
       const buildDisk = fs.readFileSync(compiledCommandPath(provider, 'add-build'), 'utf8');
+      const reviewDisk = fs.readFileSync(compiledCommandPath(provider, 'add-review'), 'utf8');
       const devModeDisk = fs.readFileSync(
         compiledSkillRefPath(provider, 'add--subagent-driven-development', path.join('references', 'add-build-development-mode.md')),
         'utf8',
       );
       assertAddBuildContracts(buildDisk, devModeDisk, `disk ${provider.key}`);
+      assertAddReviewContracts(reviewDisk, `disk ${provider.key}`);
     }
   }
 });

@@ -395,7 +395,7 @@ function main(argv = process.argv.slice(2)) {
     fallbackProject: worktree ? cwd : null,
   });
   if (skillRes.installed.length > 0) {
-    process.stdout.write(`${renderResolve(skillRes)}\n`);
+    process.stdout.write(`${renderResolve(skillRes, { inline: true })}\n`);
   } else {
     for (const n of skillRes.notices) {
       process.stdout.write(`SKILL_NOTICE=${n}\n`);

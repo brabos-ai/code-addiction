@@ -14,7 +14,7 @@
 // also satisfies the rubric floor.
 // ============================================
 // Usage:
-//   node .codeadd/scripts/feature-skills.cjs <ABOUT_OR_DIR> [SFxx]
+//   node .codeadd/scripts/feature-skills.cjs [--inline] <ABOUT_OR_DIR> [SFxx]
 //   node .codeadd/scripts/feature-skills.cjs --check <design|plan|review> <SCOPE_OR_FEATURE_DIR> [ABOUT_PATH]
 //
 // Exit codes:
@@ -402,6 +402,13 @@ function resolveSkills({ aboutPaths, project, home = os.homedir(), fallbackProje
   const installed = [];
   const notices = [];
   const readFirst = [];
+  const readFirstFiles = [];
+  const addReadFirst = (rel, abs) => {
+    if (!readFirst.includes(rel)) {
+      readFirst.push(rel);
+      readFirstFiles.push({ path: rel, absPath: abs });
+    }
+  };
 
   for (const entry of rawEntries) {
     const loc = locateSkillDir(entry.name, project, home, fallbackProject);
@@ -413,7 +420,7 @@ function resolveSkills({ aboutPaths, project, home = os.homedir(), fallbackProje
     const skillText = readText(skillMdPath) || '';
     const skillRel = formatReadPath(skillMdPath, project, loc.inProject);
     const paths = [skillRel];
-    if (!readFirst.includes(skillRel)) readFirst.push(skillRel);
+    addReadFirst(skillRel, skillMdPath);
 
     for (const key of ['preset', 'ref']) {
       const val = entry.options[key];
@@ -422,7 +429,7 @@ function resolveSkills({ aboutPaths, project, home = os.homedir(), fallbackProje
       if (refPath) {
         const refRel = formatReadPath(refPath, project, loc.inProject);
         paths.push(refRel);
-        if (!readFirst.includes(refRel)) readFirst.push(refRel);
+        addReadFirst(refRel, refPath);
       } else {
         notices.push(`Note: ${key} "${val}" for domain skill ${entry.name} was not found — continuing with SKILL.md only`);
       }
@@ -445,10 +452,10 @@ function resolveSkills({ aboutPaths, project, home = os.homedir(), fallbackProje
     });
   }
 
-  return { declared: rawEntries, installed, notices, readFirst };
+  return { declared: rawEntries, installed, notices, readFirst, readFirstFiles };
 }
 
-function renderResolve(res) {
+function renderResolve(res, { inline = false } = {}) {
   const lines = [];
   if (!res.installed.length) {
     lines.push('FEATURE_SKILLS=none');
@@ -480,6 +487,18 @@ function renderResolve(res) {
     lines.push(
       `DOMAIN_SKILL=${s.label} | Read first: ${s.paths.join(', ')} | Audit rubric: ${rubricClause}; emit "## Domain Skill Rubric: ${s.label}" citing checked items and report violations as findings`,
     );
+  }
+
+  if (inline) {
+    const files = Array.isArray(res.readFirstFiles)
+      ? res.readFirstFiles
+      : (res.readFirst || []).map((rf) => ({ path: rf, absPath: rf }));
+    for (const file of files) {
+      const body = readText(file.absPath);
+      if (body === null) continue;
+      lines.push(`=== ${file.path} ===`);
+      lines.push(body.replace(/\r?\n$/, ''));
+    }
   }
 
   return lines.join('\n');
@@ -738,7 +757,7 @@ function main(argv) {
   const args = argv.slice(2);
   if (!args.length) {
     process.stderr.write(
-      'Usage: feature-skills.cjs <ABOUT_OR_DIR> [SFxx]\n' +
+      'Usage: feature-skills.cjs [--inline] <ABOUT_OR_DIR> [SFxx]\n' +
       '       feature-skills.cjs --check <design|plan|review> <SCOPE_OR_FEATURE_DIR> [ABOUT_PATH]\n',
     );
     return 2;
@@ -746,7 +765,7 @@ function main(argv) {
 
   if (args[0] === '--check') {
     const [, stage, dirArg, aboutArg] = args;
-    if (!stage || !VALID_STAGES.has(stage) || !dirArg || args.length > 4) {
+    if (!stage || !VALID_STAGES.has(stage) || !dirArg || args.length > 4 || args.includes('--inline')) {
       process.stderr.write('Usage: feature-skills.cjs --check <design|plan|review> <SCOPE_OR_FEATURE_DIR> [ABOUT_PATH]\n');
       return 2;
     }
@@ -779,12 +798,19 @@ function main(argv) {
     return result.status === 'fail' ? 1 : 0;
   }
 
-  if (args.length > 2) {
-    process.stderr.write('Usage: feature-skills.cjs <ABOUT_OR_DIR> [SFxx]\n');
+  let inline = false;
+  const positional = [];
+  for (const a of args) {
+    if (a === '--inline') inline = true;
+    else positional.push(a);
+  }
+
+  if (positional.length === 0 || positional.length > 2 || positional[0] === '--check') {
+    process.stderr.write('Usage: feature-skills.cjs [--inline] <ABOUT_OR_DIR> [SFxx]\n');
     return 2;
   }
 
-  const [targetArg, sfArg] = args;
+  const [targetArg, sfArg] = positional;
   const aboutPaths = resolveAboutPaths({
     target: targetArg,
     sf: sfArg || null,
@@ -795,7 +821,7 @@ function main(argv) {
   }
   const project = projectRootFromTarget(targetArg, process.cwd());
   const res = resolveSkills({ aboutPaths, project });
-  process.stdout.write(`${renderResolve(res)}\n`);
+  process.stdout.write(`${renderResolve(res, { inline })}\n`);
   return 0;
 }
 

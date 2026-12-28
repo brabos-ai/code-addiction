@@ -940,7 +940,7 @@ function main(argv) {
       fallbackProject,
     });
     if (skillRes.installed.length > 0) {
-      say(featureSkillsMod.renderResolve(skillRes));
+      say(featureSkillsMod.renderResolve(skillRes, { inline: true }));
     } else {
       for (const n of skillRes.notices) say(`SKILL_NOTICE=${n}`);
     }

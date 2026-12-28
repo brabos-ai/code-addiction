@@ -124,7 +124,7 @@ STEP add-build.complete: Completion                  → Inform user based on mo
 ```bash
 node .codeadd/scripts/status.cjs
 ```
-Then read the feature documents and any READ_FIRST= paths listed, using Read from the repository root: no `cd`, no chained `cat`.
+Then read the feature documents (READ_FIRST= bodies are inlined above; Read if missing) from the repo root: no `cd`, no chained `cat`.
 
 This script provides ALL context: BRANCH (feature ID, type, phase), FEATURE_DOCS (HAS_PLAN, HAS_DESIGN, HAS_IMPLEMENTATION), DESIGN_SYSTEM, FRONTEND (path, components), PROJECT_CONTEXT (ARCHITECTURE_REF), ALL_FEATURES (count, list), FEATURES (X/Y if Legacy Epic), HAS_EPIC, EPIC_CURRENT_SF, HAS_TASKS, TASKS_FILE, LAST_CHECKPOINT.
 
@@ -166,7 +166,7 @@ line on an epic (`EPIC_DELIVERY` = `automatic` | `semi-automatic` | absent). No 
 2. Run `node .codeadd/scripts/build-setup.cjs <FEATURE_ID> [--worktree]` alone: a non-zero exit shows with its stderr, so add no `echo $?`.
 3. On non-zero exit: STOP, show stderr verbatim, let the user decide (dirty tree, missing docs, invalid `branch:`) — NEVER auto-resolve. **Deciding**, in every state.
 4. If `WORKTREE:` in output: inform the path and instruct that implementation happens inside it (subsequent commands run in that directory). Read `COPIED=` only when the line is present: report what was copied; on `COPIED=none`, say the worktree has no installed framework, ask the user to run `npx codeadd install` inside it (or copy `.codeadd/` and the installed provider folders listed in the `.gitignore` ADD block), and WAIT — **Deciding**, in every state; do not run `status.cjs` there before. No line (in-place mode, or a worktree that already existed) means nothing to report.
-5. When `build-setup.cjs` outputs Domain Skills (`FEATURE_SKILLS=` or `SKILL_NOTICE=`): print `SKILL_NOTICE=` verbatim, `Read` every `READ_FIRST=` path before implementing/dispatching, copy `[prompt]` as `${FEATURE_SKILLS}` and `[audit]` as `${FEATURE_SKILLS_AUDIT}` (else `none`). Then re-run `status.cjs` (now on the feature branch/worktree) and continue to STEP add-build.detect.
+5. If `build-setup.cjs` outputs Domain Skills: print `SKILL_NOTICE=` verbatim, keep inlined `READ_FIRST=` bodies (or `Read` if missing) before implementing/dispatching, copy `[prompt]` as `${FEATURE_SKILLS}` and `[audit]` as `${FEATURE_SKILLS_AUDIT}` (else `none`). Re-run `status.cjs` and continue to STEP add-build.detect.
 
 ---
 
@@ -302,7 +302,8 @@ Read all relevant feature docs based on status.cjs flags:
 
 **Priority (domain-scoped):** `plan.md` wins on technical contracts (endpoints, DTOs, schemas, module structure, types); `design.md` wins on layout, hierarchy, tokens, states, and every `## Design Contract` dimension; `about.md` remains the functional authority.
 Fallback for anything not covered: plan.md > design.md + about.md > about.md + discovery.md.
-- **Domain Skills (`FEATURE_SKILLS`):** if not resolved from `status.cjs` or `build-setup.cjs` (or for `- Skills:` in epic/SF scope), run `node .codeadd/scripts/feature-skills.cjs "<in-scope about.md>"`, print `SKILL_NOTICE=`, `Read` every `READ_FIRST=` path, copy `[prompt]` as `${FEATURE_SKILLS}` and `[audit]` as `${FEATURE_SKILLS_AUDIT}` (absent → `none`); paste `[prompt]` verbatim into every dispatch—never qualify it ("only if needed", "not for <area>"); relevance is the agent's call after reading.
+- **Domain Skills (`FEATURE_SKILLS`):** if not resolved from `status.cjs` or `build-setup.cjs` (or for `- Skills:` in epic/SF scope), run `node .codeadd/scripts/feature-skills.cjs --inline "<in-scope about.md>"`, print `SKILL_NOTICE=`, keep inlined `READ_FIRST=` bodies, copy `[prompt]` as `${FEATURE_SKILLS}` and `[audit]` as `${FEATURE_SKILLS_AUDIT}` (absent → `none`); paste `[prompt]` verbatim into every dispatch—never qualify it ("only if needed", "not for <area>"); relevance is the agent's call after reading.
+- ⛔ Main thread must hold all `READ_FIRST=` content (inline output or `Read`) before implementing or dispatching.
 
 ---
 

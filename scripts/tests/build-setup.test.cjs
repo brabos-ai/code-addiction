@@ -461,7 +461,7 @@ test('build-setup#030 feature with installed skill + preset appends exact featur
   );
   writeSkill(r.repo, 'sample-domain', 'launch-kit');
 
-  const expectedSkills = h.runScript('feature-skills', [path.join(featRel, 'about.md')], { cwd: r.repo });
+  const expectedSkills = h.runScript('feature-skills', ['--inline', path.join(featRel, 'about.md')], { cwd: r.repo });
   assert.equal(expectedSkills.status, 0, expectedSkills.output);
 
   const res = run(r, ['0042F']);
@@ -476,6 +476,10 @@ test('build-setup#030 feature with installed skill + preset appends exact featur
   has(res, 'SKILL_RUBRIC=sample-domain:Review & Audit Rubric\n');
   has(res, '[prompt]\nDOMAIN_SKILL=sample-domain (preset: launch-kit) | Read first:');
   has(res, '[audit]\nDOMAIN_SKILL=sample-domain (preset: launch-kit) | Read first:');
+  has(res, '=== .claude/skills/sample-domain/SKILL.md ===\n');
+  has(res, SAMPLE_SKILL_MD);
+  has(res, '=== .claude/skills/sample-domain/references/presets/launch-kit.md ===\n');
+  has(res, '# Preset launch-kit\n');
 });
 
 test('build-setup#031 feature without Skills or with Skills: none stays byte-identical to pre-change output', (t) => {
@@ -541,6 +545,8 @@ test('build-setup#033 worktree mode emits READ_FIRST paths valid inside the work
   for (const rf of readFirstA) {
     assert.equal(fs.existsSync(path.resolve(wtA, rf)), true, `missing in worktree: ${rf}`);
   }
+  has(resA, SAMPLE_SKILL_MD);
+  has(resA, '# Preset launch-kit\n');
 
   // Case B: COPIED=none (skill only in primary checkout) -> paths resolve validly from worktree
   const r = repo(t);
@@ -562,6 +568,8 @@ test('build-setup#033 worktree mode emits READ_FIRST paths valid inside the work
   for (const rf of readFirstB) {
     assert.equal(fs.existsSync(path.resolve(wtB, rf)), true, `missing from worktree: ${rf}`);
   }
+  has(resB, SAMPLE_SKILL_MD);
+  has(resB, '# Preset launch-kit\n');
 });
 
 test('build-setup#034 epic resolves skills from the in-scope subfeature when epic about.md omits Skills', (t) => {

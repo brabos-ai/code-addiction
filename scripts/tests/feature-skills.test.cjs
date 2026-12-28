@@ -741,3 +741,77 @@ test('NITs: ~~~ fences in extractH2Section and no ~/.codeadd/manifest.json fallb
   const out = parseOutput(rNoMani.stdout);
   assert.equal(out.meta.READ_FIRST, '.claude/skills/alpha-skill/SKILL.md');
 });
+
+test('MAJOR-A: --inline appends full SKILL.md and preset bodies across providers and stays byte-identical when absent or uninstalled', (t) => {
+  const presetBody = '# Infoproduct Launch Preset\n\n## Section Order\n1. Hero\n2. Offer\n';
+  const dir = '.codeadd/docs/features/0009F-inline';
+  const box = sandbox(t, {
+    project: {
+      [`${dir}/about.md`]: '- Skills: `sample-domain` (preset: `infoproduct-launch`)\n',
+      [`${dir}/subfeatures/SF01-hero/about.md`]: '# Hero\n',
+      '.claude/skills/sample-domain/SKILL.md': SAMPLE_SKILL_MD,
+      '.claude/skills/sample-domain/references/presets/infoproduct-launch.md': presetBody,
+    },
+  });
+
+  const nonInline = run(box, [dir]).stdout;
+  const inlineBefore = run(box, ['--inline', dir]).stdout;
+  const inlineAfter = run(box, [dir, '--inline']).stdout;
+  const inlineSf = run(box, [dir, 'SF01', '--inline']).stdout;
+  assert.equal(inlineBefore, inlineAfter);
+  assert.equal(inlineBefore, inlineSf);
+
+  // Prefix up to inline section is identical to non-inline output (READ_FIRST, [prompt], [audit] unchanged)
+  assert.ok(inlineBefore.startsWith(nonInline));
+  assert.ok(inlineBefore.includes('=== .claude/skills/sample-domain/SKILL.md ===\n'));
+  assert.ok(inlineBefore.includes(SAMPLE_SKILL_MD));
+  assert.ok(inlineBefore.includes('=== .claude/skills/sample-domain/references/presets/infoproduct-launch.md ===\n'));
+  assert.ok(inlineBefore.includes(presetBody));
+
+  // Works across all 6 providers and $HOME fallback
+  const providerRoots = [
+    ['claude', '.claude'],
+    ['codex', '.agents'],
+    ['antigrav', '.agents'],
+    ['cursor', '.cursor'],
+    ['opencode', '.opencode'],
+    ['zcode', '.zcode'],
+  ];
+  for (const [provider, rootDir] of providerRoots) {
+    const pBox = sandbox(t, {
+      providers: [provider],
+      project: {
+        [`${dir}/about.md`]: '- Skills: `sample-domain` (preset: `infoproduct-launch`)\n',
+        [`${rootDir}/skills/sample-domain/SKILL.md`]: SAMPLE_SKILL_MD,
+        [`${rootDir}/skills/sample-domain/references/presets/infoproduct-launch.md`]: presetBody,
+      },
+    });
+    const pOut = run(pBox, ['--inline', `${dir}/about.md`]).stdout;
+    assert.ok(pOut.includes(`=== ${rootDir}/skills/sample-domain/SKILL.md ===\n`), provider);
+    assert.ok(pOut.includes(SAMPLE_SKILL_MD), provider);
+    assert.ok(pOut.includes(`=== ${rootDir}/skills/sample-domain/references/presets/infoproduct-launch.md ===\n`), provider);
+    assert.ok(pOut.includes(presetBody), provider);
+  }
+
+  // Absent Skills: and Skills: none stay byte-identical
+  for (const aboutText of ['# Plain\n\nNo skills.\n', '- Skills: none\n']) {
+    const plainBox = sandbox(t, {
+      project: { [`${dir}/about.md`]: aboutText },
+    });
+    assert.equal(run(plainBox, ['--inline', dir]).stdout, run(plainBox, [dir]).stdout);
+    assert.doesNotMatch(run(plainBox, ['--inline', dir]).stdout, /^=== /m);
+  }
+
+  // Uninstalled skill keeps exact SKILL_NOTICE, byte-identical output, and exit 0
+  const missBox = sandbox(t, {
+    project: { [`${dir}/about.md`]: '- Skills: `ghost-skill` (preset: `nope`)\n' },
+  });
+  const missNonInline = run(missBox, [dir]);
+  const missInline = run(missBox, ['--inline', dir]);
+  assert.equal(missInline.stdout, missNonInline.stdout);
+  assert.match(missInline.stdout, /SKILL_NOTICE=Note: domain skill ghost-skill listed in about\.md is not installed/);
+  assert.doesNotMatch(missInline.stdout, /^=== /m);
+
+  // --inline with --check exits 2
+  run(box, ['--check', 'design', dir, '--inline'], { expectStatus: 2 });
+});
