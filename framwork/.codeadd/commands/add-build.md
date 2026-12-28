@@ -166,8 +166,7 @@ line on an epic (`EPIC_DELIVERY` = `automatic` | `semi-automatic` | absent). No 
 2. Run `node .codeadd/scripts/build-setup.cjs <FEATURE_ID> [--worktree]` alone: a non-zero exit shows with its stderr, so add no `echo $?`.
 3. On non-zero exit: STOP, show stderr verbatim, let the user decide (dirty tree, missing docs, invalid `branch:`) — NEVER auto-resolve. **Deciding**, in every state.
 4. If `WORKTREE:` in output: inform the path and instruct that implementation happens inside it (subsequent commands run in that directory). Read `COPIED=` only when the line is present: report what was copied; on `COPIED=none`, say the worktree has no installed framework, ask the user to run `npx codeadd install` inside it (or copy `.codeadd/` and the installed provider folders listed in the `.gitignore` ADD block), and WAIT — **Deciding**, in every state; do not run `status.cjs` there before. No line (in-place mode, or a worktree that already existed) means nothing to report.
-5. When `build-setup.cjs` outputs Domain Skills (`FEATURE_SKILLS=` or `SKILL_NOTICE=`): print `SKILL_NOTICE=` verbatim, `Read` every `READ_FIRST=` path before implementing/dispatching, copy `[prompt]` as `${FEATURE_SKILLS}` and `[audit]` as `${FEATURE_SKILLS_AUDIT}` (else `none`).
-6. Then re-run `status.cjs` (now on the feature branch/worktree) and continue to STEP add-build.detect.
+5. When `build-setup.cjs` outputs Domain Skills (`FEATURE_SKILLS=` or `SKILL_NOTICE=`): print `SKILL_NOTICE=` verbatim, `Read` every `READ_FIRST=` path before implementing/dispatching, copy `[prompt]` as `${FEATURE_SKILLS}` and `[audit]` as `${FEATURE_SKILLS_AUDIT}` (else `none`). Then re-run `status.cjs` (now on the feature branch/worktree) and continue to STEP add-build.detect.
 
 ---
 
