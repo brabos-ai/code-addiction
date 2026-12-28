@@ -124,7 +124,7 @@ STEP add-build.complete: Completion                  → Inform user based on mo
 ```bash
 node .codeadd/scripts/status.cjs
 ```
-Then read the feature documents it lists, each with the Read tool by its path from the repository root: no `cd`, no chained `cat`.
+Then read the feature documents and any READ_FIRST= paths listed, using Read from the repository root: no `cd`, no chained `cat`.
 
 This script provides ALL context: BRANCH (feature ID, type, phase), FEATURE_DOCS (HAS_PLAN, HAS_DESIGN, HAS_IMPLEMENTATION), DESIGN_SYSTEM, FRONTEND (path, components), PROJECT_CONTEXT (ARCHITECTURE_REF), ALL_FEATURES (count, list), FEATURES (X/Y if Legacy Epic), HAS_EPIC, EPIC_CURRENT_SF, HAS_TASKS, TASKS_FILE, LAST_CHECKPOINT.
 
@@ -303,7 +303,7 @@ Read all relevant feature docs based on status.cjs flags:
 
 **Priority (domain-scoped):** `plan.md` wins on technical contracts (endpoints, DTOs, schemas, module structure, types); `design.md` wins on layout, hierarchy, tokens, states, and every `## Design Contract` dimension; `about.md` remains the functional authority.
 Fallback for anything not covered: plan.md > design.md + about.md > about.md + discovery.md.
-- **Domain Skills (`FEATURE_SKILLS`):** if not resolved from `build-setup.cjs` (or for `- Skills:` in epic/SF scope), run `node .codeadd/scripts/feature-skills.cjs "<in-scope about.md>"`, print `SKILL_NOTICE=`, `Read` every `READ_FIRST=` path (apply in DIRECT mode), copy `[prompt]` as `${FEATURE_SKILLS}` and `[audit]` as `${FEATURE_SKILLS_AUDIT}` (absent → `none`).
+- **Domain Skills (`FEATURE_SKILLS`):** if not resolved from `status.cjs` or `build-setup.cjs` (or for `- Skills:` in epic/SF scope), run `node .codeadd/scripts/feature-skills.cjs "<in-scope about.md>"`, print `SKILL_NOTICE=`, `Read` every `READ_FIRST=` path, copy `[prompt]` as `${FEATURE_SKILLS}` and `[audit]` as `${FEATURE_SKILLS_AUDIT}` (absent → `none`).
 
 ---
 

@@ -795,9 +795,78 @@ function main(argv) {
   return 0;
 }
 
+/** First `in_progress` (else `pending`) subfeature ID from an epic.md table, or ''. */
+function activeEpicSubfeature(epicMdPath) {
+  const content = readText(epicMdPath);
+  if (!content) return '';
+  let header = false;
+  let anyHeader = false;
+  let statusIdx = 0;
+  let idIdx = 0;
+  let inprog = '';
+  let pend = '';
+
+  for (const line of content.split(/\r?\n/)) {
+    if (!line.startsWith('|')) {
+      header = false;
+      statusIdx = 0;
+      idIdx = 0;
+      continue;
+    }
+    const cells = line.split('|');
+    if (!header) {
+      for (let i = 1; i < cells.length; i += 1) {
+        const c = cells[i].trim().toLowerCase();
+        if (c === 'status') statusIdx = i;
+        if (c === 'sf' || c === 'id') idIdx = i;
+      }
+      if (statusIdx && idIdx) { header = true; anyHeader = true; }
+      continue;
+    }
+    const id = (cells[idIdx] || '').trim();
+    if (!/^SF[0-9]+$/.test(id)) continue;
+    const st = (cells[statusIdx] || '').trim().toLowerCase();
+    if (st === 'in_progress' && !inprog) inprog = id;
+    else if (st === 'pending' && !pend) pend = id;
+  }
+  if (anyHeader) return inprog || pend;
+
+  const rows = content.split(/\r?\n/).filter((l) => /^\| SF[0-9]+/.test(l));
+  const byStatus = (s) => {
+    const re = new RegExp(`\\|[ \\t]*${s}[ \\t]*\\|`);
+    const hit = rows.find((r) => re.test(r));
+    return hit ? (/SF[0-9]+/.exec(hit) || [''])[0] : '';
+  };
+  return byStatus('in_progress') || byStatus('pending');
+}
+
+/** Resolve in-scope about.md path(s) for a feature or epic directory. */
+function inScopeAboutPaths(featureAbs) {
+  const mainAbout = path.join(featureAbs, 'about.md');
+  const mainText = readText(mainAbout);
+  if (mainText && parseSkillsFromText(mainText).length > 0) {
+    return [mainAbout];
+  }
+  const sf = activeEpicSubfeature(path.join(featureAbs, 'epic.md'));
+  if (sf) {
+    const sfPaths = resolveAboutPaths({ target: featureAbs, sf });
+    if (sfPaths && sfPaths.length > 0) return sfPaths;
+  }
+  return resolveAboutPaths({ target: featureAbs, sf: null }) || [];
+}
+
+/** Resolve domain skills declared in the in-scope about.md(s) of a feature or epic dir. */
+function resolveFeatureSkills(featureAbs, { project, fallbackProject = null, home = os.homedir() }) {
+  const aboutPaths = inScopeAboutPaths(featureAbs);
+  return resolveSkills({ aboutPaths, project, fallbackProject, home });
+}
+
 module.exports = {
   parseSkillsFromText,
   resolveAboutPaths,
+  inScopeAboutPaths,
+  resolveFeatureSkills,
+  projectRootFromTarget,
   resolveSkills,
   renderResolve,
   checkStage,

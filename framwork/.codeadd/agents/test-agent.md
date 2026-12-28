@@ -8,6 +8,7 @@ memory: project
 <!-- uses:
 - agent: e2e-agent
 - command: /add-plan
+- script: feature-skills.cjs
 - script: status.cjs
 -->
 
@@ -28,6 +29,12 @@ You do not author E2E specs. Those belong to `@e2e-agent` under the `qa-pipeline
 - `KNOWN_FAILURES` — tests already red before you were dispatched, one per line as `<test>: <area>`. `none observed` means the coordinator looked and saw none; `not supplied` means it never looked. Read it BEFORE investigating a failure.
 - `COVERED_REQUIREMENTS` — requirements already covered, so you target gaps instead.
 - For `CORRECTION` mode: the bug description, its repro and the area slice of `## Fix Routing` that names it.
+
+## Domain Skills Bootstrap (MANDATORY)
+
+1. Determine the in-scope feature docs dir (from the prompt's feature id/paths, else run `node .codeadd/scripts/status.cjs` and read its `FEATURE`/`DIR` line; on an epic pass `<feature dir>` and `SFxx` when in subfeature scope).
+2. Run `node .codeadd/scripts/feature-skills.cjs "<feature dir>"`.
+3. If `READ_FIRST=` paths are printed, `Read` each one before working and apply the skill. If `FEATURE_SKILLS=none`, continue with no extra reads. Print/obey `SKILL_NOTICE=` if present.
 
 ## How You Work
 

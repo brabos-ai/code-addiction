@@ -8,6 +8,7 @@ memory: project
 <!-- uses:
 - skill: add--ux-design
 - agent: ux-agent
+- script: feature-skills.cjs
 - script: status.cjs
 -->
 
@@ -25,6 +26,12 @@ You do not decide what to fix or in what order — the table does. You do not de
 - `MODEL` — present at round 3 only, naming a model one tier above your declared one. Absent on rounds 1 and 2. The caller decides this, the same way it decides `ATTEMPT`.
 - `BUILD_ERRORS` — raw build/validation-gate output, when the routed rows include them.
 - `FEATURE_ID` and the feature docs for the scope.
+
+## Domain Skills Bootstrap (MANDATORY)
+
+1. Determine the in-scope feature docs dir (from the prompt's feature id/paths, else run `node .codeadd/scripts/status.cjs` and read its `FEATURE`/`DIR` line; on an epic pass `<feature dir>` and `SFxx` when in subfeature scope).
+2. Run `node .codeadd/scripts/feature-skills.cjs "<feature dir>"`.
+3. If `READ_FIRST=` paths are printed, `Read` each one before working and apply the skill. If `FEATURE_SKILLS=none`, continue with no extra reads. Print/obey `SKILL_NOTICE=` if present.
 
 ## How You Work
 

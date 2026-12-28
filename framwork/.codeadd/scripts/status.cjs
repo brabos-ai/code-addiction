@@ -63,10 +63,16 @@ try {
 } catch (e) {
   mainBranchMod = null;
 }
+let featureSkillsMod = null;
 try {
   branchMetaMod = require('./get-branch-metadata.cjs');
 } catch (e) {
   branchMetaMod = null;
+}
+try {
+  featureSkillsMod = require('./feature-skills.cjs');
+} catch (e) {
+  featureSkillsMod = null;
 }
 
 const { DOCS_ROOT, DOCS_LAYOUT, docsPath, docsRoot } = require('./docs-root.cjs');
@@ -584,6 +590,7 @@ function main(argv) {
 
   let phase = 'none';
   let pendingFirstId = '';
+  const pendingDirs = [];
   let behind = 0;
 
   // FEATURE — only on a branch that carries an id.
@@ -776,6 +783,7 @@ function main(argv) {
       }
 
       say(`PENDING:${dname} PHASE:${pendingPhase}`);
+      pendingDirs.push(fdir);
       if (!pendingFirstId) {
         const pm = /^[0-9]{4}[A-Z]/.exec(dname);
         if (pm) pendingFirstId = pm[0];
@@ -913,6 +921,30 @@ function main(argv) {
   }
   if (behind !== 0) recs = recs ? `${recs} | git pull (behind)` : 'git pull (behind)';
   if (recs) say(`REC:${recs}`);
+
+  // DOMAIN SKILLS — append only when installed skills or notices exist (no-op otherwise).
+  const activeFeatureDir = featureId && isDir(path.join(featuresRoot, featureId))
+    ? path.join(featuresRoot, featureId)
+    : (!featureId && pendingDirs.length === 1 ? pendingDirs[0] : '');
+  if (featureSkillsMod && activeFeatureDir) {
+    let fallbackProject = null;
+    try {
+      const realDir = fs.realpathSync(activeFeatureDir);
+      const realRoot = featureSkillsMod.projectRootFromTarget(realDir, cwd);
+      if (realRoot && realRoot !== cwd) fallbackProject = realRoot;
+    } catch (e) {
+      fallbackProject = null;
+    }
+    const skillRes = featureSkillsMod.resolveFeatureSkills(activeFeatureDir, {
+      project: cwd,
+      fallbackProject,
+    });
+    if (skillRes.installed.length > 0) {
+      say(featureSkillsMod.renderResolve(skillRes));
+    } else {
+      for (const n of skillRes.notices) say(`SKILL_NOTICE=${n}`);
+    }
+  }
 
   process.stdout.write(out.join('\n') + '\n');
   return 0;
