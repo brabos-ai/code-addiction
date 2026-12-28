@@ -425,3 +425,192 @@ test('build-setup#026 a second run (STATE:current) and in-place mode print no CO
   assert.equal(res.status, 0, res.output);
   hasNot(res, 'COPIED=');
 });
+
+// ─── Domain Skills handoff ────────────────────────────────────────────────
+
+const SAMPLE_SKILL_MD = [
+  '---',
+  'name: sample-domain',
+  'description: Sample generic domain skill',
+  '---',
+  '',
+  '# Sample Domain Skill',
+  '',
+  '## Review & Audit Rubric',
+  '',
+  '1. **Clarity:** Clear value prop.',
+  '2. **Fidelity:** Matches preset.',
+].join('\n');
+
+function writeSkill(baseDir, name = 'sample-domain', preset = 'launch-kit') {
+  h.write(path.join(baseDir, '.claude', 'skills', name, 'SKILL.md'), SAMPLE_SKILL_MD);
+  if (preset) {
+    h.write(
+      path.join(baseDir, '.claude', 'skills', name, 'references', 'presets', `${preset}.md`),
+      `# Preset ${preset}\n`,
+    );
+  }
+}
+
+test('build-setup#030 feature with installed skill + preset appends exact feature-skills resolve output', (t) => {
+  const r = repo(t);
+  const featRel = path.join(...DOCS_SEGMENTS, DOCS_LAYOUT.features, '0042F-landing');
+  h.write(
+    path.join(r.repo, featRel, 'about.md'),
+    '---\nid: 0042F\nbranch: feature/0042F-landing\n---\n\n## Scope\n\n- Skills: `sample-domain` (preset: `launch-kit`)\n',
+  );
+  writeSkill(r.repo, 'sample-domain', 'launch-kit');
+
+  const expectedSkills = h.runScript('feature-skills', [path.join(featRel, 'about.md')], { cwd: r.repo });
+  assert.equal(expectedSkills.status, 0, expectedSkills.output);
+
+  const res = run(r, ['0042F']);
+  assert.equal(res.status, 0, res.output);
+  assert.equal(
+    res.stdout,
+    `BRANCH:feature/0042F-landing STATE:created MODE:in-place\n${expectedSkills.stdout}`,
+  );
+  has(res, 'FEATURE_SKILLS=sample-domain(preset:launch-kit)\n');
+  has(res, 'READ_FIRST=.claude/skills/sample-domain/SKILL.md\n');
+  has(res, 'READ_FIRST=.claude/skills/sample-domain/references/presets/launch-kit.md\n');
+  has(res, 'SKILL_RUBRIC=sample-domain:Review & Audit Rubric\n');
+  has(res, '[prompt]\nDOMAIN_SKILL=sample-domain (preset: launch-kit) | Read first:');
+  has(res, '[audit]\nDOMAIN_SKILL=sample-domain (preset: launch-kit) | Read first:');
+});
+
+test('build-setup#031 feature without Skills or with Skills: none stays byte-identical to pre-change output', (t) => {
+  const r1 = repo(t);
+  makeFeature(r1, '0042F-auth', 'feature/0042F-auth');
+  const res1 = run(r1, ['0042F']);
+  assert.equal(res1.status, 0, res1.output);
+  assert.equal(res1.stdout, 'BRANCH:feature/0042F-auth STATE:created MODE:in-place\n');
+
+  const r2 = repo(t);
+  h.write(
+    path.join(r2.repo, ...DOCS_SEGMENTS, DOCS_LAYOUT.features, '0042F-auth', 'about.md'),
+    '---\nid: 0042F\nbranch: feature/0042F-auth\n---\n\n- Skills: none\n',
+  );
+  const res2 = run(r2, ['0042F']);
+  assert.equal(res2.status, 0, res2.output);
+  assert.equal(res2.stdout, 'BRANCH:feature/0042F-auth STATE:created MODE:in-place\n');
+});
+
+test('build-setup#032 feature with declared but uninstalled skill prints SKILL_NOTICE and exits 0', (t) => {
+  const r = repo(t);
+  h.write(
+    path.join(r.repo, ...DOCS_SEGMENTS, DOCS_LAYOUT.features, '0042F-auth', 'about.md'),
+    '---\nid: 0042F\nbranch: feature/0042F-auth\n---\n\n- Skills: `missing-domain` (preset: `foo`)\n',
+  );
+  const res = run(r, ['0042F']);
+  assert.equal(res.status, 0, res.output);
+  assert.equal(
+    res.stdout,
+    [
+      'BRANCH:feature/0042F-auth STATE:created MODE:in-place',
+      'SKILL_NOTICE=Note: domain skill missing-domain listed in about.md is not installed — continuing without it',
+      '',
+    ].join('\n'),
+  );
+  hasNot(res, 'FEATURE_SKILLS=');
+  hasNot(res, '[prompt]');
+  hasNot(res, '[audit]');
+});
+
+test('build-setup#033 worktree mode emits READ_FIRST paths valid inside the worktree', (t) => {
+  // Case A: installed layout copied into worktree -> relative paths exist in worktree
+  const p = h.makeProject();
+  t.after(p.cleanup);
+  h.write(
+    path.join(p.docs, DOCS_LAYOUT.features, '0042F-landing', 'about.md'),
+    '---\nbranch: feature/0042F-landing\n---\n\n- Skills: `sample-domain` (preset: `launch-kit`)\n',
+  );
+  h.write(path.join(p.repo, '.gitignore'), ADD_BLOCK);
+  p.git('add', '.gitignore');
+  p.git('commit', '-m', 'ignore installed', '-q');
+  h.write(path.join(p.repo, '.codeadd', 'manifest.json'), '{"providers":["claude"]}\n');
+  writeSkill(p.repo, 'sample-domain', 'launch-kit');
+
+  const resA = h.runScript('build-setup', ['0042F', '--worktree'], { cwd: p.repo });
+  assert.equal(resA.status, 0, resA.output);
+  const wtA = path.join(p.repo, '.worktrees', '0042F-landing');
+  const readFirstA = resA.stdout
+    .split('\n')
+    .filter((l) => l.startsWith('READ_FIRST='))
+    .map((l) => l.slice('READ_FIRST='.length));
+  assert.equal(readFirstA.length, 2);
+  for (const rf of readFirstA) {
+    assert.equal(fs.existsSync(path.resolve(wtA, rf)), true, `missing in worktree: ${rf}`);
+  }
+
+  // Case B: COPIED=none (skill only in primary checkout) -> paths resolve validly from worktree
+  const r = repo(t);
+  h.write(
+    path.join(r.repo, ...DOCS_SEGMENTS, DOCS_LAYOUT.features, '0042F-landing', 'about.md'),
+    '---\nbranch: feature/0042F-landing\n---\n\n- Skills: `sample-domain` (preset: `launch-kit`)\n',
+  );
+  writeSkill(r.repo, 'sample-domain', 'launch-kit');
+
+  const resB = run(r, ['0042F', '--worktree']);
+  assert.equal(resB.status, 0, resB.output);
+  has(resB, 'COPIED=none\n');
+  const wtB = path.join(r.repo, '.worktrees', '0042F-landing');
+  const readFirstB = resB.stdout
+    .split('\n')
+    .filter((l) => l.startsWith('READ_FIRST='))
+    .map((l) => l.slice('READ_FIRST='.length));
+  assert.equal(readFirstB.length, 2);
+  for (const rf of readFirstB) {
+    assert.equal(fs.existsSync(path.resolve(wtB, rf)), true, `missing from worktree: ${rf}`);
+  }
+});
+
+test('build-setup#034 epic resolves skills from the in-scope subfeature when epic about.md omits Skills', (t) => {
+  const r = repo(t);
+  const featRel = path.join(...DOCS_SEGMENTS, DOCS_LAYOUT.features, '0042F-epic');
+  h.write(path.join(r.repo, featRel, 'about.md'), '---\nid: 0042F\nbranch: feature/0042F-epic\n---\n# Epic\n');
+  h.write(
+    path.join(r.repo, featRel, 'epic.md'),
+    [
+      '# Epic',
+      '',
+      '| SF | Title | Status |',
+      '|---|---|---|',
+      '| SF01 | Done slice | done |',
+      '| SF02 | Active slice | pending |',
+    ].join('\n'),
+  );
+  h.write(path.join(r.repo, featRel, 'subfeatures', 'SF01-done', 'about.md'), '- Skills: `old-skill`\n');
+  h.write(
+    path.join(r.repo, featRel, 'subfeatures', 'SF02-active', 'about.md'),
+    '- Skills: `sample-domain` (preset: `launch-kit`)\n',
+  );
+  writeSkill(r.repo, 'old-skill', null);
+  writeSkill(r.repo, 'sample-domain', 'launch-kit');
+
+  const res = run(r, ['0042F']);
+  assert.equal(res.status, 0, res.output);
+  has(res, 'FEATURE_SKILLS=sample-domain(preset:launch-kit)\n');
+  hasNot(res, 'old-skill');
+});
+
+test('build-setup#035 existing exit codes remain unchanged when about.md declares Skills', (t) => {
+  const rDirty = repo(t);
+  h.write(
+    path.join(rDirty.repo, ...DOCS_SEGMENTS, DOCS_LAYOUT.features, '0042F-auth', 'about.md'),
+    '---\nbranch: feature/0042F-auth\n---\n\n- Skills: `sample-domain`\n',
+  );
+  writeSkill(rDirty.repo, 'sample-domain', null);
+  dirtyTracked(rDirty);
+  const res5 = run(rDirty, ['0042F']);
+  assert.equal(res5.status, 5);
+  assert.equal(res5.stdout, '');
+
+  const rInv = repo(t);
+  h.write(
+    path.join(rInv.repo, ...DOCS_SEGMENTS, DOCS_LAYOUT.features, '0042F-auth', 'about.md'),
+    '---\nbranch: bad-branch\n---\n\n- Skills: `sample-domain`\n',
+  );
+  const res3 = run(rInv, ['0042F']);
+  assert.equal(res3.status, 3);
+  assert.equal(res3.stdout, '');
+});

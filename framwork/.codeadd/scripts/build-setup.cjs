@@ -65,6 +65,7 @@ const { discoverMainBranch } = require('./get-main-branch.cjs');
 const { currentBranch, DOCS_BRANCH_TYPE } = require('./get-branch-metadata.cjs');
 const { DOCS_ROOT, DOCS_LAYOUT, docsPath } = require('./docs-root.cjs');
 const { linkDocs } = require('./docs-branch.cjs');
+const { parseSkillsFromText, resolveAboutPaths, resolveSkills, renderResolve } = require('./feature-skills.cjs');
 
 // The features folder as messages and the feature-dir contract print it: POSIX,
 // relative to the repository top.
@@ -256,6 +257,75 @@ function readBranchFromAbout(aboutPath) {
   return '';
 }
 
+/** First `in_progress` (else `pending`) subfeature ID from an epic.md table, or ''. */
+function activeEpicSubfeature(epicMdPath) {
+  if (!fs.existsSync(epicMdPath)) return '';
+  const content = fs.readFileSync(epicMdPath, 'utf8');
+  let header = false;
+  let anyHeader = false;
+  let statusIdx = 0;
+  let idIdx = 0;
+  let inprog = '';
+  let pend = '';
+
+  for (const line of content.split(/\r?\n/)) {
+    if (!line.startsWith('|')) {
+      header = false;
+      statusIdx = 0;
+      idIdx = 0;
+      continue;
+    }
+    const cells = line.split('|');
+    if (!header) {
+      for (let i = 1; i < cells.length; i += 1) {
+        const c = cells[i].trim().toLowerCase();
+        if (c === 'status') statusIdx = i;
+        if (c === 'sf' || c === 'id') idIdx = i;
+      }
+      if (statusIdx && idIdx) { header = true; anyHeader = true; }
+      continue;
+    }
+    const id = (cells[idIdx] || '').trim();
+    if (!/^SF[0-9]+$/.test(id)) continue;
+    const st = (cells[statusIdx] || '').trim().toLowerCase();
+    if (st === 'in_progress' && !inprog) inprog = id;
+    else if (st === 'pending' && !pend) pend = id;
+  }
+  if (anyHeader) return inprog || pend;
+
+  const rows = content.split(/\r?\n/).filter((l) => /^\| SF[0-9]+/.test(l));
+  const byStatus = (s) => {
+    const re = new RegExp(`\\|[ \\t]*${s}[ \\t]*\\|`);
+    const hit = rows.find((r) => re.test(r));
+    return hit ? (/SF[0-9]+/.exec(hit) || [''])[0] : '';
+  };
+  return byStatus('in_progress') || byStatus('pending');
+}
+
+/** Resolve in-scope about.md path(s) for a feature or epic dir. */
+function inScopeAboutPaths(featureAbs) {
+  const mainAbout = path.join(featureAbs, 'about.md');
+  if (fs.existsSync(mainAbout) && parseSkillsFromText(fs.readFileSync(mainAbout, 'utf8')).length > 0) {
+    return [mainAbout];
+  }
+  const sf = activeEpicSubfeature(path.join(featureAbs, 'epic.md'));
+  if (sf) {
+    const sfPaths = resolveAboutPaths({ target: featureAbs, sf });
+    if (sfPaths && sfPaths.length > 0) return sfPaths;
+  }
+  return resolveAboutPaths({ target: featureAbs, sf: null }) || [];
+}
+
+/** Resolve domain skills declared in the feature's in-scope about.md(s). */
+function resolveFeatureSkills(featureAbs, targetProject, primaryCwd, worktree) {
+  const aboutPaths = inScopeAboutPaths(featureAbs);
+  return resolveSkills({
+    aboutPaths,
+    project: targetProject,
+    fallbackProject: worktree ? primaryCwd : null,
+  });
+}
+
 /**
  * Run the entry. argv is the argument list after the node/script pair.
  *
@@ -388,6 +458,15 @@ function main(argv = process.argv.slice(2)) {
   if (derived) out += ' DERIVED:true';
   if (worktree) out += ` WORKTREE:${wtAbs}`;
   process.stdout.write(`${out}\n`);
+
+  const skillRes = resolveFeatureSkills(featureAbs, worktree ? wtAbs : cwd, cwd, worktree);
+  if (skillRes.installed.length > 0) {
+    process.stdout.write(`${renderResolve(skillRes)}\n`);
+  } else {
+    for (const n of skillRes.notices) {
+      process.stdout.write(`SKILL_NOTICE=${n}\n`);
+    }
+  }
 
   if (worktree) {
     process.stderr.write(

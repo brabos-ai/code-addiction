@@ -218,7 +218,7 @@ function orderedRoots(project) {
   };
 }
 
-function locateSkillDir(name, project, home) {
+function locateSkillDir(name, project, home, fallbackProject = null) {
   const { projectRoots, homeRoots } = orderedRoots(project);
   for (const r of projectRoots) {
     const dir = path.join(project, r, 'skills', name);
@@ -227,6 +227,13 @@ function locateSkillDir(name, project, home) {
   for (const r of homeRoots) {
     const dir = path.join(home, r, 'skills', name);
     if (isFile(path.join(dir, 'SKILL.md'))) return { skillDir: dir, inProject: false };
+  }
+  if (fallbackProject && fallbackProject !== project) {
+    const fb = orderedRoots(fallbackProject);
+    for (const r of fb.projectRoots) {
+      const dir = path.join(fallbackProject, r, 'skills', name);
+      if (isFile(path.join(dir, 'SKILL.md'))) return { skillDir: dir, inProject: false };
+    }
   }
   return null;
 }
@@ -374,7 +381,7 @@ function formatLabel(name, options) {
   return parts.length ? `${name} (${parts.join(', ')})` : name;
 }
 
-function resolveSkills({ aboutPaths, project, home = os.homedir() }) {
+function resolveSkills({ aboutPaths, project, home = os.homedir(), fallbackProject = null }) {
   const rawEntries = [];
   const seenTokens = new Set();
   for (const p of aboutPaths) {
@@ -393,7 +400,7 @@ function resolveSkills({ aboutPaths, project, home = os.homedir() }) {
   const readFirst = [];
 
   for (const entry of rawEntries) {
-    const loc = locateSkillDir(entry.name, project, home);
+    const loc = locateSkillDir(entry.name, project, home, fallbackProject);
     if (!loc) {
       notices.push(`Note: domain skill ${entry.name} listed in about.md is not installed — continuing without it`);
       continue;
@@ -790,6 +797,7 @@ function main(argv) {
 
 module.exports = {
   parseSkillsFromText,
+  resolveAboutPaths,
   resolveSkills,
   renderResolve,
   checkStage,
