@@ -45,6 +45,7 @@
 - script: converge-gates.cjs
 - script: docs-branch.cjs
 - script: done.cjs
+- script: feature-skills.cjs
 - script: review-package.cjs
 - script: close-check.cjs
 - script: status.cjs
@@ -301,7 +302,7 @@ Read all relevant feature docs based on status.cjs flags:
 
 **Priority (domain-scoped):** `plan.md` wins on technical contracts (endpoints, DTOs, schemas, module structure, types); `design.md` wins on layout, hierarchy, tokens, states, and every `## Design Contract` dimension; `about.md` remains the functional authority.
 Fallback for anything not covered: plan.md > design.md + about.md > about.md + discovery.md.
-- **Domain Skills (`FEATURE_SKILLS`):** parse any `- Skills:` lines from `about.md` (else `none`); locate each `<name>/SKILL.md` in the provider skills dir (`.claude/skills/`, `.agents/skills/`, `.cursor/skills/`, `.opencode/skills/`, or global equivalents) and load with any named reference/preset (apply directly in DIRECT mode; if absent, print `Note: domain skill <name> listed in about.md is not installed — continuing without it` and proceed).
+- **Domain Skills (`FEATURE_SKILLS`):** run `node .codeadd/scripts/feature-skills.cjs "<in-scope about.md>"` for `- Skills:` lines, print `SKILL_NOTICE=` verbatim, `Read` every `READ_FIRST=` path before implementing/dispatching (apply in DIRECT mode), and copy `[prompt]` as `${FEATURE_SKILLS}` and `[audit]` as `${FEATURE_SKILLS_AUDIT}` (`(no domain skills)` → `none`).
 
 ---
 
@@ -621,7 +622,7 @@ ${GLOBAL_CONSTRAINTS}
 Read: skill add--${AREA}-development (patterns, validation, code style)
 - For Frontend: skill will auto-load ux-design if design.md exists
 - Component/library APIs: follow the project's own docs per {{addpath:wiki/conventions.md}} / AGENTS.md
-- Domain Skills (load and apply if not `none`): ${FEATURE_SKILLS}
+- Domain Skills (verbatim if not `none`): ${FEATURE_SKILLS}
 
 ## IDEMPOTENCY: Before writing files
 - Check if file exists → READ FIRST before overwriting
@@ -726,7 +727,7 @@ ${GLOBAL_CONSTRAINTS}
 3. Read skill: add--tasks-checklist (tick rules, [!] semantics, "non-trivial change")
 4. Read ALL files in FILES_CREATED and FILES_MODIFIED below; IF REVIEW_PACKAGE is not "none", read it too — it is the area's committed diff
 5. Read plan.md (prose contracts) and tasks.md (canonical checklist)
-6. Domain Skills (verify compliance if not `none`): ${FEATURE_SKILLS}
+6. Domain Skills (verbatim if not `none`): ${FEATURE_SKILLS_AUDIT}
 
 ## IMPLEMENTED FILES
 ${FILES_CREATED}
@@ -1036,10 +1037,9 @@ After the fix wave, append to the SAME `review-NNN.md` you consumed:
 
 ## Final Review
 
-**Runs once per delivery unit, after its last area and before STEP add-build.comply.** `add--review-discipline` owns
-it — **LOAD `{{skill:add--review-discipline/SKILL.md}}`** and follow **The Build's Final Review**: the
+**Runs once per delivery unit, after its last area and before STEP add-build.comply.** `add--review-discipline` owns it — **LOAD `{{skill:add--review-discipline/SKILL.md}}`** and follow **The Build's Final Review**: the
 `MODE: feature` dispatch, the conditional OWASP pass, one fix wave, and the `Final review:` ledger line with the
-`Final review head:` line after it. On the epic's last subfeature, run the **DELTA pass** from the epic chapter (`### Epic only`) first; its findings join this review.
+`Final review head:` line after it. Pass ${FEATURE_SKILLS_AUDIT} (if not `none`) to MODE: feature. On the epic's last subfeature, run the **DELTA pass** from the epic chapter (`### Epic only`) first; its findings join this review.
 
 **After a CORRECTION run, dispatch nothing new — unless the scope check below fails.** STEP add-build.re-review's re-review is this run's review: write
 the verdict from it in the `Final review: <verdict> (after review-NNN)` grammar (`build-ledger.cjs` refuses any other), plus its `Final review head:` line — all `ADDRESSED` → `passed`, open non-blockers → `ruled N`, an open blocker →

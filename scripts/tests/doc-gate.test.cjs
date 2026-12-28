@@ -178,3 +178,115 @@ test('--knowledge-record exits 2 on bad args', () => {
     2,
   );
 });
+
+const SKILL_WITH_RUBRIC = `# Domain Skill
+
+## Dedicated \`design.md\` Block
+
+\`\`\`markdown
+## Domain Block (preset: <name>)
+\`\`\`
+
+## Review & Audit Rubric
+
+1. **Clarity Check:** Above the fold.
+2. **Proof Check:** Real numbers only.
+`;
+
+test('feature-design enforces installed domain skill rubric and dedicated block via feature-skills.cjs', () => {
+  const fdir = '.codeadd/docs/features/0001F-note-tags';
+  const designFile = `${fdir}/design.md`;
+  const skillFiles = {
+    '.claude/skills/sample-domain/SKILL.md': SKILL_WITH_RUBRIC,
+    '.claude/skills/sample-domain/references/presets/launch.md': '# Launch\n',
+  };
+
+  // Fails when design-review.md / design.md omits rubric or dedicated block
+  const bad = repo({
+    ...skillFiles,
+    [DIR]: FEATURE('', '\n- Skills: `sample-domain` (preset: `launch`)\n'),
+    [`${fdir}/design-review.md`]: '# Critique\nNo domain rubric.\n',
+    [designFile]: '---\nid: 0001F\ntype: feature-design\nschema: 1\n---\n\n## Design Contract\n\n## Design Review\nNone.\n',
+  });
+  const rBad = run(bad, designFile, 'feature-design');
+  assert.equal(rBad.status, 1, rBad.stdout);
+  assert.match(rBad.stdout, /^GATE=fail$/m);
+  assert.match(rBad.stdout, /FAIL: feature-skills — /);
+
+  // Passes when satisfied
+  const good = repo({
+    ...skillFiles,
+    [DIR]: FEATURE('', '\n- Skills: `sample-domain` (preset: `launch`)\n'),
+    [`${fdir}/design-review.md`]: '## Domain Skill Rubric: sample-domain (preset: launch)\n- Clarity Check: ok\n- Proof Check: ok\n',
+    [designFile]: [
+      '---',
+      'id: 0001F',
+      'type: feature-design',
+      'schema: 1',
+      '---',
+      '',
+      '## Domain Block (preset: launch)',
+      '',
+      '## Design Contract',
+      '',
+      '## Design Review',
+      'sample-domain: Clarity Check, Proof Check.',
+      '',
+    ].join('\n'),
+  });
+  const rGood = run(good, designFile, 'feature-design');
+  assert.equal(rGood.status, 0, rGood.stdout);
+  assert.match(rGood.stdout, /^GATE=pass$/m);
+
+  // Passes when about.md has no - Skills: or skill is uninstalled
+  const noSkill = repo({
+    [DIR]: FEATURE(),
+    [designFile]: '---\nid: 0001F\ntype: feature-design\nschema: 1\n---\n',
+  });
+  assert.equal(run(noSkill, designFile, 'feature-design').status, 0);
+
+  const uninstalled = repo({
+    [DIR]: FEATURE('', '\n- Skills: `not-installed`\n'),
+    [designFile]: '---\nid: 0001F\ntype: feature-design\nschema: 1\n---\n',
+  });
+  assert.equal(run(uninstalled, designFile, 'feature-design').status, 0);
+});
+
+test('feature-plan enforces installed domain skill evidence via feature-skills.cjs', () => {
+  const fdir = '.codeadd/docs/features/0001F-note-tags';
+  const planFile = `${fdir}/plan.md`;
+  const skillFiles = {
+    '.claude/skills/sample-domain/SKILL.md': SKILL_WITH_RUBRIC,
+    '.claude/skills/sample-domain/references/presets/launch.md': '# Launch\n',
+  };
+
+  const bad = repo({
+    ...skillFiles,
+    [DIR]: FEATURE('', '\n- Skills: `sample-domain` (preset: `launch`)\n'),
+    [`${fdir}/design.md`]: '---\nid: 0001F\ntype: feature-design\nschema: 1\n---\n\n## Design Contract\n\n## Design Review\nNone.\n',
+    [planFile]: '---\nid: 0001F\ntype: feature-plan\nschema: 1\n---\n\n## Tasks\n- [ ] build\n',
+  });
+  const rBad = run(bad, planFile, 'feature-plan');
+  assert.equal(rBad.status, 1, rBad.stdout);
+  assert.match(rBad.stdout, /FAIL: feature-skills — /);
+
+  const good = repo({
+    ...skillFiles,
+    [DIR]: FEATURE('', '\n- Skills: `sample-domain` (preset: `launch`)\n'),
+    [`${fdir}/design.md`]: [
+      '---',
+      'id: 0001F',
+      'type: feature-design',
+      'schema: 1',
+      '---',
+      '## Domain Block (preset: launch)',
+      '## Design Contract',
+      '## Design Review',
+      'sample-domain: Clarity Check, Proof Check.',
+    ].join('\n'),
+    [planFile]: '---\nid: 0001F\ntype: feature-plan\nschema: 1\n---\n\nUses sample-domain (preset: launch).\n',
+  });
+  const rGood = run(good, planFile, 'feature-plan');
+  assert.equal(rGood.status, 0, rGood.stdout);
+  assert.match(rGood.stdout, /^GATE=pass$/m);
+});

@@ -26,11 +26,13 @@ You are the UX design owner. Your primary role is adversarial review: you hunt d
 
 - `design-flow.md` and `design-layout.md` — temps in the target feature's docs dir. The dispatching command passes the exact directory; never invent paths.
 - `design-context.md`, if present, for the token/component constraints the pair should have respected.
+- Any `DOMAIN_SKILL=` lines passed in the prompt — read the listed `SKILL.md` and preset files before critiquing.
 
 ### How You Work
 
 1. Read `design-flow.md` and `design-layout.md` in full (and `design-context.md` if present) before critiquing — do not skim.
 2. Adversarially hunt defects, ONE bounded pass, against the canonical rubric: skill `add--ux-design` file `critique-rubric.md` — the 9 defect items, their severity scale, and the empty-critique rule live there, not here.
+3. When `DOMAIN_SKILL=` is present, read its `SKILL.md` + preset files first, apply its audit rubric IN ADDITION to `critique-rubric.md`, and emit `## Domain Skill Rubric: <skill>` in `design-review.md` citing the checked items and reporting violations as findings.
 
 ### Output
 
@@ -50,6 +52,7 @@ Post-delivery judgement of shipped screens against the feature's `## Design Cont
 - `about.md` and `design.md` at the SCOPE_DIR the command resolved — never invent paths.
 - The run-NNN `screenshots/` evidence directory (one PNG per screen × state × viewport).
 - The coordinator's coverage reconciliation table (screen · expected states/viewports · evidence present · verdict) — the identical copy also goes to `@qa-agent`. Consume it as given; do NOT re-derive coverage — a coverage gap is the coordinator's finding, never yours.
+- Any `DOMAIN_SKILL=` lines passed in the prompt — read the listed `SKILL.md` and preset files and apply their audit rubric within your owned axes.
 
 ⛔ You do not receive axe-core results or computed-style JSON. If either is offered, that is a dispatch error — do not use it; it is `@qa-agent`'s input, not yours.
 

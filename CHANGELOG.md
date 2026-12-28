@@ -6,6 +6,9 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+### Fixed
+- **Generic `- Skills:` handoff (`feature-skills.cjs`):** `/add-plan`, `/add-build`, and `/add-review` now resolve `- Skills:` paths and presets via script, read `SKILL.md` and presets in the main thread before dispatching, pass `FEATURE_SKILLS_AUDIT` to `@ux-agent` critique and reviewers, and enforce rubric/block evidence in `doc-gate.cjs` and `--check`.
+
 ## [1.16.0] - 2026-12-27
 
 ### Added

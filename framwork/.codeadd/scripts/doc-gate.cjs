@@ -35,6 +35,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { DOCS_ROOT } = require('./docs-root.cjs');
+const { checkDocument } = require('./feature-skills.cjs');
 
 const BRANCH = /^[a-z]+\/[0-9]{4}[A-Z]-[a-z0-9-]+$/;
 const RELATION = /^- (caused_by|depends_on|part_of|links_to) \[\[([^\]\s]+)\]\](?: — .+)?$/;
@@ -206,6 +207,10 @@ function gate(docFile, schema, docsRootArg) {
       if (!m) fail('relations', line === 'None' ? 'None is the whole section or no line of it' : `malformed line: ${line}`);
       else if (ids && !ids.has(m[2])) fail('relations', `[[${m[2]}]] is the id of no document`);
     }
+  }
+
+  if (schema === 'feature-design' || schema === 'feature-plan') {
+    for (const detail of checkDocument(docFile, schema)) fail('feature-skills', detail);
   }
   return findings;
 }
