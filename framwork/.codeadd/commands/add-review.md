@@ -223,7 +223,10 @@ All gates must be checked sequentially before proceeding to the next step. Gate 
 **Success Criteria:** `review-NNN.md` written with all gates populated and every finding routed.
 **Failure:** Write fails. Do NOT output console report. Debug and retry.
 
-**No baseline-invalidation row:** read-only guarantees `REVIEW_TREE_AFTER == REVIEW_TREE_BEFORE` (checked at STEP add-review.read-only-check).
+**Why there is no baseline-invalidation row:** this command is read-only on code,
+so `REVIEW_TREE_AFTER == REVIEW_TREE_BEFORE` holds by construction. The whole
+"corrections invalidated the QA evidence" category is structurally unreachable —
+removed, not handled. STEP add-review.gates is the self-check that keeps it that way.
 
 ---
 
@@ -314,10 +317,10 @@ List the feature docs directory, then **load ALL documents IN ORDER:**
 2. `discovery.md` - Discovery insights (CHECK: Prerequisites Analysis)
 3. `plan.md` - Technical plan (PRIMARY - verification checklist)
 4. `design.md` - UX design (if exists). **Resolve it per the Location rule in `{{skill:add--doc-schemas/references/schemas/feature-design.md}}` (SF-level first, feature-level fallback).**, once per subfeature the changed files touch. SET `HAS_DESIGN=true` if ANY resolved, and pass every resolved path into `TASK_DOCUMENTS`. Concluding "no design.md" from the feature-level path alone is a review defect — the frontend validator then reviews contract-free and every `## Design Contract` dimension goes unchecked.
-4b. **QA baseline (`QA_BASELINE`) — resolve now; the `qa-pipeline` evidence step emits it when the feature is enabled.** Run `node .codeadd/scripts/qa-evidence.cjs working-baseline "${FEATURE_DIR}"` and parse `BASELINE` (highest WORKING run per scope, or `none`). Resolve from the filesystem now—never copy from a prior review, reformat, or convert to a path like `_tests/run-001`; `QA_BASELINE` is the script's verbatim stdout (e.g. `feature:run-001`).
+4b. **QA baseline (`QA_BASELINE`):** run `node .codeadd/scripts/qa-evidence.cjs working-baseline "${FEATURE_DIR}"` and parse `BASELINE` (highest WORKING run per scope, or `none`). Resolve from the filesystem now—never copy from a prior review, reformat, or convert to a path like `_tests/run-001`; `QA_BASELINE` is the script's verbatim stdout (e.g. `feature:run-001`).
 4c. **Reviewed-tree fingerprint (`REVIEW_TREE_BEFORE`).** Compute a deterministic digest over every tracked or nonignored untracked file in the working tree, including each relative path and current content. Represent deleted tracked files explicitly. Exclude only this review's bookkeeping paths: `${FEATURE_DIR}/review-*.md`, `${FEATURE_DIR}/tasks.md`, and `${FEATURE_DIR}/iterations.jsonl`. Store the digest before dispatching reviewers.
 4d. **Review scope (`SCOPE_DIR`, `REVIEW_SCOPE`) — resolve now, unconditionally.** An epic with subfeatures gives one `SCOPE_DIR` per in-scope `SFxx` under `FEATURE_DIR/subfeatures/`; a simple feature gives `SCOPE_DIR = FEATURE_DIR`. `REVIEW_SCOPE` is the YAML list of those scopes — `[SF01, SF02]`, or `[feature]` for a simple feature. ⛔ **This runs whether or not `qa-pipeline` is enabled.** STEP add-review.report's `Scope` column and STEP add-review.report's mandatory `scope:` frontmatter field both read it, and both are ungated; the QA steps consume the same value when the feature supplies them, and own none of it.
-4e. **Domain Skills (`FEATURE_SKILLS`):** if absent from `status.cjs`, run `node .codeadd/scripts/feature-skills.cjs --inline "${FEATURE_DIR}"`; print `SKILL_NOTICE=`, copy `[audit]` as `${FEATURE_SKILLS_AUDIT}` (else `none`). Start EVERY dispatched reviewer prompt (Frontend, Backend, OWASP) with first line `Run Domain Skills Bootstrap first.` and never waive or qualify it for any area.
+4e. **Domain Skills (`FEATURE_SKILLS`):** if absent from `status.cjs`, run `node .codeadd/scripts/feature-skills.cjs --inline "${FEATURE_DIR}"` for `- Skills:` lines in `about.md`; print `SKILL_NOTICE=`, copy `[audit]` as `${FEATURE_SKILLS_AUDIT}` (else `none`). Start EVERY dispatched reviewer prompt (Frontend, Backend, OWASP) with first line `Run Domain Skills Bootstrap first.` and never waive or qualify it for any area.
     - ⛔ Main thread must hold all `READ_FIRST=` content (inline output or `Read`) before dispatching; if `READ_FIRST=` appears without `=== END DOMAIN SKILLS ===`, `Read` every path in full.
 5. `iterations.jsonl` - Implementation history (JSONL: what was implemented, pivots, areas touched)
    - Each line: `{"ts":"...","agent":"...","type":"...","slug":"...","what":"...","files":["..."]}`
@@ -326,7 +329,7 @@ List the feature docs directory, then **load ALL documents IN ORDER:**
 6. `decisions.jsonl` - Pivot decisions (if exists, check for areas with multiple pivots = extra review attention)
 7. Consult knowledge base for validation:
    - IF `WIKI:present` (from script output): Load `{{skill:add--knowledge-discovery/SKILL.md}}`, read the hub (`{{addpath:wiki/index.md}}`), then SELECT + read the `{{addpath:wiki/domains/<area>.md}}` page(s) matching the changed code's areas, plus `{{addpath:wiki/conventions.md}}`. Freshness-check each selected page.
-   - Run the skill's GRAPH step over the changed file list. **GRAPH question** (over diff PATHS, not keywords): which deliveries last changed these files? Store in `RELATED_WORK` (sent to STEP qa-pipeline.judge when enabled; otherwise coordinator context for STEPs 3 and 5—never skip, as it flags recently rewritten files).
+   - Run the skill's GRAPH step over the changed file list. **GRAPH question:** which deliveries last changed the files in this diff? The question is phrased over PATHS, not keywords, because a diff is what this step holds — resolve it in the skill's action table rather than reducing the paths to words first. **`RELATED_WORK` destination:** STEP qa-pipeline.judge's dispatch payload, which carries it to both judges as the deliveries that last changed these files. **STEP qa-pipeline.judge arrives with `qa-pipeline`** — with the feature disabled there are no judges to carry it to, and `RELATED_WORK` stays coordinator context for STEPs 3 and 5. ⛔ DO NOT skip the GRAPH step on that branch: the history it returns is what tells STEP add-review.spec-audit a file was rewritten two deliveries ago and is not the new work it looks like.
 
 ```
 IF `RELATED_WORK` IS STILL BLANK AFTER THE GRAPH STEP:
