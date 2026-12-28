@@ -434,3 +434,272 @@ test('bad CLI args and unreadable paths exit 2', (t) => {
   run(box, ['--check', 'design'], { expectStatus: 2 });
   run(box, ['--check', 'design', '/does-not-exist'], { expectStatus: 2 });
 });
+
+test('MAJOR-1: epic resolve mode and check mode both union subfeature skills (deduped) when epic about.md declares no Skills', (t) => {
+  const dir = '.codeadd/docs/features/0003F-epic';
+  const box = sandbox(t, {
+    project: {
+      [`${dir}/about.md`]: '# Epic\n\n- Skills: none\n',
+      [`${dir}/subfeatures/SF01-lp/about.md`]: '- Skills: `sample-domain` (preset: `vsl`)\n',
+      [`${dir}/subfeatures/SF02-cta/about.md`]: '- Skills: `sample-domain` (preset: `vsl`), `extra-skill`\n',
+      [`${dir}/review-001.md`]: [
+        '# Review 001',
+        '## Domain Skill Rubric: sample-domain (preset: vsl)',
+        '- Above-the-Fold Clarity: ok',
+        '- Integrity Gate: ok',
+        'Applied extra-skill checks.',
+      ].join('\n'),
+      '.claude/skills/sample-domain/SKILL.md': SAMPLE_SKILL_MD,
+      '.claude/skills/sample-domain/references/presets/vsl.md': '# VSL\n',
+      '.claude/skills/extra-skill/SKILL.md': '# Extra\n',
+    },
+  });
+
+  const resolved = parseOutput(run(box, [dir]).stdout);
+  assert.equal(resolved.meta.FEATURE_SKILLS, 'sample-domain(preset:vsl),extra-skill');
+  assert.deepEqual(resolved.meta.READ_FIRST, [
+    '.claude/skills/sample-domain/SKILL.md',
+    '.claude/skills/sample-domain/references/presets/vsl.md',
+    '.claude/skills/extra-skill/SKILL.md',
+  ]);
+  assert.equal(resolved.blocks.audit.length, 2);
+
+  const chk = run(box, ['--check', 'review', dir], { expectStatus: 0 });
+  assert.match(chk.stdout, /^SKILLS_CHECK=pass$/m);
+
+  // When epic about.md explicitly declares a skill, resolve and check use the same rule (epic about.md only)
+  const parentBox = sandbox(t, {
+    project: {
+      [`${dir}/about.md`]: '- Skills: `extra-skill`\n',
+      [`${dir}/subfeatures/SF01-lp/about.md`]: '- Skills: `sample-domain` (preset: `vsl`)\n',
+      [`${dir}/review-001.md`]: '# Review 001\nChecked extra-skill.\n',
+      '.claude/skills/sample-domain/SKILL.md': SAMPLE_SKILL_MD,
+      '.claude/skills/sample-domain/references/presets/vsl.md': '# VSL\n',
+      '.claude/skills/extra-skill/SKILL.md': '# Extra\n',
+    },
+  });
+  const pResolved = parseOutput(run(parentBox, [dir]).stdout);
+  assert.equal(pResolved.meta.FEATURE_SKILLS, 'extra-skill');
+  const pChk = run(parentBox, ['--check', 'review', dir], { expectStatus: 0 });
+  assert.match(pChk.stdout, /^SKILLS_CHECK=pass$/m);
+});
+
+test('MAJOR-2 & MINOR-1: --check plan allows v1.16.0 design.md without rubric trail and gives actionable FAIL text', (t) => {
+  const dir = '.codeadd/docs/features/0004F-v116';
+  const base = {
+    [`${dir}/about.md`]: '- Skills: `sample-domain` (preset: `infoproduct-launch`)\n',
+    '.claude/skills/sample-domain/SKILL.md': SAMPLE_SKILL_MD,
+    '.claude/skills/sample-domain/references/presets/infoproduct-launch.md': '# Launch\n',
+  };
+
+  // v1.16.0 design.md has dedicated block, table-only ## Design Review without skill name or rubric items
+  const legacyBox = sandbox(t, {
+    project: {
+      ...base,
+      [`${dir}/design.md`]: [
+        '# Design',
+        '',
+        '## Domain Structure & Copy (preset: infoproduct-launch)',
+        '- Goal: launch',
+        '',
+        '## Design Contract',
+        '| Dimension | Declares | Verified by | Method |',
+        '',
+        '## Design Review',
+        '| Item | Severity | Decision | Rationale |',
+        '|---|---|---|---|',
+        '| Hero CTA | minor | accepted | Tightened copy |',
+      ].join('\n'),
+      [`${dir}/plan.md`]: '# Plan\n\nFollows sample-domain guidance.\n',
+    },
+  });
+  const rLegacy = run(legacyBox, ['--check', 'plan', dir], { expectStatus: 0 });
+  assert.match(rLegacy.stdout, /^SKILLS_CHECK=pass$/m);
+
+  // Missing mention in plan.md/design.md gives exact line to add (MINOR-1)
+  const missBox = sandbox(t, {
+    project: {
+      ...base,
+      [`${dir}/plan.md`]: '# Plan\n\n## Tasks\n- [ ] build\n',
+    },
+  });
+  const rMiss = run(missBox, ['--check', 'plan', dir], { expectStatus: 1 });
+  assert.match(rMiss.stdout, /- Domain skill: sample-domain \(preset: infoproduct-launch\)/);
+});
+
+test('MINOR-4 & MINOR-5: design stage accepts schema-compliant table-only ## Design Review with design-review.md, and accepts missing design-review.md when design.md carries the trail', (t) => {
+  const dir = '.codeadd/docs/features/0005F-design';
+  const base = {
+    [`${dir}/about.md`]: '- Skills: `sample-domain` (preset: `infoproduct-launch`)\n',
+    '.claude/skills/sample-domain/SKILL.md': SAMPLE_SKILL_MD,
+    '.claude/skills/sample-domain/references/presets/infoproduct-launch.md': '# Launch\n',
+  };
+
+  // MINOR-4: design-review.md has ## Domain Skill Rubric; design.md has dedicated block + table-only ## Design Review without rubric items
+  const schemaBox = sandbox(t, {
+    project: {
+      ...base,
+      [`${dir}/design-review.md`]: [
+        '# Critique',
+        '## Domain Skill Rubric: sample-domain (preset: infoproduct-launch)',
+        '- Above-the-Fold Clarity: pass',
+        '- Message & Preset Fidelity: pass',
+      ].join('\n'),
+      [`${dir}/design.md`]: [
+        '# Design',
+        '',
+        '## Domain Structure & Copy (preset: infoproduct-launch)',
+        '- Goal: launch',
+        '',
+        '## Design Contract',
+        '| Dimension | Declares | Verified by | Method |',
+        '',
+        '## Design Review',
+        '| Item | Severity | Decision | Rationale |',
+        '|---|---|---|---|',
+        '| No defects | - | accepted | All checks passed |',
+      ].join('\n'),
+    },
+  });
+  const rSchema = run(schemaBox, ['--check', 'design', dir], { expectStatus: 0 });
+  assert.match(rSchema.stdout, /^SKILLS_CHECK=pass$/m);
+
+  // MINOR-5: design-review.md missing after temp cleanup, design.md carries ## Domain Skill Rubric or ## Design Review citing skill + items
+  const cleanupBox1 = sandbox(t, {
+    project: {
+      ...base,
+      [`${dir}/design.md`]: [
+        '# Design',
+        '## Domain Structure & Copy (preset: infoproduct-launch)',
+        '## Design Contract',
+        '## Design Review',
+        'sample-domain: Above-the-Fold Clarity, Message & Preset Fidelity checked.',
+      ].join('\n'),
+    },
+  });
+  assert.match(run(cleanupBox1, ['--check', 'design', dir], { expectStatus: 0 }).stdout, /^SKILLS_CHECK=pass$/m);
+
+  const cleanupBox2 = sandbox(t, {
+    project: {
+      ...base,
+      [`${dir}/design.md`]: [
+        '# Design',
+        '## Domain Structure & Copy (preset: infoproduct-launch)',
+        '## Domain Skill Rubric: sample-domain (preset: infoproduct-launch)',
+        '- Above-the-Fold Clarity: pass',
+        '- Integrity Gate: pass',
+        '## Design Contract',
+        '## Design Review',
+        '| Item | Severity | Decision | Rationale |',
+      ].join('\n'),
+    },
+  });
+  assert.match(run(cleanupBox2, ['--check', 'design', dir], { expectStatus: 0 }).stdout, /^SKILLS_CHECK=pass$/m);
+
+  // Missing design-review.md AND no rubric trail in design.md still fails
+  const noTrailBox = sandbox(t, {
+    project: {
+      ...base,
+      [`${dir}/design.md`]: [
+        '# Design',
+        '## Domain Structure & Copy (preset: infoproduct-launch)',
+        '## Design Contract',
+        '## Design Review',
+        '| Item | Severity | Decision | Rationale |',
+      ].join('\n'),
+    },
+  });
+  assert.match(run(noTrailBox, ['--check', 'design', dir], { expectStatus: 1 }).stdout, /missing design-review\.md/);
+});
+
+test('MINOR-3: design stage enforces rubric only for skills with a dedicated block or design/UX rubric; review stage enforces all', (t) => {
+  const dir = '.codeadd/docs/features/0006F-backend';
+  const backendSkill = [
+    '# Backend Security Skill',
+    '',
+    '## Security Audit Rubric',
+    '',
+    '1. **Auth Guard:** All endpoints protected.',
+    '2. **Input Schema:** Strict validation.',
+  ].join('\n');
+  const uxSkill = [
+    '# UX Polish Skill',
+    '',
+    '## UX Audit Rubric',
+    '',
+    '1. **Focus Order:** Logical tab sequence.',
+    '2. **Contrast Ratio:** Meets WCAG AA.',
+  ].join('\n');
+
+  // Non-design skill should not fail --check design even without design-review.md rubric trail
+  const beBox = sandbox(t, {
+    project: {
+      [`${dir}/about.md`]: '- Skills: `be-sec`\n',
+      [`${dir}/design.md`]: '# Design\n\n## Design Contract\n\n## Design Review\nNone.\n',
+      [`${dir}/review-001.md`]: '# Review\nNo rubric.\n',
+      '.claude/skills/be-sec/SKILL.md': backendSkill,
+    },
+  });
+  assert.match(run(beBox, ['--check', 'design', dir], { expectStatus: 0 }).stdout, /^SKILLS_CHECK=pass$/m);
+  // Review stage still enforces it
+  assert.match(run(beBox, ['--check', 'review', dir], { expectStatus: 1 }).stdout, /^SKILLS_CHECK=fail$/m);
+
+  // UX rubric skill without dedicated block IS enforced at design stage
+  const uxBox = sandbox(t, {
+    project: {
+      [`${dir}/about.md`]: '- Skills: `ux-polish`\n',
+      [`${dir}/design.md`]: '# Design\n\n## Design Contract\n\n## Design Review\nNone.\n',
+      [`${dir}/design-review.md`]: '# Critique\nChecked default only.\n',
+      '.claude/skills/ux-polish/SKILL.md': uxSkill,
+    },
+  });
+  assert.match(run(uxBox, ['--check', 'design', dir], { expectStatus: 1 }).stdout, /^SKILLS_CHECK=fail$/m);
+});
+
+test('NITs: ~~~ fences in extractH2Section and no ~/.codeadd/manifest.json fallback', (t) => {
+  const dir = '.codeadd/docs/features/0007F-nits';
+  const box = sandbox(t, {
+    project: {
+      [`${dir}/about.md`]: '- Skills: `sample-domain` (preset: `vsl`)\n',
+      [`${dir}/design-review.md`]: [
+        '# Critique',
+        '## Domain Skill Rubric: sample-domain (preset: vsl)',
+        '- Above-the-Fold Clarity: ok',
+        '- Integrity Gate: ok',
+      ].join('\n'),
+      [`${dir}/design.md`]: [
+        '# Design',
+        '~~~markdown',
+        '## Design Review',
+        'fake fenced section',
+        '~~~',
+        '## Domain Structure & Copy (preset: vsl)',
+        '## Design Contract',
+      ].join('\n'),
+      '.claude/skills/sample-domain/SKILL.md': SAMPLE_SKILL_MD,
+      '.claude/skills/sample-domain/references/presets/vsl.md': '# VSL\n',
+    },
+  });
+  // Because ## Design Review only appeared inside ~~~ fence, design.md is missing ## Design Review
+  const rFence = run(box, ['--check', 'design', dir], { expectStatus: 1 });
+  assert.match(rFence.stdout, /missing ## Design Review section/);
+
+  // Home manifest.json fallback is ignored: without project manifest, default root order (.claude before .cursor) applies
+  const noProjManifestRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fs-nomani-')));
+  t.after(() => fs.rmSync(noProjManifestRoot, { recursive: true, force: true }));
+  const proj = path.join(noProjManifestRoot, 'project');
+  const home = path.join(noProjManifestRoot, 'home');
+  const write = (base, rel, text) => {
+    const p = path.join(base, rel);
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, text);
+  };
+  write(proj, `${dir}/about.md`, '- Skills: `alpha-skill`\n');
+  write(proj, '.claude/skills/alpha-skill/SKILL.md', '# Claude\n');
+  write(proj, '.cursor/skills/alpha-skill/SKILL.md', '# Cursor\n');
+  write(home, '.codeadd/manifest.json', JSON.stringify({ providers: ['cursor'] }));
+
+  const rNoMani = run({ project: proj, home }, [`${dir}/about.md`]);
+  const out = parseOutput(rNoMani.stdout);
+  assert.equal(out.meta.READ_FIRST, '.claude/skills/alpha-skill/SKILL.md');
+});

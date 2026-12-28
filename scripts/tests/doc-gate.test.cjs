@@ -18,7 +18,16 @@ function repo(files) {
   }
   return root;
 }
-const run = (root, rel, schema) => spawnSync(process.execPath, [SCRIPT, path.join(root, rel), schema], { encoding: 'utf8' });
+const run = (root, rel, schema, homeDir) => {
+  const env = homeDir ? { ...process.env, HOME: homeDir, USERPROFILE: homeDir } : process.env;
+  return spawnSync(process.execPath, [SCRIPT, path.join(root, rel), schema], { encoding: 'utf8', env });
+};
+
+function isolatedHome(t) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'docgate-home-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  return home;
+}
 
 const FEATURE = (extra = '', body = '') => `---\nid: 0001F\ntype: feature\nschema: 1\nbranch: feature/0001F-note-tags\n${extra}---\n\n# Note tags\n\n## TL;DR\n\nTags.\n${body}`;
 const DIR = '.codeadd/docs/features/0001F-note-tags/about.md';
@@ -193,7 +202,8 @@ const SKILL_WITH_RUBRIC = `# Domain Skill
 2. **Proof Check:** Real numbers only.
 `;
 
-test('feature-design enforces installed domain skill rubric and dedicated block via feature-skills.cjs', () => {
+test('feature-design enforces installed domain skill rubric and dedicated block via feature-skills.cjs', (t) => {
+  const home = isolatedHome(t);
   const fdir = '.codeadd/docs/features/0001F-note-tags';
   const designFile = `${fdir}/design.md`;
   const skillFiles = {
@@ -208,12 +218,12 @@ test('feature-design enforces installed domain skill rubric and dedicated block 
     [`${fdir}/design-review.md`]: '# Critique\nNo domain rubric.\n',
     [designFile]: '---\nid: 0001F\ntype: feature-design\nschema: 1\n---\n\n## Design Contract\n\n## Design Review\nNone.\n',
   });
-  const rBad = run(bad, designFile, 'feature-design');
+  const rBad = run(bad, designFile, 'feature-design', home);
   assert.equal(rBad.status, 1, rBad.stdout);
   assert.match(rBad.stdout, /^GATE=fail$/m);
   assert.match(rBad.stdout, /FAIL: feature-skills — /);
 
-  // Passes when satisfied
+  // Passes when satisfied (schema-compliant table-only ## Design Review + rubric in design-review.md)
   const good = repo({
     ...skillFiles,
     [DIR]: FEATURE('', '\n- Skills: `sample-domain` (preset: `launch`)\n'),
@@ -230,29 +240,54 @@ test('feature-design enforces installed domain skill rubric and dedicated block 
       '## Design Contract',
       '',
       '## Design Review',
+      '| Item | Severity | Decision | Rationale |',
+      '|---|---|---|---|',
+      '| None | - | accepted | All checks passed |',
+      '',
+    ].join('\n'),
+  });
+  const rGood = run(good, designFile, 'feature-design', home);
+  assert.equal(rGood.status, 0, rGood.stdout);
+  assert.match(rGood.stdout, /^GATE=pass$/m);
+
+  // Passes when design-review.md was cleaned up if design.md carries the rubric trail (MINOR-5)
+  const regate = repo({
+    ...skillFiles,
+    [DIR]: FEATURE('', '\n- Skills: `sample-domain` (preset: `launch`)\n'),
+    [designFile]: [
+      '---',
+      'id: 0001F',
+      'type: feature-design',
+      'schema: 1',
+      '---',
+      '',
+      '## Domain Block (preset: launch)',
+      '',
+      '## Design Contract',
+      '',
+      '## Design Review',
       'sample-domain: Clarity Check, Proof Check.',
       '',
     ].join('\n'),
   });
-  const rGood = run(good, designFile, 'feature-design');
-  assert.equal(rGood.status, 0, rGood.stdout);
-  assert.match(rGood.stdout, /^GATE=pass$/m);
+  assert.equal(run(regate, designFile, 'feature-design', home).status, 0);
 
-  // Passes when about.md has no - Skills: or skill is uninstalled
+  // Passes when about.md has no - Skills: or skill is uninstalled (with isolated HOME)
   const noSkill = repo({
     [DIR]: FEATURE(),
     [designFile]: '---\nid: 0001F\ntype: feature-design\nschema: 1\n---\n',
   });
-  assert.equal(run(noSkill, designFile, 'feature-design').status, 0);
+  assert.equal(run(noSkill, designFile, 'feature-design', home).status, 0);
 
   const uninstalled = repo({
     [DIR]: FEATURE('', '\n- Skills: `not-installed`\n'),
     [designFile]: '---\nid: 0001F\ntype: feature-design\nschema: 1\n---\n',
   });
-  assert.equal(run(uninstalled, designFile, 'feature-design').status, 0);
+  assert.equal(run(uninstalled, designFile, 'feature-design', home).status, 0);
 });
 
-test('feature-plan enforces installed domain skill evidence via feature-skills.cjs', () => {
+test('feature-plan enforces installed domain skill evidence via feature-skills.cjs and preserves v1.16.0 compat', (t) => {
+  const home = isolatedHome(t);
   const fdir = '.codeadd/docs/features/0001F-note-tags';
   const planFile = `${fdir}/plan.md`;
   const skillFiles = {
@@ -266,11 +301,12 @@ test('feature-plan enforces installed domain skill evidence via feature-skills.c
     [`${fdir}/design.md`]: '---\nid: 0001F\ntype: feature-design\nschema: 1\n---\n\n## Design Contract\n\n## Design Review\nNone.\n',
     [planFile]: '---\nid: 0001F\ntype: feature-plan\nschema: 1\n---\n\n## Tasks\n- [ ] build\n',
   });
-  const rBad = run(bad, planFile, 'feature-plan');
+  const rBad = run(bad, planFile, 'feature-plan', home);
   assert.equal(rBad.status, 1, rBad.stdout);
   assert.match(rBad.stdout, /FAIL: feature-skills — /);
 
-  const good = repo({
+  // v1.16.0 feature: design.md has dedicated block + table-only Design Review without skill name or rubric items
+  const legacy = repo({
     ...skillFiles,
     [DIR]: FEATURE('', '\n- Skills: `sample-domain` (preset: `launch`)\n'),
     [`${fdir}/design.md`]: [
@@ -282,11 +318,13 @@ test('feature-plan enforces installed domain skill evidence via feature-skills.c
       '## Domain Block (preset: launch)',
       '## Design Contract',
       '## Design Review',
-      'sample-domain: Clarity Check, Proof Check.',
+      '| Item | Severity | Decision | Rationale |',
+      '|---|---|---|---|',
+      '| Hero | minor | accepted | Tightened copy |',
     ].join('\n'),
     [planFile]: '---\nid: 0001F\ntype: feature-plan\nschema: 1\n---\n\nUses sample-domain (preset: launch).\n',
   });
-  const rGood = run(good, planFile, 'feature-plan');
-  assert.equal(rGood.status, 0, rGood.stdout);
-  assert.match(rGood.stdout, /^GATE=pass$/m);
+  const rLegacy = run(legacy, planFile, 'feature-plan', home);
+  assert.equal(rLegacy.status, 0, rLegacy.stdout);
+  assert.match(rLegacy.stdout, /^GATE=pass$/m);
 });

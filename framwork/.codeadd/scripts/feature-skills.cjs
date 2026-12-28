@@ -7,6 +7,11 @@
 // files across project and $HOME provider directories, extracts generic rubric
 // and design-block metadata, and verifies application at design, plan, and
 // review gates.
+//
+// Rubric check floor: when a skill's rubric defines >= 2 items, the gate
+// requires >= 2 cited item titles as a deterministic floor (1 when 1).
+// At review stage, a `Domain Skill Rubric` heading/finding citing the skill
+// also satisfies the rubric floor.
 // ============================================
 // Usage:
 //   node .codeadd/scripts/feature-skills.cjs <ABOUT_OR_DIR> [SFxx]
@@ -103,17 +108,21 @@ function resolveAboutForDir(dir, sf) {
   return isFile(mainAbout) ? [mainAbout] : [];
 }
 
-function resolveAboutPaths({ target, sf, unionSubfeatures }) {
+function resolveAboutPaths({ target, sf }) {
   const abs = path.resolve(target);
   if (isFile(abs)) return [abs];
   if (!isDir(abs)) return null;
 
   const paths = resolveAboutForDir(abs, sf);
-  if (unionSubfeatures && !sf) {
-    const subDir = path.join(abs, 'subfeatures');
-    for (const name of listSubdirs(subDir)) {
-      const subAbout = path.join(subDir, name, 'about.md');
-      if (isFile(subAbout) && !paths.includes(subAbout)) paths.push(subAbout);
+  if (!sf) {
+    const mainText = paths.length ? readText(paths[0]) : null;
+    const mainHasSkills = mainText ? parseSkillsFromText(mainText).length > 0 : false;
+    if (!mainHasSkills) {
+      const subDir = path.join(abs, 'subfeatures');
+      for (const name of listSubdirs(subDir)) {
+        const subAbout = path.join(subDir, name, 'about.md');
+        if (isFile(subAbout) && !paths.includes(subAbout)) paths.push(subAbout);
+      }
     }
   }
   return paths;
@@ -185,10 +194,8 @@ function parseSkillsFromText(text) {
   return parsed;
 }
 
-function orderedRoots(project, home) {
-  const manifest =
-    readJson(path.join(project, '.codeadd', 'manifest.json')) ||
-    readJson(path.join(home, '.codeadd', 'manifest.json'));
+function orderedRoots(project) {
+  const manifest = readJson(path.join(project, '.codeadd', 'manifest.json'));
   const providers = manifest && Array.isArray(manifest.providers) ? manifest.providers : [];
 
   const unique = (list) => {
@@ -212,7 +219,7 @@ function orderedRoots(project, home) {
 }
 
 function locateSkillDir(name, project, home) {
-  const { projectRoots, homeRoots } = orderedRoots(project, home);
+  const { projectRoots, homeRoots } = orderedRoots(project);
   for (const r of projectRoots) {
     const dir = path.join(project, r, 'skills', name);
     if (isFile(path.join(dir, 'SKILL.md'))) return { skillDir: dir, inProject: true };
@@ -467,12 +474,12 @@ function renderResolve(res) {
   return lines.join('\n');
 }
 
-function extractH2Section(text, headingRe) {
+function extractH2Section(text, headingRe, { includeHeading = false } = {}) {
   const lines = String(text || '').split(/\r?\n/);
   let inFence = false;
   let start = -1;
   for (let i = 0; i < lines.length; i += 1) {
-    if (/^\s*```/.test(line(lines, i))) {
+    if (/^\s*(?:```|~~~)/.test(lines[i])) {
       inFence = !inFence;
       continue;
     }
@@ -482,19 +489,25 @@ function extractH2Section(text, headingRe) {
     }
   }
   if (start === -1) return null;
-  const out = [];
+  const out = includeHeading ? [lines[start]] : [];
   inFence = false;
   for (let i = start + 1; i < lines.length; i += 1) {
     const l = lines[i];
-    if (/^\s*```/.test(l)) inFence = !inFence;
+    if (/^\s*(?:```|~~~)/.test(l)) {
+      inFence = !inFence;
+      continue;
+    }
     if (!inFence && /^#{1,2}\s+/.test(l)) break;
     out.push(l);
   }
   return out.join('\n');
 }
 
-function line(arr, idx) {
-  return arr[idx];
+function isDesignStageSkill(skill) {
+  return Boolean(
+    skill.designBlock ||
+    (skill.rubric && /\b(design|ux|ui)\b/i.test(skill.rubric.heading)),
+  );
 }
 
 function rubricEvidenceErrors(text, skill, artifactName) {
@@ -543,29 +556,33 @@ function designDocErrors(designText, skill) {
     }
   }
 
-  const reviewSection = extractH2Section(designText, /^##\s+Design Review\b/i);
-  if (reviewSection === null) {
+  if (extractH2Section(designText, /^##\s+Design Review\b/i) === null) {
     errors.push('design.md is missing ## Design Review section');
-  } else {
-    const lower = reviewSection.toLowerCase();
-    if (!reviewSection.includes(skill.name)) {
-      errors.push(`design.md ## Design Review does not mention ${skill.name}`);
-    }
-    if (skill.rubric) {
-      const items = skill.rubric.items;
-      if (items.length >= 2) {
-        const matched = items.filter((it) => lower.includes(it.toLowerCase())).length;
-        if (matched < 2) {
-          errors.push(`design.md ## Design Review cites ${matched}/2 required rubric items`);
-        }
-      } else if (items.length === 1 && !lower.includes(items[0].toLowerCase())) {
-        errors.push(`design.md ## Design Review omits rubric item "${items[0]}"`);
-      } else if (items.length === 0 && !lower.includes(skill.rubric.heading.toLowerCase()) && !lower.includes('domain skill rubric')) {
-        errors.push(`design.md ## Design Review omits "${skill.rubric.heading}"`);
-      }
-    }
   }
   return errors;
+}
+
+function designCarriesRubricTrail(designText, skill) {
+  const rubricSection = extractH2Section(designText, /^##\s+Domain Skill Rubric\b/i, { includeHeading: true });
+  const reviewSection = extractH2Section(designText, /^##\s+Design Review\b/i);
+  const trailText = [rubricSection || '', reviewSection || ''].join('\n');
+  if (!trailText.includes(skill.name)) return false;
+  if (skill.preset && !designText.includes(skill.preset)) return false;
+  if (skill.rubric) {
+    const lower = trailText.toLowerCase();
+    const items = skill.rubric.items;
+    if (items.length >= 2) {
+      return items.filter((it) => lower.includes(it.toLowerCase())).length >= 2;
+    }
+    if (items.length === 1) {
+      return lower.includes(items[0].toLowerCase());
+    }
+    return (
+      lower.includes(skill.rubric.heading.toLowerCase()) ||
+      lower.includes('domain skill rubric')
+    );
+  }
+  return true;
 }
 
 function highestReviewFile(dir) {
@@ -608,33 +625,36 @@ function checkStage({ stage, dir, aboutPaths, project, home = os.homedir(), docO
     const designText = readText(designPath);
 
     for (const s of res.installed) {
-      if (reviewText === null) addFails(s.name, ['missing design-review.md']);
-      else addFails(s.name, rubricEvidenceErrors(reviewText, s, 'design-review.md'));
+      if (!isDesignStageSkill(s)) continue;
+
+      if (reviewText !== null) {
+        addFails(s.name, rubricEvidenceErrors(reviewText, s, 'design-review.md'));
+      } else if (designText === null || !designCarriesRubricTrail(designText, s)) {
+        addFails(s.name, ['missing design-review.md']);
+      }
 
       if (designText === null) addFails(s.name, ['missing design.md']);
       else addFails(s.name, designDocErrors(designText, s));
     }
   } else if (stage === 'plan') {
     const designPath = path.join(dir, 'design.md');
-    const reviewPath = path.join(dir, 'design-review.md');
     const planPath = docOverride || path.join(dir, 'plan.md');
     const designText = readText(designPath);
-    const reviewText = readText(reviewPath);
     const planText = readText(planPath);
 
     for (const s of res.installed) {
-      if (designText !== null) addFails(s.name, designDocErrors(designText, s));
-      if (reviewText !== null) addFails(s.name, rubricEvidenceErrors(reviewText, s, 'design-review.md'));
-
       if (planText === null) {
         addFails(s.name, ['missing plan.md']);
       } else {
         const combined = `${designText || ''}\n${planText}`;
         if (!combined.includes(s.name)) {
-          addFails(s.name, [`neither design.md nor plan.md mentions ${s.name}`]);
-        }
-        if (s.preset && !combined.includes(s.preset)) {
-          addFails(s.name, [`neither design.md nor plan.md mentions preset ${s.preset}`]);
+          addFails(s.name, [
+            `neither design.md nor plan.md mentions ${s.name} — add "- Domain skill: ${s.label}" to plan.md`,
+          ]);
+        } else if (s.preset && !combined.includes(s.preset)) {
+          addFails(s.name, [
+            `neither design.md nor plan.md mentions preset ${s.preset} — add "- Domain skill: ${s.label}" to plan.md`,
+          ]);
         }
       }
     }
@@ -736,7 +756,6 @@ function main(argv) {
       aboutPaths = resolveAboutPaths({
         target: absDir,
         sf: null,
-        unionSubfeatures: stage === 'review',
       }) || [];
     }
 
@@ -758,7 +777,6 @@ function main(argv) {
   const aboutPaths = resolveAboutPaths({
     target: targetArg,
     sf: sfArg || null,
-    unionSubfeatures: false,
   });
   if (aboutPaths === null) {
     process.stderr.write(`Cannot read path: ${targetArg}\n`);

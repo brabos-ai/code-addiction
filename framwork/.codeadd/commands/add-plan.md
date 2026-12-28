@@ -328,7 +328,7 @@ BACKEND_SELECTED  = true|false
 
 **`design.md` resolution (for every consumer, including the skip path):** resolve it per the `feature-design` **Location** rule in `{{skill:add--doc-schemas/references/schemas/feature-design.md}}` (SF-level first, feature-level fallback).
 
-**Domain skills in UX:** if not `none`, copy verbatim `${FEATURE_SKILLS}` to `@ux-flow-agent`/`@ux-layout-agent` and `${FEATURE_SKILLS_AUDIT}` to `@ux-agent` critique; in `STEP add-plan.ux-consolidate`, include any `SKILL_DESIGN_BLOCK` and record rubric items in `## Design Review`.
+**Domain skills in UX:** if not `none`, copy verbatim `${FEATURE_SKILLS}` to `@ux-flow-agent`/`@ux-layout-agent` and `${FEATURE_SKILLS_AUDIT}` to `@ux-agent` critique; in `STEP add-plan.ux-consolidate`, include `SKILL_DESIGN_BLOCK` and critique outcome per `feature-design`.
 
 #### STEP add-plan.gate-evaluate-any Gate (evaluate BEFORE any dispatch)
 
