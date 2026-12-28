@@ -8,6 +8,7 @@
  *   node .codeadd/scripts/done.cjs --commit-push         # Commit the delivery's files, push the branch
  *   node .codeadd/scripts/done.cjs --merge               # The whole local sequence: commit-push, squash, cleanup
  *   node .codeadd/scripts/done.cjs --cleanup <MERGE_SHA> # Post-merge checks, then tags, worktree and branch
+ *   node .codeadd/scripts/done.cjs --consolidate-decisions <DIR> # Append deduplicated decisions.jsonl entries to central log
  *
  * Where each mode runs: the primary checkout runs all four. A linked worktree
  * runs context, --commit-push and --cleanup when its checked-out branch is the
@@ -74,7 +75,7 @@ const path = require('node:path');
 
 const { discoverMainBranch } = require('./get-main-branch.cjs');
 const { branchMetadata } = require('./get-branch-metadata.cjs');
-const { DOCS_ROOT, DOCS_LAYOUT, docsPath, repoTop } = require('./docs-root.cjs');
+const { DOCS_ROOT, DOCS_LAYOUT, docsRoot, docsPath, repoTop } = require('./docs-root.cjs');
 const { runDocsGuard } = require('./docs-guard.cjs');
 const { commitDocs, pushDocs } = require('./docs-branch.cjs');
 const deliveryIndex = require('./delivery-index-core.cjs');
@@ -219,6 +220,7 @@ function parseArgs(argv) {
     if (arg === '--merge') mode = 'merge';
     else if (arg === '--commit-push') mode = 'commit-push';
     else if (arg === '--cleanup') mode = 'cleanup';
+    else if (arg === '--consolidate-decisions') mode = 'consolidate-decisions';
     else if (arg.startsWith('-')) {
       // An unknown flag is not a mode; it is ignored, exactly as the shell's
       // `-*) shift ;;` did.
@@ -865,11 +867,51 @@ function runMerge() {
   process.exit(0);
 }
 
+function runConsolidateDecisions(dirArg) {
+  if (!dirArg) {
+    fail(['STATUS=ERROR', 'ERROR=--consolidate-decisions requires a directory argument.']);
+  }
+  const featDecisions = path.join(path.resolve(CWD, dirArg), 'decisions.jsonl');
+  if (!isFile(featDecisions)) {
+    process.exit(0);
+  }
+  const central = path.join(docsRoot(CWD), DOCS_LAYOUT.decisions);
+  fs.mkdirSync(path.dirname(central), { recursive: true });
+
+  const featLines = lines(fs.readFileSync(featDecisions, 'utf8'));
+  const existingText = isFile(central) ? fs.readFileSync(central, 'utf8') : '';
+  const seenTs = new Set();
+  for (const m of existingText.matchAll(/"ts":"([^"]*)"/g)) {
+    seenTs.add(m[1]);
+  }
+
+  const toAppend = [];
+  for (const line of featLines) {
+    const m = /"ts":"([^"]*)"/.exec(line);
+    if (m) {
+      if (seenTs.has(m[1])) continue;
+      seenTs.add(m[1]);
+    }
+    toAppend.push(line);
+  }
+
+  if (toAppend.length > 0) {
+    const needsNewline = existingText.length > 0 && !existingText.endsWith('\n');
+    const prefix = needsNewline ? '\n' : '';
+    fs.appendFileSync(central, `${prefix}${toAppend.join('\n')}\n`, 'utf8');
+  }
+
+  out(`DECISIONS_CONSOLIDATED: ${toAppend.length} entries -> ${DOCS_ROOT}/${DOCS_LAYOUT.decisions}`);
+  process.exit(0);
+}
+
 // --- entry ------------------------------------------------------------------
 
 function main(argv) {
   const { mode, cleanupSha } = parseArgs(argv);
   CLEANUP_SHA = cleanupSha;
+
+  if (mode === 'consolidate-decisions') return runConsolidateDecisions(cleanupSha);
 
   const branchRes = git(['branch', '--show-current']);
   CURRENT_BRANCH = branchRes.status === 0 ? branchRes.stdout.trim() : '';

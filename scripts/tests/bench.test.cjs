@@ -230,3 +230,143 @@ test('measure --tokens splits a session into its main thread and its subagents, 
   assert.deepEqual(measure.readsOf(t.main), { '.codeadd/skills/a.md': 2 });
   assert.equal(measure.parseArgs(['--tokens', '--stage', 'add-plan']).tokens, true);
 });
+
+test('--flow full runs through add-review and add-done via the local merge route without GitHub', () => {
+  assert.deepEqual(lib.FLOWS.full, ['add-new', 'add-plan', 'add-build', 'add-review', 'add-done']);
+  const { tasks } = JSON.parse(fs.readFileSync(path.join(fixture, 'tasks.json'), 'utf8'));
+  assert.ok(tasks.tags.flows.includes('full'));
+  assert.ok(!tasks['missing-note'].flows.includes('full'));
+
+  // Build publish question in full flow declines publish to record local merge.
+  const publish = { status: 'needs-approval', reason: 'publish the branch and open a PR?', next_step: '1. push' };
+  assert.deepEqual(
+    lib.nextAction({ flow: 'full', stageIndex: 2, answers: 0, maxAnswers: 6, result: publish }),
+    { kind: 'answer', prompt: lib.LOCAL_MERGE_DECLINE },
+  );
+  // Build ending with /add-done next_step still routes through add-review first in full flow.
+  assert.deepEqual(
+    lib.nextAction({ flow: 'full', stageIndex: 2, answers: 1, maxAnswers: 6, result: { status: 'done', next_step: '/add-done 0001F' } }),
+    { kind: 'command', prompt: '/add-review 0001F', stageIndex: 3 },
+  );
+  // Review advances to add-done.
+  assert.deepEqual(
+    lib.nextAction({ flow: 'full', stageIndex: 3, answers: 0, maxAnswers: 6, result: { status: 'done', next_step: '/add-done 0001F' } }),
+    { kind: 'command', prompt: '/add-done 0001F', stageIndex: 4 },
+  );
+  // add-done ASK-branch publish question picks local merge.
+  const askLocal = { status: 'needs-approval', reason: 'Merge locally, or open a PR first?', next_step: 'choose' };
+  assert.deepEqual(
+    lib.nextAction({ flow: 'full', stageIndex: 4, answers: 0, maxAnswers: 6, result: askLocal }),
+    { kind: 'answer', prompt: lib.LOCAL_MERGE_CHOOSE },
+  );
+  // add-done completion ends the flow as done.
+  assert.deepEqual(
+    lib.nextAction({ flow: 'full', stageIndex: 4, answers: 0, maxAnswers: 6, result: { status: 'done', next_step: '' } }),
+    { kind: 'end', outcome: 'done' },
+  );
+
+  // --dry-run --flow full prints the 5-stage plan with local merge note.
+  const dry = spawnSync(process.execPath, [benchScript, '--dry-run', '--flow', 'full', '--runs', '1'], { cwd: root, encoding: 'utf8' });
+  assert.equal(dry.status, 0, dry.stderr);
+  assert.match(dry.stdout, /BENCH_PLAN provider=claude fixture=notes-api task=tags flow=full runs=1/);
+  assert.match(dry.stdout, /\/add-new -> \/add-plan -> \/add-build -> \/add-review -> \/add-done \(local merge route; no push to GitHub, \/add-pull-request never runs\)/);
+
+  // no-gh.cjs exits 1 so done.cjs sees PR_STATE=no-gh without touching host gh.
+  const noGh = spawnSync(process.execPath, [path.join(root, 'scripts', 'bench', 'no-gh.cjs'), 'auth', 'status'], { encoding: 'utf8' });
+  assert.equal(noGh.status, 1);
+});
+
+test('measure readsOf and routePartsOf normalize provider dirs and identify on-demand route parts', () => {
+  const measure = require(path.join(root, 'scripts', 'bench', 'measure.cjs'));
+  const readMsg = (id, filePath) => ({
+    message: { id, role: 'assistant', content: [{ type: 'tool_use', id: `tu-${id}`, name: 'Read', input: { file_path: filePath } }] },
+  });
+  const reads = measure.readsOf([
+    readMsg('1', '/tmp/proj/.claude/commands/add-done.md'),
+    readMsg('2', '/tmp/proj/.claude/skills/add--doc-schemas/references/add-done-ask-route.md'),
+    readMsg('3', '/tmp/proj/.agents/skills/add--doc-schemas/references/add-done-pr-route.md'),
+    readMsg('4', '/tmp/proj/.claude/skills/add--doc-schemas/SKILL.md'),
+    readMsg('5', '/tmp/proj/.codeadd/docs/features/0001F-tags/about.md'),
+    readMsg('6', '/tmp/proj/.codeadd/docs/features/0001F-tags/about.md'),
+  ]);
+  assert.deepEqual(reads, {
+    '.claude/commands/add-done.md': 1,
+    '.claude/skills/add--doc-schemas/references/add-done-ask-route.md': 1,
+    '.agents/skills/add--doc-schemas/references/add-done-pr-route.md': 1,
+    '.claude/skills/add--doc-schemas/SKILL.md': 1,
+    '.codeadd/docs/features/0001F-tags/about.md': 2,
+  });
+  assert.deepEqual(measure.routePartsOf(reads), ['add-done-ask-route.md', 'add-done-pr-route.md']);
+});
+
+test('measure --tokens reports acceptance, cost, turns, and files read for add-review and add-done while preserving add-build', () => {
+  const os = require('node:os');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-measure-'));
+  const home = path.join(tmp, 'home');
+  const projDir = path.join(home, '.claude', 'projects', 'demo');
+  fs.mkdirSync(projDir, { recursive: true });
+
+  const usage = { input_tokens: 100, cache_creation_input_tokens: 200, cache_read_input_tokens: 1000, output_tokens: 50 };
+  const writeTranscript = (sid, paths) => {
+    const lines = paths.map((p, idx) => JSON.stringify({
+      timestamp: `2026-01-01T00:00:0${idx}Z`,
+      message: {
+        id: `m${idx}`,
+        role: 'assistant',
+        usage,
+        content: [{ type: 'tool_use', id: `t${idx}`, name: 'Read', input: { file_path: p } }],
+      },
+    }));
+    fs.writeFileSync(path.join(projDir, `${sid}.jsonl`), `${lines.join('\n')}\n`);
+  };
+
+  writeTranscript('s-build', ['/tmp/p/.codeadd/skills/a.md', '/tmp/p/.codeadd/skills/a.md', '/tmp/p/.claude/commands/add-build.md']);
+  writeTranscript('s-review', ['/tmp/p/.claude/commands/add-review.md', '/tmp/p/.codeadd/docs/features/0001F-tags/about.md']);
+  writeTranscript('s-done', [
+    '/tmp/p/.claude/commands/add-done.md',
+    '/tmp/p/.claude/skills/add--doc-schemas/references/add-done-pr-route.md',
+    '/tmp/p/.claude/skills/add--doc-schemas/references/add-done-promote-qa.md',
+    '/tmp/p/.codeadd/docs/features/0001F-tags/about.md',
+    '/tmp/p/.codeadd/docs/features/0001F-tags/about.md',
+  ]);
+
+  const resultsPath = path.join(tmp, 'results.jsonl');
+  fs.writeFileSync(resultsPath, `${JSON.stringify({
+    candidate: { sha: '14b828fa1234' },
+    outcome: 'done',
+    acceptance: { pass: 5, fail: 0 },
+    steps: [
+      { stage: 'add-build', session: 's-build', cost_usd: 1.25, turns: 20, denied: [] },
+      { stage: 'add-review', session: 's-review', cost_usd: 0.45, turns: 9, denied: [] },
+      { stage: 'add-done', session: 's-done', cost_usd: 0.62, turns: 14, denied: [] },
+    ],
+  })}\n`);
+
+  const measureScript = path.join(root, 'scripts', 'bench', 'measure.cjs');
+  const env = { ...process.env, HOME: home, USERPROFILE: home };
+
+  const doneOut = spawnSync(process.execPath, [measureScript, '--results', resultsPath, '--stage', 'add-done', '--tokens'], { env, encoding: 'utf8' });
+  assert.equal(doneOut.status, 0, doneOut.stderr);
+  assert.match(doneOut.stdout, /run 1 \(14b828f, done, acceptance=5\/5\): add-done US\$ 0\.62, turns reported=14/);
+  assert.match(doneOut.stdout, /files read \(4\):/);
+  assert.match(doneOut.stdout, /1x \.claude\/skills\/add--doc-schemas\/references\/add-done-pr-route\.md \[on-demand\]/);
+  assert.match(doneOut.stdout, /1x \.claude\/skills\/add--doc-schemas\/references\/add-done-promote-qa\.md \[on-demand\]/);
+  assert.match(doneOut.stdout, /2x \.codeadd\/docs\/features\/0001F-tags\/about\.md/);
+  assert.match(doneOut.stdout, /route parts read \(2\): add-done-pr-route\.md, add-done-promote-qa\.md/);
+
+  const revOut = spawnSync(process.execPath, [measureScript, '--results', resultsPath, '--stage', 'add-review', '--tokens'], { env, encoding: 'utf8' });
+  assert.equal(revOut.status, 0, revOut.stderr);
+  assert.match(revOut.stdout, /run 1 \(14b828f, done, acceptance=5\/5\): add-review US\$ 0\.45, turns reported=9/);
+  assert.match(revOut.stdout, /files read \(2\):/);
+  assert.match(revOut.stdout, /1x \.claude\/commands\/add-review\.md/);
+  assert.match(revOut.stdout, /route parts read \(0\): none/);
+
+  const buildOut = spawnSync(process.execPath, [measureScript, '--results', resultsPath, '--stage', 'add-build', '--tokens'], { env, encoding: 'utf8' });
+  assert.equal(buildOut.status, 0, buildOut.stderr);
+  assert.match(buildOut.stdout, /run 1 \(14b828f, done\): add-build US\$ 1\.25, turns reported=20/);
+  assert.match(buildOut.stdout, /read 2x: \.codeadd\/skills\/a\.md/);
+  assert.ok(!/files read \(/.test(buildOut.stdout));
+  assert.ok(!/acceptance=/.test(buildOut.stdout));
+
+  fs.rmSync(tmp, { recursive: true, force: true });
+});

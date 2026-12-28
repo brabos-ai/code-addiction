@@ -131,7 +131,7 @@ function stripHtmlComments(content) {
 // Matches an OPEN injection marker (closers start with `/`).
 const OPEN_MARKER_RE = /^\s*(feature|plugin):([^:\s]+):(\S+?)\s*$/;
 const CLOSE_MARKER_RE = /^\s*\/(feature|plugin):([^:\s]+):(\S+?)\s*$/;
-const SLOT_OPEN_RE = /^\s*slot:([A-Za-z0-9][A-Za-z0-9.+_-]*)\s+fallback="([^"]+)"\s*$/;
+const SLOT_OPEN_RE = /^\s*slot:([A-Za-z0-9][A-Za-z0-9.+_-]*)(?:\s+owner="([a-z0-9-]+)")?\s+fallback="([^"]+)"\s*$/;
 const SLOT_CLOSE_RE = /^\s*\/slot:([A-Za-z0-9][A-Za-z0-9.+_-]*)\s*$/;
 const SECTION_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SAFE_FALLBACK_RE = /^fallbacks\/[A-Za-z0-9][A-Za-z0-9._-]*\.md$/;
@@ -294,9 +294,21 @@ function extractSlots(rawContent, resourceName, resourceKind, readFallback) {
       if (seenIds.has(slotOpen[1])) {
         throw new Error(`Duplicate slot ${slotOpen[1]} in ${resourceName}:${c.line}`);
       }
-      assertSafeFallbackPath(slotOpen[2], resourceName, c.line);
+      if (resourceKind === 'reference' && !slotOpen[2]) {
+        throw new Error(`Reference slot ${slotOpen[1]} in ${resourceName}:${c.line} must declare owner="<command>"`);
+      }
+      assertSafeFallbackPath(slotOpen[3], resourceName, c.line);
       seenIds.add(slotOpen[1]);
-      open = { id: slotOpen[1], fallbackPath: slotOpen[2], line: c.line, start: c.start, end: c.end, gapEnd: c.end, members: [] };
+      open = {
+        id: slotOpen[1],
+        owner: slotOpen[2] || null,
+        fallbackPath: slotOpen[3],
+        line: c.line,
+        start: c.start,
+        end: c.end,
+        gapEnd: c.end,
+        members: [],
+      };
       continue;
     }
     if (slotClose) {
@@ -369,9 +381,12 @@ function extractSlots(rawContent, resourceName, resourceKind, readFallback) {
       throw new Error(`Missing fallback ${slot.fallbackPath} for slot ${slot.id} in ${resourceName}:${slot.line}`);
     }
     const anchor = anchorAt(surviving, opens[i], `${resourceName}:${slot.id}`);
+    const resource = resourceKind === 'reference'
+      ? { name: resourceName, kind: resourceKind, owner: slot.owner }
+      : { name: resourceName, kind: resourceKind };
     return {
       id: slot.id,
-      resource: { name: resourceName, kind: resourceKind },
+      resource,
       fallbackPath: slot.fallbackPath,
       fallback,
       members: slot.members.map(({ namespace, name, section }) => ({ namespace, name, section })),
@@ -449,7 +464,7 @@ function readProductFallback(rel) {
 // what the CLI writes for every other provider when the feature is off. Only agent-mode.* slots are
 // baked: their fallbacks carry text the command held before the feature existed. Every other
 // slot's fallback is empty or an installer-time line, and stays exactly as it was.
-const BAKED_SLOT_RE = /(?<=\n)(?:[ \t]*\n)*[ \t]*<!--\s*slot:(agent-mode\.[A-Za-z0-9.+_-]+)\s+fallback="([^"]+)"\s*-->[\s\S]*?<!--\s*\/slot:\1\s*-->[ \t]*\n(?:[ \t]*\n)*/g;
+const BAKED_SLOT_RE = /(?<=\n)(?:[ \t]*\n)*[ \t]*<!--\s*slot:(agent-mode\.[A-Za-z0-9.+_-]+)(?:\s+owner="[a-z0-9-]+")?\s+fallback="([^"]+)"\s*-->[\s\S]*?<!--\s*\/slot:\1\s*-->[ \t]*\n(?:[ \t]*\n)*/g;
 
 /**
  * @param {string} rawContent  the command source, markers included
@@ -1276,10 +1291,11 @@ function collectNodes(map, codeaddDir = CODEADD_DIR, internalDir = ROOT) {
  */
 function fragmentNodeName(point) {
   const { namespace, name, resource } = point;
-  if (namespace === 'feature') return `fragments/${name}/${resource.name}.md`;
+  const target = resource.owner || resource.name;
+  if (namespace === 'feature') return `fragments/${name}/${target}.md`;
   return resource.kind === 'agent'
-    ? `plugins/${name}/fragments/agents/${resource.name}.md`
-    : `plugins/${name}/fragments/${resource.name}.md`;
+    ? `plugins/${name}/fragments/agents/${target}.md`
+    : `plugins/${name}/fragments/${target}.md`;
 }
 
 /**
@@ -2083,6 +2099,7 @@ function buildResources(map, strategy) {
     const raw = readFile(srcPath);
     lintResourcePaths(raw, srcPath);
     if (strategy.injectionKind) collectInjectionPoints(raw, name, strategy.injectionKind);
+    if (strategy.preCollect) strategy.preCollect(name, srcPath);
     // Commands only — skills and agents materialize nothing into a user's project.
     if (strategy.injectionKind === 'command') collectContract(raw, name);
     const cleaned = stripHtmlComments(raw);
@@ -2155,6 +2172,22 @@ const skillStrategy = {
    * nativeFormat (toml) applies to commands only; all providers output skills as .md.
    */
   transform: (content) => content,
+
+  /**
+   * Walk skill extra markdown files once per skill (before provider loop) to
+   * extract reference slots into injection-points.json.
+   */
+  preCollect(name) {
+    const skillsRoot = path.join(ROOT, 'framwork', '.codeadd', 'skills');
+    const skillDir = path.join(skillsRoot, name);
+    for (const refPath of walkFiles(skillDir, '.md').sort()) {
+      if (path.basename(refPath) === 'SKILL.md') continue;
+      const rel = path.relative(skillsRoot, refPath).split(path.sep).join('/');
+      const raw = readFile(refPath);
+      lintResourcePaths(raw, refPath);
+      collectInjectionPoints(raw, rel, 'reference');
+    }
+  },
 
   /**
    * Copy extra files/subdirs from skill source (everything except SKILL.md).

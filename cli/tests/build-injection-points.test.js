@@ -86,7 +86,14 @@ function deriveSlots() {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, ent.name);
       if (ent.isDirectory()) walk(p);
-      else if (ent.name.endsWith('.md') && (p.includes(`${path.sep}commands${path.sep}`) || p.includes(`${path.sep}agents${path.sep}`))) files.push(p);
+      else if (
+        ent.name.endsWith('.md') &&
+        (p.includes(`${path.sep}commands${path.sep}`) ||
+          p.includes(`${path.sep}agents${path.sep}`) ||
+          p.includes(`${path.sep}references${path.sep}`))
+      ) {
+        files.push(p);
+      }
     }
   }
   walk(root);
@@ -107,8 +114,11 @@ function deriveSlots() {
     }
     if (!markers.length) continue;
     const rel = path.relative(path.resolve(import.meta.dirname, '..', '..'), file).split(path.sep).join('/');
-    const kind = rel.includes('/agents/') ? 'agent' : 'command';
-    const name = path.basename(file, '.md').replace(/-agent$/, '');
+    const isRef = rel.includes('/references/');
+    const kind = rel.includes('/agents/') ? 'agent' : isRef ? 'reference' : 'command';
+    const name = isRef
+      ? rel.replace(/^framwork\/\.codeadd\/skills\//, '')
+      : path.basename(file, '.md').replace(/-agent$/, '');
     const slots = [];
     let cur = null;
     for (const mk of markers) {

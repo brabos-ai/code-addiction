@@ -6,9 +6,11 @@
   "providers": {
     "command": [
       "claude",
+      "codex",
       "cursor",
       "antigrav",
-      "opencode"
+      "opencode",
+      "zcode"
     ],
     "agentInjection": [
       "claude"
@@ -889,24 +891,6 @@
               "namespace": "feature",
               "name": "docs-pruning",
               "section": "prune"
-            }
-          ]
-        },
-        {
-          "id": "agent-mode.ci-watch",
-          "fallback": "fallbacks/agent-mode.add-done.ci-watch.md",
-          "sourceOrder": [
-            {
-              "namespace": "feature",
-              "name": "agent-mode",
-              "section": "ci-watch"
-            }
-          ],
-          "expectedOrder": [
-            {
-              "namespace": "feature",
-              "name": "agent-mode",
-              "section": "ci-watch"
             }
           ]
         },
@@ -1889,6 +1873,33 @@
           ]
         }
       ]
+    },
+    {
+      "resource": "reference/add--doc-schemas/references/add-done-pr-route.md",
+      "file": "framwork/.codeadd/skills/add--doc-schemas/references/add-done-pr-route.md",
+      "kind": "reference",
+      "name": "add--doc-schemas/references/add-done-pr-route.md",
+      "owner": "add-done",
+      "slots": [
+        {
+          "id": "agent-mode.ci-watch",
+          "fallback": "fallbacks/agent-mode.add-done.ci-watch.md",
+          "sourceOrder": [
+            {
+              "namespace": "feature",
+              "name": "agent-mode",
+              "section": "ci-watch"
+            }
+          ],
+          "expectedOrder": [
+            {
+              "namespace": "feature",
+              "name": "agent-mode",
+              "section": "ci-watch"
+            }
+          ]
+        }
+      ]
     }
   ],
   "fragments": [
@@ -1994,6 +2005,10 @@
         {
           "id": "product/command/add-new",
           "via": "HANDS_OFF_TO"
+        },
+        {
+          "id": "product/reference/add--doc-schemas/references/add-done-pr-route.md",
+          "via": "INJECTS_INTO"
         },
         {
           "id": "product/skill/add--agent-interaction",

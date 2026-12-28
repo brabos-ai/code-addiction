@@ -199,10 +199,11 @@ function syncGitignore(targetDir, manifest, scope, providerKeys) {
 
 /**
  * True when a removed injectable provider shared its install folder (`dest`)
- * with a remaining provider that receives no injection (e.g. removing antigrav
- * while codex or zcode stays). Those remaining providers expect baked files
- * rather than the overlay/injected command-skills the removed provider wrote,
- * so the change must recopy from the installed release.
+ * with a remaining provider that receives no injection (all six shipped
+ * providers now support command injection, so this applies when a custom or
+ * legacy uninjected provider stays on a shared root). Those remaining providers
+ * expect baked files rather than the injected command-skills the removed
+ * provider wrote, so the change must recopy from the installed release.
  */
 function needsRecopyOnRemove(removedEntries, remainingEntries) {
   const removedInjectedDests = new Set(
@@ -222,7 +223,7 @@ function needsRecopyOnRemove(removedEntries, remainingEntries) {
  * installation is already on, then rebuild everything that depends on
  * pristine files. Used when a provider is added, or when removing an
  * injected provider leaves a shared root to an uninjected provider that
- * needs its baked command-skills restored.
+ * needs its baked command-skills restored (custom/legacy uninjected providers).
  */
 async function applyAdd(targetDir, manifest, scope, wanted, diff) {
   const tag = manifest.releaseTag ?? `v${manifest.version}`;

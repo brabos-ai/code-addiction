@@ -90,3 +90,91 @@ test('a document with no Relations section is not judged by this check', () => {
   const r = run(root, DIR, 'feature');
   assert.equal(r.status, 0, r.stdout);
 });
+
+const runKr = (root, rel) =>
+  spawnSync(process.execPath, [SCRIPT, '--knowledge-record', path.join(root, rel)], { encoding: 'utf8' });
+
+test('--knowledge-record passes with valid TL;DR and relation', () => {
+  const root = repo({
+    [DIR]: FEATURE('', '\n## Relations\n- depends_on [[0002F]]\n'),
+  });
+  const r = runKr(root, DIR);
+  assert.equal(r.status, 0, r.stdout);
+  assert.match(r.stdout, /^KNOWLEDGE_RECORD=ok$/m);
+  assert.match(r.stdout, /^TLDR=ok$/m);
+  assert.match(r.stdout, /^RELATIONS=ok$/m);
+});
+
+test('--knowledge-record passes with valid TL;DR and None', () => {
+  const root = repo({
+    [DIR]: FEATURE('', '\n## Relations\nNone\n'),
+  });
+  const r = runKr(root, DIR);
+  assert.equal(r.status, 0, r.stdout);
+  assert.match(r.stdout, /^KNOWLEDGE_RECORD=ok$/m);
+});
+
+test('--knowledge-record fails when TL;DR is missing or empty', () => {
+  const missing = repo({ [DIR]: '---\nid: 0001F\n---\n\n## Relations\nNone\n' });
+  const rm = runKr(missing, DIR);
+  assert.equal(rm.status, 1);
+  assert.match(rm.stdout, /^KNOWLEDGE_RECORD=broken$/m);
+  assert.match(rm.stdout, /^TLDR=missing$/m);
+  assert.match(rm.stdout, /^RELATIONS=ok$/m);
+
+  const empty = repo({ [DIR]: '---\nid: 0001F\n---\n\n## TL;DR\n\n## Relations\nNone\n' });
+  const re = runKr(empty, DIR);
+  assert.equal(re.status, 1);
+  assert.match(re.stdout, /^KNOWLEDGE_RECORD=broken$/m);
+  assert.match(re.stdout, /^TLDR=empty$/m);
+  assert.match(re.stdout, /^RELATIONS=ok$/m);
+});
+
+test('--knowledge-record fails when Relations is missing, empty, or malformed', () => {
+  const missing = repo({ [DIR]: FEATURE() });
+  const rm = runKr(missing, DIR);
+  assert.equal(rm.status, 1);
+  assert.match(rm.stdout, /^KNOWLEDGE_RECORD=broken$/m);
+  assert.match(rm.stdout, /^RELATIONS=missing$/m);
+
+  const empty = repo({ [DIR]: FEATURE('', '\n## Relations\n\n## Notes\nhello\n') });
+  const re = runKr(empty, DIR);
+  assert.equal(re.status, 1);
+  assert.match(re.stdout, /^KNOWLEDGE_RECORD=broken$/m);
+  assert.match(re.stdout, /^RELATIONS=empty$/m);
+
+  const malformed = repo({ [DIR]: FEATURE('', '\n## Relations\njust some prose\n') });
+  const rf = runKr(malformed, DIR);
+  assert.equal(rf.status, 1);
+  assert.match(rf.stdout, /^KNOWLEDGE_RECORD=broken$/m);
+  assert.match(rf.stdout, /^RELATIONS=invalid$/m);
+});
+
+test('--knowledge-record reports broken and exits 1 on missing or unreadable file', () => {
+  const missingPath = '/does-not-exist.md';
+  const rm = spawnSync(process.execPath, [SCRIPT, '--knowledge-record', missingPath], { encoding: 'utf8' });
+  assert.equal(rm.status, 1, rm.stdout);
+  assert.match(rm.stdout, /^KNOWLEDGE_RECORD=broken$/m);
+  assert.match(rm.stdout, /^TLDR=missing$/m);
+  assert.match(rm.stdout, /^RELATIONS=missing$/m);
+  assert.match(rm.stdout, new RegExp(`^DETAIL=.*${missingPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'm'));
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'docgate-dir-'));
+  const rd = spawnSync(process.execPath, [SCRIPT, '--knowledge-record', dir], { encoding: 'utf8' });
+  assert.equal(rd.status, 1, rd.stdout);
+  assert.match(rd.stdout, /^KNOWLEDGE_RECORD=broken$/m);
+  assert.match(rd.stdout, /^TLDR=missing$/m);
+  assert.match(rd.stdout, /^RELATIONS=missing$/m);
+  assert.match(rd.stdout, /^DETAIL=.*docgate-dir-/m);
+});
+
+test('--knowledge-record exits 2 on bad args', () => {
+  assert.equal(
+    spawnSync(process.execPath, [SCRIPT, '--knowledge-record'], { encoding: 'utf8' }).status,
+    2,
+  );
+  assert.equal(
+    spawnSync(process.execPath, [SCRIPT, '--knowledge-record', '/a.md', '/b.md'], { encoding: 'utf8' }).status,
+    2,
+  );
+});

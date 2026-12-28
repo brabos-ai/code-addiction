@@ -191,12 +191,13 @@ function getFragments(cwd, featureName) {
 }
 
 /**
- * Warn, once, that a feature does nothing on the installed providers that carry no
- * command injection target (Codex and ZCode install baked commands as skills, and
- * receive no feature injection unless co-installed with an injected provider sharing
- * the same install folder, such as Antigravity on `.agents`). Reads the manifest
- * at call time, so a caller that changed providers first sees the final set.
- * Silent when none is installed. Never changes the manifest, an exit code or what enabling does.
+ * Warn, once, that a feature does nothing on any installed provider that carries
+ * no command injection target (neither `commandsSubdir` nor `commandsPattern`;
+ * all six shipped providers now support command injection, so this applies to
+ * uninjected providers not sharing an install folder with an injected provider).
+ * Reads the manifest at call time, so a caller that changed providers first
+ * sees the final set. Silent when none is installed. Never changes the
+ * manifest, an exit code or what enabling does.
  * @param {string} cwd
  * @param {string} featureKey  canonical registry key, never a retired alias
  */

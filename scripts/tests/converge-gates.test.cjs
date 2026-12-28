@@ -1100,6 +1100,7 @@ test('converge-gates#062 — final review L1.1: passed line, no review → ok, s
   assert.match(res.output, /REVIEW_SOURCE=build/);
   assert.match(res.output, /GATE_QA_BASELINE=skipped/);
   assert.match(res.output, /(^|\n)BASELINE=none/);
+  assert.match(res.output, /(^|\n)WORKING_BASELINE=none/);
 });
 
 test('converge-gates#063 — final review L1.2: ruled N counts as ok', (t) => {
@@ -1304,6 +1305,28 @@ test('converge-gates#079 — light review loop L1.2: build line + no working run
   assert.equal(res.status, 0, res.output);
   assert.match(res.output, /GATE_QA_BASELINE=skipped/);
   assert.match(res.output, /(^|\n)BASELINE=none/);
+  assert.match(res.output, /(^|\n)WORKING_BASELINE=none/);
+});
+
+test('converge-gates#079b — review baseline none: WORKING_BASELINE distinguishes clean vs leftover working run', (t) => {
+  const base = project(t);
+  const dir = path.join(...h.DOCS_ROOT.split('/'), 'features', '0091B-reviewnone');
+  const abs = path.join(base, dir);
+  fs.mkdirSync(abs, { recursive: true });
+  writeReview(abs, '001', '✅ PASSED', '> **QA baseline:** none');
+
+  let res = h.runScript('converge-gates', [dir], { cwd: base });
+  assert.equal(res.status, 0, res.output);
+  assert.match(res.output, /GATE_QA_BASELINE=ok/);
+  assert.match(res.output, /(^|\n)BASELINE=none/);
+  assert.match(res.output, /(^|\n)WORKING_BASELINE=none/);
+
+  makeQaRun(abs, '0091B', 'run-001');
+  res = h.runScript('converge-gates', [dir], { cwd: base });
+  assert.equal(res.status, 0, res.output);
+  assert.match(res.output, /GATE_QA_BASELINE=broken/);
+  assert.match(res.output, /(^|\n)BASELINE=none/);
+  assert.match(res.output, /(^|\n)WORKING_BASELINE=feature:run-001/);
 });
 
 test('converge-gates#080 — light review loop L1.3: build line + run-001 without a report → broken, names the missing report', (t) => {

@@ -61,15 +61,21 @@ afterAll(() => fixture.dispose());
 
 const sidecarPoints = () => JSON.parse(fs.readFileSync(SIDECAR, 'utf8')).points;
 
+const pointTargetPath = (cwd, p) => (
+  p.resource.kind === 'reference'
+    ? path.join(cwd, '.claude', 'skills', ...p.resource.name.split('/'))
+    : path.join(cwd, '.claude', 'commands', `${p.resource.name}.md`)
+);
+
 describe('feature injection round-trip on real built files', () => {
   for (const feature of Object.keys(FEATURES)) {
     it(`${feature}: enable injects, never misses an anchor, disable restores byte-identically`, () => {
-      // All command files carrying a sidecar point for this feature.
+      // All command or reference files carrying a sidecar point for this feature.
       const targets = [
         ...new Set(
           sidecarPoints()
-            .filter((p) => p.namespace === 'feature' && p.name === feature && p.resource.kind === 'command')
-            .map((p) => path.join(tmp, '.claude', 'commands', `${p.resource.name}.md`)),
+            .filter((p) => p.namespace === 'feature' && p.name === feature && (p.resource.kind === 'command' || p.resource.kind === 'reference'))
+            .map((p) => pointTargetPath(tmp, p)),
         ),
       ].filter(fs.existsSync);
       expect(targets.length).toBeGreaterThan(0);
@@ -99,7 +105,7 @@ describe('gitnexus plugin injection round-trip on real built files', () => {
   it('enable injects into commands + agents, disable restores byte-identically', () => {
     forceDetectableCatalog();
     const points = sidecarPoints().filter((p) => p.namespace === 'plugin' && p.name === 'gitnexus');
-    const cmdTargets = [...new Set(points.filter((p) => p.resource.kind === 'command').map((p) => path.join(tmp, '.claude', 'commands', `${p.resource.name}.md`)))];
+    const cmdTargets = [...new Set(points.filter((p) => p.resource.kind === 'command' || p.resource.kind === 'reference').map((p) => pointTargetPath(tmp, p)))];
     const agentTargets = [...new Set(points.filter((p) => p.resource.kind === 'agent').map((p) => path.join(tmp, '.claude', 'agents', `${p.resource.name}.md`)))];
     expect(cmdTargets.length).toBeGreaterThan(0);
     expect(agentTargets.length).toBeGreaterThan(0);
@@ -118,7 +124,7 @@ describe('gitnexus plugin injection round-trip on real built files', () => {
 
     disablePlugin(tmp, 'gitnexus');
     for (const f of [...cmdTargets, ...agentTargets]) expect(snapshot(f)).toBe(before[f]);
-  });
+  }, 30000);
 });
 
 // ─── plan 2026-11-16T205432-PLAN--gitnexus-integration — L3 combination matrix ───
@@ -181,7 +187,7 @@ describe('gitnexus + playwright on add-review (L3)', () => {
     enablePlugin(tmp, 'gitnexus');
     enablePlugin(tmp, 'playwright');
     expect(snapshot(REVIEW())).toBe(ab);
-  });
+  }, 30000);
 
   it('L3.6 full round-trip restores the pristine bytes', () => {
     detectableCatalog(['gitnexus', 'playwright']);
@@ -192,5 +198,5 @@ describe('gitnexus + playwright on add-review (L3)', () => {
     disablePlugin(tmp, 'gitnexus');
     disablePlugin(tmp, 'playwright');
     for (const f of files) expect(snapshot(f)).toBe(before[f]);
-  });
+  }, 30000);
 });

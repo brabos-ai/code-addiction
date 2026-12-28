@@ -111,7 +111,6 @@ describe('landing plugin & generic Skills: handoff', () => {
         'framwork/.cursor/commands/add-plan.md',
         'framwork/.opencode/commands/add-plan.md',
         'framwork/.agents/skills/add-plan/SKILL.md',
-        'framwork/.antigravity/skills/add-plan/SKILL.md',
         'framwork/.claude/commands/add-build.md',
         'framwork/.agents/skills/add-build/SKILL.md',
         'framwork/.claude/commands/add-review.md',

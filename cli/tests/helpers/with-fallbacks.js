@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const CODEADD = path.resolve(import.meta.dirname, '..', '..', '..', 'framwork', '.codeadd');
-const SLOT = /<!-- slot:agent-mode\.[^\s]+ fallback="(fallbacks\/agent-mode\.[A-Za-z0-9._-]+\.md)" -->[\s\S]*?<!-- \/slot:agent-mode\.[^\s]+ -->/g;
+const SLOT = /<!-- slot:agent-mode\.[^\s]+(?:\s+owner="[^"]+")?\s+fallback="(fallbacks\/agent-mode\.[A-Za-z0-9._-]+\.md)" -->[\s\S]*?<!-- \/slot:agent-mode\.[^\s]+ -->/g;
 
 /**
  * A command's text as the user reads it with agent-mode OFF: the source, with

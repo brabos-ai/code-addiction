@@ -985,7 +985,8 @@ describe('node inventory snapshot', () => {
       // reference 45 -> 49: the four /add-build chapters, add--subagent-driven-development/references/add-build-*.md.
       // reference 49 -> 55: the six schema files under add--doc-schemas/references/schemas/.
       // reference 55 -> 56: add--doc-schemas/references/maintaining.md.
-      reference: 60,
+      // reference 60 -> 67: 7 rare /add-done on-demand chapters under add--doc-schemas/references/add-done-*.md (3 common-route chapters remain inline in add-done.md).
+      reference: 67,
       // script 18 -> 17: feature-pr.sh deleted. It was a third PR flow whose
       // only declaring command, add-pull-request, forbade calling it; that
       // `uses:` declaration was the one thing keeping it off the orphan list.
@@ -1170,7 +1171,8 @@ describe('node inventory snapshot', () => {
     // 205 -> 206: add--doc-schemas/references/maintaining.md, the maintainer-only parts of the skill.
     // 206 -> 204: the design plugin's ux-layout-agent and ux-agent fragments.
     // 204 -> 210: the landing plugin node (+1 plugin), add--landing-pages (+1 skill), and 4 preset references (+4 reference).
-    expect(nodes).toHaveLength(210 + agentModeFragments() + shippedScriptsCount);
+    // 210 -> 217: the 7 rare /add-done on-demand chapters under add--doc-schemas/references/add-done-*.md.
+    expect(nodes).toHaveLength(217 + agentModeFragments() + shippedScriptsCount);
     // declares 143 -> 138: a skill is a declaring kind, and the five removed skills each declared.
     // declares 138 -> 142: each of the four design fragments declares (0065B, F2).
     // 144 -> 138: each of the six removed board fragments declared (0075B, F2).

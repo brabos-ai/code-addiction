@@ -86,11 +86,10 @@ function releaseZip() {
   for (const d of ['.claude', '.cursor', '.opencode']) add(`framwork/${d}/commands/add-new.md`, PRISTINE_CMD);
   add('framwork/.cursor/skills/base/SKILL.md', 'base');
   add('framwork/.agents/skills/base/SKILL.md', 'base');
-  add('framwork/.agents/skills/add-new/SKILL.md', BAKED_CMD);
+  add('framwork/.agents/skills/add-new/SKILL.md', PRISTINE_CMD);
   add('framwork/.codex/agents/a.toml', 'a');
   add('framwork/.zcode/agents/a.md', 'a');
   add('framwork/.antigravity/agents/a.md', 'a');
-  add('framwork/.antigravity/skills/add-new/SKILL.md', PRISTINE_CMD);
   add('framwork/.codeadd/injection-points.json', JSON.stringify(SIDECAR));
   add('framwork/.codeadd/fragments/tdd-pipeline/add-new.md', frag('tdd', 'TDD-CONTENT'));
   add('framwork/.codeadd/fragments/qa-pipeline/add-new.md', frag('qa', 'QA-CONTENT'));
@@ -349,12 +348,6 @@ describe('applyDesiredState — v1 injection sidecar', () => {
 describe('applyDesiredState — remove providers (L2.3, L2.7, L2.12)', () => {
   it('L2.3 removes codex without a download, keeping the .agents tree zcode still owns', async () => {
     seed(['claude', 'codex', 'zcode'], { gitignore: true });
-    // codex hosts no commands so it has no real baselines; plant one so the cleanup is observable.
-    fs.mkdirSync(abs('.codeadd/baselines/codex/commands'), { recursive: true });
-    fs.writeFileSync(abs('.codeadd/baselines/codex/commands/x.md'), 'x');
-    const seeded = manifest();
-    seeded.baselineHashes['.codeadd/baselines/codex/commands/x.md'] = 'deadbeef';
-    fs.writeFileSync(abs('.codeadd/manifest.json'), JSON.stringify(seeded, null, 2));
     fs.writeFileSync(abs('.codex/config.toml'), '[mine]\n');
     const before = manifest();
     const baselinesBefore = baselines();
@@ -376,7 +369,7 @@ describe('applyDesiredState — remove providers (L2.3, L2.7, L2.12)', () => {
     expect(fs.existsSync(abs('.agents/skills/base/SKILL.md'))).toBe(true);
     expect(fs.existsSync(abs('.zcode/agents/a.md'))).toBe(true);
     expect(read('.codex/config.toml')).toBe('[mine]\n');
-    const { ['.codeadd/baselines/codex/commands/x.md']: _gone, ...keptBefore } = baselinesBefore;
+    const { ['.codeadd/baselines/codex/commands/add-new.md']: _gone, ...keptBefore } = baselinesBefore;
     expect(baselines()).toEqual(keptBefore);
     expect(read('.gitignore')).not.toContain('.codex/');
     expect(read('.gitignore')).toContain('.zcode/');
@@ -489,46 +482,18 @@ describe('applyDesiredState — removing antigrav from a shared .agents root (L2
     expect(manifest().files).toContain('.agents/skills/base/SKILL.md');
   });
 
-  it('restores baked .agents/skills command skills when removing antigrav from codex+antigrav with agent-mode on', async () => {
+  it('keeps .agents/skills injected without downloading when removing antigrav from codex+antigrav or zcode+antigrav', async () => {
     seed(['codex', 'antigrav'], { features: { 'agent-mode': true } });
     expect(read('.agents/skills/add-new/SKILL.md')).toContain('BOT-INTERACTION');
 
     await applyDesiredState(dir, { providers: ['codex'] }, { force: true });
 
-    expect(mocks.downloadReleaseAsset).toHaveBeenCalledWith('v1.0.0');
-    expect(read('.agents/skills/add-new/SKILL.md')).toBe(BAKED_CMD);
-    expect(read('.agents/skills/add-new/SKILL.md')).not.toContain('BOT-INTERACTION');
-    expect(fs.existsSync(abs('.agents/agents/a.md'))).toBe(false);
-    expect(fs.existsSync(abs('.codeadd/baselines/antigrav'))).toBe(false);
-    expect(manifest().providers).toEqual(['codex']);
-    expect(manifest().files).toContain('.agents/skills/add-new/SKILL.md');
-    expect(manifest().files).not.toContain('.agents/agents/a.md');
-  });
-
-  it('restores baked .agents/skills command skills when removing antigrav from zcode+antigrav with agent-mode on', async () => {
-    seed(['zcode', 'antigrav'], { features: { 'agent-mode': true } });
+    expect(mocks.downloadReleaseAsset).not.toHaveBeenCalled();
     expect(read('.agents/skills/add-new/SKILL.md')).toContain('BOT-INTERACTION');
-
-    await applyDesiredState(dir, { providers: ['zcode'] }, { force: true });
-
-    expect(mocks.downloadReleaseAsset).toHaveBeenCalledWith('v1.0.0');
-    expect(read('.agents/skills/add-new/SKILL.md')).toBe(BAKED_CMD);
-    expect(read('.agents/skills/add-new/SKILL.md')).not.toContain('BOT-INTERACTION');
     expect(fs.existsSync(abs('.agents/agents/a.md'))).toBe(false);
-    expect(fs.existsSync(abs('.zcode/agents/a.md'))).toBe(true);
-    expect(manifest().providers).toEqual(['zcode']);
-  });
-
-  it('restores baked .agents/skills for codex while keeping claude injected when removing antigrav from claude+codex+antigrav', async () => {
-    seed(['claude', 'codex', 'antigrav'], { features: { 'agent-mode': true } });
-
-    await applyDesiredState(dir, { providers: ['claude', 'codex'] }, { force: true });
-
-    expect(read('.agents/skills/add-new/SKILL.md')).toBe(BAKED_CMD);
-    expect(read('.claude/commands/add-new.md')).toContain('BOT-INTERACTION');
-    expect(read('.claude/commands/add-new.md')).toContain('TDD-CONTENT');
-    expect(fs.existsSync(abs('.codeadd/baselines/claude/commands/add-new.md'))).toBe(true);
     expect(fs.existsSync(abs('.codeadd/baselines/antigrav'))).toBe(false);
+    expect(fs.existsSync(abs('.codeadd/baselines/codex/commands/add-new.md'))).toBe(true);
+    expect(manifest().providers).toEqual(['codex']);
   });
 
   it('leaves .agents/skills injected and does not download when removing codex from codex+antigrav', async () => {
@@ -576,24 +541,17 @@ describe('applyDesiredState — features and plugins only (L2.4)', () => {
 describe('applyDesiredState — feature warning on providers without injection (0039B)', () => {
   const notes = () => log.warn.mock.calls.map((c) => String(c[0])).filter((m) => /no feature injection/.test(m));
 
-  it('enabling a feature with codex installed warns once, naming Codex', async () => {
-    seed(['claude', 'codex']);
-    await applyDesiredState(dir, { providers: ['claude', 'codex'], features: { 'agent-mode': true } });
-    expect(notes()).toHaveLength(1);
-    expect(notes()[0]).toContain('Codex (OpenAI)');
+  it('enabling a feature with codex and zcode stays silent because all 6 providers support injection', async () => {
+    seed(['claude', 'codex', 'zcode']);
+    await applyDesiredState(dir, { providers: ['claude', 'codex', 'zcode'], features: { 'agent-mode': true } });
+    expect(notes()).toHaveLength(0);
+    expect(read('.agents/skills/add-new/SKILL.md')).toContain('BOT-INTERACTION');
   });
 
   it('sees the providers added in the same call, staying silent when zcode shares .agents with antigrav', async () => {
     seed(['claude']);
     await applyDesiredState(dir, { providers: ['claude', 'antigrav', 'zcode'], features: { 'agent-mode': true } });
     expect(notes()).toHaveLength(0);
-  });
-
-  it('sees the providers added in the same call, warning ZCode when added without antigrav', async () => {
-    seed(['claude']);
-    await applyDesiredState(dir, { providers: ['claude', 'zcode'], features: { 'agent-mode': true } });
-    expect(notes()).toHaveLength(1);
-    expect(notes()[0]).toContain('ZCode (Z.ai)');
   });
 
   it('stays silent when only claude, cursor and opencode are installed', async () => {

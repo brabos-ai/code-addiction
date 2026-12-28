@@ -207,9 +207,10 @@ export function resolvePlaceholders(text, provider) {
  * installed file path in every selected provider that hosts that resource kind.
  * Commands → providers where `supportsCommandInjection(provider)` holds (via
  * `commandsSubdir` or `commandsPattern`); agents → providers with `agentInjection`
- * and an `agentsSubdir` (currently Claude only). Only existing files are returned.
+ * and an `agentsSubdir` (currently Claude only); references → providers with
+ * `skillsSubdir`. Only existing files are returned.
  * @param {string} cwd
- * @param {{name:string, kind:'command'|'agent'}} resource
+ * @param {{name:string, kind:'command'|'agent'|'reference', owner?:string}} resource
  * @returns {string[]} absolute paths
  */
 export function resolveResourceFiles(cwd, resource) {
@@ -220,7 +221,7 @@ export function resolveResourceFiles(cwd, resource) {
  * Like resolveResourceFiles, with the provider each file belongs to -- which
  * injection needs, because a placeholder resolves differently per provider.
  * @param {string} cwd
- * @param {{name: string, kind: 'command'|'agent'}} resource
+ * @param {{name: string, kind: 'command'|'agent'|'reference', owner?: string}} resource
  * @returns {Array<{file: string, provider: object}>}
  */
 export function resolveResourceTargets(cwd, resource) {
@@ -235,6 +236,12 @@ export function resolveResourceTargets(cwd, resource) {
     return providers
       .filter((p) => p.agentInjection && p.agentsSubdir)
       .map((p) => ({ file: path.join(cwd, agentDest(p), p.agentsSubdir, `${resource.name}.md`), provider: p }))
+      .filter((t) => fs.existsSync(t.file));
+  }
+  if (resource.kind === 'reference') {
+    return providers
+      .filter((p) => p.skillsSubdir)
+      .map((p) => ({ file: path.join(cwd, p.dest, p.skillsSubdir, ...resource.name.split('/')), provider: p }))
       .filter((t) => fs.existsSync(t.file));
   }
   return providers
@@ -330,6 +337,7 @@ export function loadInjectionSidecar(cwd) {
 }
 
 export function baselineRel(providerKey, resource) {
+  if (resource.kind === 'reference') return `${BASELINE_ROOT}/${providerKey}/references/${resource.name}`;
   const kind = resource.kind === 'agent' ? 'agents' : 'commands';
   return `${BASELINE_ROOT}/${providerKey}/${kind}/${resource.name}.md`;
 }
@@ -516,13 +524,14 @@ export function renderInstalledResource(cwd, resource, slots, providerKey) {
 }
 
 function fragmentFile(cwd, member, resource) {
+  const fragName = resource.owner || resource.name;
   if (member.namespace === 'feature') {
-    return path.join(cwd, '.codeadd', 'fragments', member.name, `${resource.name}.md`);
+    return path.join(cwd, '.codeadd', 'fragments', member.name, `${fragName}.md`);
   }
   if (resource.kind === 'agent') {
-    return path.join(cwd, '.codeadd', 'plugins', member.name, 'fragments', 'agents', `${resource.name}.md`);
+    return path.join(cwd, '.codeadd', 'plugins', member.name, 'fragments', 'agents', `${fragName}.md`);
   }
-  return path.join(cwd, '.codeadd', 'plugins', member.name, 'fragments', `${resource.name}.md`);
+  return path.join(cwd, '.codeadd', 'plugins', member.name, 'fragments', `${fragName}.md`);
 }
 
 function memberState(cwd, member, resource, manifest, provider, pluginActive) {

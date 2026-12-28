@@ -166,18 +166,15 @@ describe('antigrav on the native .agents root (L2.1)', () => {
   });
 
   it('supportsCommandInjection and commandRelPath cover all 6 providers (0140F — L2.1)', () => {
-    for (const k of ['claude', 'cursor', 'antigrav', 'opencode']) {
+    for (const k of ['claude', 'codex', 'cursor', 'antigrav', 'opencode', 'zcode']) {
       expect(supportsCommandInjection(PROVIDERS[k]), `${k} should support command injection`).toBe(true);
-    }
-    for (const k of ['codex', 'zcode']) {
-      expect(supportsCommandInjection(PROVIDERS[k]), `${k} should not support command injection`).toBe(false);
     }
     expect(commandRelPath(PROVIDERS.claude, 'add-plan')).toBe('commands/add-plan.md');
     expect(commandRelPath(PROVIDERS.cursor, 'add-plan')).toBe('commands/add-plan.md');
     expect(commandRelPath(PROVIDERS.opencode, 'add-plan')).toBe('commands/add-plan.md');
     expect(commandRelPath(PROVIDERS.antigrav, 'add-plan')).toBe('skills/add-plan/SKILL.md');
-    expect(commandRelPath(PROVIDERS.codex, 'add-plan')).toBeNull();
-    expect(commandRelPath(PROVIDERS.zcode, 'add-plan')).toBeNull();
+    expect(commandRelPath(PROVIDERS.codex, 'add-plan')).toBe('skills/add-plan/SKILL.md');
+    expect(commandRelPath(PROVIDERS.zcode, 'add-plan')).toBe('skills/add-plan/SKILL.md');
   });
 
   // Snapshot of `main` — a change here is a change to another provider's install.
@@ -185,10 +182,10 @@ describe('antigrav on the native .agents root (L2.1)', () => {
     const { antigrav: _a, ...others } = PROVIDERS;
     expect(others).toEqual({
       claude: { label: 'Claude Code', hint: '.claude/commands/', src: 'framwork/.claude', dest: '.claude', commandsSubdir: 'commands', skillsSubdir: 'skills', agentsSubdir: 'agents', agentInjection: true, globalDest: '.claude' },
-      codex: { label: 'Codex (OpenAI)', hint: '.agents/skills/', src: 'framwork/.agents', dest: '.agents', commandsSubdir: null, skillsSubdir: 'skills', agentsSubdir: 'agents', agentsSrc: 'framwork/.codex', agentsDest: '.codex', globalDest: '.agents' },
+      codex: { label: 'Codex (OpenAI)', hint: '.agents/skills/', src: 'framwork/.agents', dest: '.agents', commandsSubdir: null, commandsPattern: 'skills/{name}/SKILL.md', skillsSubdir: 'skills', agentsSubdir: 'agents', agentsSrc: 'framwork/.codex', agentsDest: '.codex', globalDest: '.agents' },
       cursor: { label: 'Cursor', hint: '.cursor/commands/', src: 'framwork/.cursor', dest: '.cursor', commandsSubdir: 'commands', skillsSubdir: 'skills', agentsSubdir: 'agents', globalDest: null },
       opencode: { label: 'OpenCode', hint: '.opencode/commands/', src: 'framwork/.opencode', dest: '.opencode', commandsSubdir: 'commands', skillsSubdir: 'skills', agentsSubdir: 'agents', globalDest: '.config/opencode' },
-      zcode: { label: 'ZCode (Z.ai)', hint: '.agents/skills/', src: 'framwork/.agents', dest: '.agents', commandsSubdir: null, skillsSubdir: 'skills', agentsSubdir: 'agents', agentsSrc: 'framwork/.zcode', agentsDest: '.zcode', globalDest: '.agents' },
+      zcode: { label: 'ZCode (Z.ai)', hint: '.agents/skills/', src: 'framwork/.agents', dest: '.agents', commandsSubdir: null, commandsPattern: 'skills/{name}/SKILL.md', skillsSubdir: 'skills', agentsSubdir: 'agents', agentsSrc: 'framwork/.zcode', agentsDest: '.zcode', globalDest: '.agents' },
     });
   });
 });

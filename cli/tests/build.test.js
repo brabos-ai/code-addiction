@@ -1146,11 +1146,13 @@ describe('assertNoLintableSources', () => {
   // -------------------------------------------------------------------------
 
   describe('provider-map antigrav command-skill split', () => {
-    it('enables feature injection for antigrav via commandsDir while keeping codex and zcode uninjected', () => {
+    it('enables feature injection for all 6 providers without antigrav commandsDir or baked codex/zcode', () => {
       const map = readMap();
+      for (const key of ['claude', 'codex', 'antigrav', 'opencode', 'cursor', 'zcode']) {
+        expect(map.providers[key].featureInjection, key).toBeUndefined();
+      }
       const antigrav = map.providers.antigrav;
-      expect(antigrav.featureInjection).toBeUndefined();
-      expect(antigrav.commandsDir).toBe('framwork/.antigravity');
+      expect(antigrav.commandsDir).toBeUndefined();
       expect(antigrav.dir).toBe('framwork/.agents');
       expect(antigrav.agentsDir).toBe('framwork/.antigravity');
       expect(antigrav.commands).toBe('skills/{name}/SKILL.md');
@@ -1158,36 +1160,30 @@ describe('assertNoLintableSources', () => {
       expect(antigrav.agents).toBe('agents/{name}.md');
       expect(antigrav.links).toContain('https://antigravity.google/docs/cli/headless/');
       expect(antigrav.links).toContain('https://antigravity.google/docs/cli/reference/');
-      expect(map.providers.codex.featureInjection).toBe(false);
-      expect(map.providers.zcode.featureInjection).toBe(false);
     });
 
-    it('emits 15 unbaked command-skills to framwork/.antigravity/skills while keeping framwork/.agents baked', () => {
+    it('emits 15 unbaked command-skills to framwork/.agents/skills and keeps antigrav agents separate', () => {
       const root = path.resolve(import.meta.dirname, '..', '..');
       const map = readMap();
       const cmdNames = Object.keys(map.commands);
       expect(cmdNames).toHaveLength(15);
 
-      const agSkillsDir = path.join(root, 'framwork', '.antigravity', 'skills');
-      expect(fs.existsSync(agSkillsDir), 'framwork/.antigravity/skills/ must exist').toBe(true);
+      const agentsSkillsDir = path.join(root, 'framwork', '.agents', 'skills');
+      expect(fs.existsSync(agentsSkillsDir), 'framwork/.agents/skills/ must exist').toBe(true);
+      expect(fs.existsSync(path.join(root, 'framwork', '.antigravity', 'skills'))).toBe(false);
 
       for (const cmd of cmdNames) {
-        const agFile = path.join(agSkillsDir, cmd, 'SKILL.md');
-        expect(fs.existsSync(agFile), `missing ${agFile}`).toBe(true);
-        const agContent = fs.readFileSync(agFile, 'utf8');
-        expect(agContent).toMatch(new RegExp(`^---\\nname: ${cmd}\\ndescription: .+\\n---\\n`));
-        expect(agContent).not.toContain('.antigravity/skills/');
-        expect(agContent).not.toContain('<!-- slot:');
-
-        const agentsFile = path.join(root, 'framwork', '.agents', 'skills', cmd, 'SKILL.md');
-        expect(fs.existsSync(agentsFile), `missing ${agentsFile}`).toBe(true);
+        const file = path.join(agentsSkillsDir, cmd, 'SKILL.md');
+        expect(fs.existsSync(file), `missing ${file}`).toBe(true);
+        const content = fs.readFileSync(file, 'utf8');
+        expect(content).toMatch(new RegExp(`^---\\nname: ${cmd}\\ndescription: .+\\n---\\n`));
+        expect(content).not.toContain('<!-- slot:');
       }
 
-      // Spot-check agent-mode command: unbaked in .antigravity, baked in .agents
-      const agPlan = fs.readFileSync(path.join(agSkillsDir, 'add-plan', 'SKILL.md'), 'utf8');
-      const agentsPlan = fs.readFileSync(path.join(root, 'framwork', '.agents', 'skills', 'add-plan', 'SKILL.md'), 'utf8');
-      expect(agPlan).toContain('.agents/skills/');
-      expect(agPlan.length).toBeLessThan(agentsPlan.length);
+      // Spot-check agent-mode command: unbaked in .agents (no interaction fallback)
+      const agentsPlan = fs.readFileSync(path.join(agentsSkillsDir, 'add-plan', 'SKILL.md'), 'utf8');
+      expect(agentsPlan).toContain('.agents/skills/');
+      expect(agentsPlan).not.toContain('Ask one question at a time');
 
       // Antigravity agents keep name + description only (model omitted -> inherit)
       const agAgentsDir = path.join(root, 'framwork', '.antigravity', 'agents');

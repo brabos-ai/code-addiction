@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { withChapters } from './helpers/with-chapters.js';
 
 /**
  * Plan 2026-09-12T104012 — F17 and F18, the brownfield migration.
@@ -324,10 +325,10 @@ describe('F18 — L4.1 what the graph says after the harvest', () => {
 // ---------------------------------------------------------------------------
 
 describe('F19 — /add-done keeps the format from decaying', () => {
-  const DONE = fs.readFileSync(
+  const DONE = withChapters(fs.readFileSync(
     path.join(ROOT, 'framwork', '.codeadd', 'commands', 'add-done.md'),
     'utf8',
-  );
+  ));
 
   const gate = () => DONE.slice(DONE.indexOf('### STEP add-done.validate-knowledge-record'), DONE.indexOf('## STEP add-done.promote-qa'));
 
@@ -405,10 +406,10 @@ describe('F18 — the report reaches the driver, not just the return value', () 
 });
 
 describe('F19 — 6.7.1 asks for what the action actually returns', () => {
-  const DONE = fs.readFileSync(
+  const DONE = withChapters(fs.readFileSync(
     path.join(ROOT, 'framwork', '.codeadd', 'commands', 'add-done.md'),
     'utf8',
-  );
+  ));
 
   it('reindex reports a COUNT, so the step calls stats for the list', async () => {
     const { actions } = await import('../../mcp/engine.mjs');
