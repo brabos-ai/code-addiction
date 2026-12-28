@@ -24,6 +24,7 @@ description: "Use when a command dispatches a reviewer or a cold reader over a d
 - mention: qa-evidence.cjs
 - script: review-package.cjs
 - script: build-ledger.cjs
+- script: feature-skills.cjs
 -->
 
 <!--
@@ -126,10 +127,7 @@ block on. No command may report a blocked state on a readback alone.
 
 ## What a Surviving Pass Costs
 
-**Three of these rules already have an owner, and this skill names it rather than
-carrying a copy.** `{{skill:add--subagent-driven-development/SKILL.md}}` owns the fix
-loop, the scoped re-review and the breaker — this file’s own When NOT to Use
-already says so. Read them there:
+**Owned by `{{skill:add--subagent-driven-development/SKILL.md}}`** (not copied here):
 
 | Rule | Owner |
 |---|---|
@@ -170,7 +168,7 @@ writes is the one `converge-gates.cjs` reads when no newer review exists.
 
    Exit 2 means an empty range: nothing was built, so there is nothing to review. Record
    `Final review: passed (after review-NNN)` and its `Final review head: <sha>` line, and stop here.
-2. **DISPATCH AGENT: `@reviewer-agent`** [read-only] with `MODE: feature`, the package path and the
+2. **DISPATCH AGENT: `@reviewer-agent`** [read-only] (first prompt line: run Domain Skills Bootstrap first) — start prompt with `Run Domain Skills Bootstrap first: node .codeadd/scripts/feature-skills.cjs --inline "<feature docs dir>"` (fill dir + `SFxx` on epic), never waive — with `MODE: feature`, the package path and the
    unit's `about.md` / `plan.md` paths. **In the same parallel batch**, and only when the package
    touches a sensitive area — authentication, payment, file upload, input handling or validation,
    session or token paths, the trigger `/add-review` STEP add-review.scope names — dispatch a second
@@ -258,8 +256,7 @@ Apply it and continue.
 no newer review exists. The `Final review head:` line beside it is read by `/add-review` alone.
 `qa-evidence.cjs` promotes immutable run snapshots keyed to their report numbers,
 and `converge-gates.cjs` reads the review's `| **Overall** |` row and its
-`> **QA baseline:**` line. Neither is a stored opinion a human must find; both
-are inputs to a script that produces the same answer from the same bytes.
+`> **QA baseline:**` line. Both are deterministic script inputs.
 
 ```
 IF A READER'S OUTPUT WOULD REACH DISK:

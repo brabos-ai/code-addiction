@@ -39,6 +39,7 @@
 - command: /add-review
 - command: /add-wiki
 - script: docs-branch.cjs
+- script: feature-skills.cjs
 - script: interface-check.cjs
 - script: status.cjs
 -->
@@ -227,7 +228,7 @@ into `plan.md` verbatim. An `about.md` with no `## Objective` is a legacy docume
 
 **Provenance source:** the `about.md` read in this step is the provenance source for STEP add-plan.ux-design. Record its exact path (`${SF_DIR}/about.md` when HAS_EPIC=true, else `${FEATURE_DIR}/about.md`) as `${ABOUT_PATH}` — STEP add-plan.gate-evaluate-any and STEP add-plan.ux-consolidate hash those same bytes.
 
-**Domain Skills (`FEATURE_SKILLS`):** parse any `- Skills:` lines from `about.md` into `${FEATURE_SKILLS}` (else `none`). Locate each `<name>/SKILL.md` in the provider skills directory (`.claude/skills/`, `.agents/skills/`, `.cursor/skills/`, `.opencode/skills/`, or global equivalents) and load it with any named reference/preset. If absent, print `Note: domain skill <name> listed in about.md is not installed — continuing without it` and proceed.
+**Domain Skills (`FEATURE_SKILLS`):** run `node .codeadd/scripts/feature-skills.cjs "${ABOUT_PATH}"` for `- Skills:` lines. Print any `SKILL_NOTICE=` line verbatim and continue. ⛔ BEFORE any dispatch, call `Read` on every `READ_FIRST=` path (never delegate it). Copy `[prompt]` as `${FEATURE_SKILLS}` and `[audit]` as `${FEATURE_SKILLS_AUDIT}` (`(no domain skills)` → `none`).
 
 ---
 
@@ -327,7 +328,7 @@ BACKEND_SELECTED  = true|false
 
 **`design.md` resolution (for every consumer, including the skip path):** resolve it per the `feature-design` **Location** rule in `{{skill:add--doc-schemas/references/schemas/feature-design.md}}` (SF-level first, feature-level fallback).
 
-**Domain skills in UX:** when `${FEATURE_SKILLS}` is not `none`, pass `${FEATURE_SKILLS}` (resolved paths + options) to `@ux-flow-agent`, `@ux-layout-agent`, and `@ux-agent`; in `STEP add-plan.ux-consolidate`, if a loaded skill defines a dedicated block for `design.md`, consolidate it per `feature-design`.
+**Domain skills in UX:** if not `none`, copy verbatim `${FEATURE_SKILLS}` to `@ux-flow-agent`/`@ux-layout-agent` and `${FEATURE_SKILLS_AUDIT}` to `@ux-agent` critique; in `STEP add-plan.ux-consolidate`, include `SKILL_DESIGN_BLOCK` and critique outcome per `feature-design`.
 
 #### STEP add-plan.gate-evaluate-any Gate (evaluate BEFORE any dispatch)
 
@@ -357,7 +358,7 @@ sha256sum "${ABOUT_PATH}" | cut -d' ' -f1     # macOS: shasum -a 256 "${ABOUT_PA
 #### STEP add-plan.dispatch-ux-flow DISPATCH @ux-flow-agent (flow & interaction)
 
 - **Output (temps):** `${SCOPE_DIR}/design-context.md` + `${SCOPE_DIR}/design-flow.md`
-- **Prompt:** name the agent's role for feature `${FEATURE_ID}${SF_SUFFIX}`, then pass ONLY: target directory `${SCOPE_DIR}` (exact — never invent a path), the two output paths above, the inputs `${ABOUT_PATH}` + `${FEATURE_DIR}/discovery.md`, `HAS_FOUNDATIONS=${HAS_FOUNDATIONS}` (if true it reads `.codeadd/docs/design-system.md` and prefers its tokens), and `${FEATURE_SKILLS}` when not `none`. Instruct it to follow its own agent definition — do NOT restate the method here — and to report `frontend_false` and STOP without writing, if the project has no frontend at all.
+- **Prompt:** name the agent's role for feature `${FEATURE_ID}${SF_SUFFIX}`, then pass ONLY: target directory `${SCOPE_DIR}` (exact — never invent a path), the two output paths above, the inputs `${ABOUT_PATH}` + `${FEATURE_DIR}/discovery.md`, `HAS_FOUNDATIONS=${HAS_FOUNDATIONS}` (if true it reads `.codeadd/docs/design-system.md` and prefers its tokens), and verbatim `${FEATURE_SKILLS}` when not `none`. Instruct it to follow its own agent definition — do NOT restate the method here — and to report `frontend_false` and STOP without writing, if the project has no frontend at all.
 <!-- slot:design.flow-prompt fallback="fallbacks/empty.md" -->
 <!-- plugin:design:flow-prompt -->
 <!-- /plugin:design:flow-prompt -->
@@ -368,13 +369,13 @@ sha256sum "${ABOUT_PATH}" | cut -d' ' -f1     # macOS: shasum -a 256 "${ABOUT_PA
 #### STEP add-plan.dispatch-ux-layout DISPATCH @ux-layout-agent (layout & components)
 
 - **Output (temp):** `${SCOPE_DIR}/design-layout.md`
-- **Prompt:** name the agent's role for feature `${FEATURE_ID}${SF_SUFFIX}`, then pass ONLY: target directory `${SCOPE_DIR}`, the MANDATORY inputs `${SCOPE_DIR}/design-flow.md` + `${SCOPE_DIR}/design-context.md` (read FIRST), the fallback context `${ABOUT_PATH}` / `${FEATURE_DIR}/discovery.md`, `${FEATURE_SKILLS}` when not `none`, and the output path above. Instruct it to follow its own agent definition — the layout method lives there, not here.
+- **Prompt:** name the agent's role for feature `${FEATURE_ID}${SF_SUFFIX}`, then pass ONLY: target directory `${SCOPE_DIR}`, the MANDATORY inputs `${SCOPE_DIR}/design-flow.md` + `${SCOPE_DIR}/design-context.md` (read FIRST), the fallback context `${ABOUT_PATH}` / `${FEATURE_DIR}/discovery.md`, verbatim `${FEATURE_SKILLS}` when not `none`, and the output path above. Instruct it to follow its own agent definition — the layout method lives there, not here.
 - **Soft-degrade:** if `@ux-layout-agent` is not available in this engine, dispatch a generic subagent with this same directive + the `add--ux-design` skill.
 
 #### STEP add-plan.dispatch-ux-agent DISPATCH @ux-agent (critique mode — adversarial, ONE bounded pass)
 
 - **Output (temp):** `${SCOPE_DIR}/design-review.md`
-- **Prompt:** name the agent's role for feature `${FEATURE_ID}${SF_SUFFIX}` and state **CRITIQUE MODE — read-only**, then pass ONLY: target directory `${SCOPE_DIR}`, the inputs `design-flow.md` / `design-layout.md` / `design-context.md` at that directory, `${FEATURE_SKILLS}` when not `none`, and the output path above. The rubric, the per-defect shape, the severity scale and the empty-critique rule are its agent definition's — do NOT restate them. State that it NEVER edits `design-flow.md`, `design-layout.md`, or `design.md`: it reports, the coordinator decides.
+- **Prompt:** name the agent's role for feature `${FEATURE_ID}${SF_SUFFIX}` and state **CRITIQUE MODE — read-only**, then pass ONLY: target directory `${SCOPE_DIR}`, the inputs `design-flow.md` / `design-layout.md` / `design-context.md` at that directory, verbatim `${FEATURE_SKILLS_AUDIT}` when not `none`, and the output path above. The rubric, the per-defect shape, the severity scale and the empty-critique rule are its agent definition's — do NOT restate them. State that it NEVER edits `design-flow.md`, `design-layout.md`, or `design.md`: it reports, the coordinator decides.
 - **Soft-degrade:** if `@ux-agent` is not available in this engine, dispatch a generic subagent with this same directive + the `add--ux-design` skill (the rubric is `{{skill:add--ux-design/critique-rubric.md}}`).
 
 #### STEP add-plan.ux-consolidate Coordinator Consolidation → `design.md`
@@ -388,7 +389,7 @@ Execute the **Consolidation contract** for schema `feature-design` in `{{skill:a
 
 #### STEP add-plan.validation-gate-feature Validation Gate (`feature-design`)
 
-Execute the validation gate from `{{skill:add--doc-schemas/SKILL.md}}` for schema `feature-design` against the `design.md` you just wrote. ⛔ DO NOT skip. Require `PASS` before 7.1.6.
+Execute the validation gate from `{{skill:add--doc-schemas/SKILL.md}}` for schema `feature-design` against the `design.md` you just wrote, and run `node .codeadd/scripts/feature-skills.cjs --check design "${SCOPE_DIR}"` BEFORE deleting temps. ⛔ DO NOT skip. Require `PASS` and exit 0 before 7.1.6.
 
 #### STEP add-plan.cleanup-temporary-files Cleanup Temporary Files
 

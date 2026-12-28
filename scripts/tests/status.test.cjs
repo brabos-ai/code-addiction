@@ -958,3 +958,211 @@ test('status#080 SETUP_QA: a key held only in the gitignored local file is not Q
   assert.equal(res.status, 0);
   has(res, 'SETUP_QA:absent');
 });
+
+// ─── Domain Skills handoff ──────────────────────────────────────────
+
+const SAMPLE_SKILL_MD = [
+  '---',
+  'name: sample-domain',
+  'description: Sample generic domain skill',
+  '---',
+  '',
+  '# Sample Domain Skill',
+  '',
+  '## Review & Audit Rubric',
+  '',
+  '1. **Clarity:** Clear value prop.',
+  '2. **Fidelity:** Matches preset.',
+].join('\n');
+
+function writeDomainSkill(baseDir, name = 'sample-domain', preset = 'launch-kit') {
+  h.write(path.join(baseDir, '.claude', 'skills', name, 'SKILL.md'), SAMPLE_SKILL_MD);
+  if (preset) {
+    h.write(
+      path.join(baseDir, '.claude', 'skills', name, 'references', 'presets', `${preset}.md`),
+      `# Preset ${preset}\n`,
+    );
+  }
+}
+
+test('status#081 feature branch with installed skill + preset puts inlined bodies + END marker at top and key lines at bottom', (t) => {
+  const r = repo(t);
+  withDocsRoot(r);
+  const featRel = featurePath('0042F-landing');
+  writeIn(
+    r,
+    path.join(featRel, 'about.md'),
+    '---\nid: 0042F\nbranch: feature/0042F-landing\n---\n\n- Skills: `sample-domain` (preset: `launch-kit`)\n',
+  );
+  writeDomainSkill(r.repo, 'sample-domain', 'launch-kit');
+  onBranch(r, 'feature/0042F-landing');
+
+  const expectedMeta = h.runScript('feature-skills', [path.join(featRel, 'about.md')], { cwd: r.repo });
+  assert.equal(expectedMeta.status, 0, expectedMeta.output);
+
+  const skillLines = SAMPLE_SKILL_MD.split('\n').length;
+  const res = status(r);
+  assert.equal(res.status, 0, res.output);
+  const expectedTop = [
+    'READ_FIRST=.claude/skills/sample-domain/SKILL.md',
+    'READ_FIRST=.claude/skills/sample-domain/references/presets/launch-kit.md',
+    '=== .claude/skills/sample-domain/SKILL.md ===',
+    SAMPLE_SKILL_MD,
+    `=== END .claude/skills/sample-domain/SKILL.md (${skillLines} lines) ===`,
+    '=== .claude/skills/sample-domain/references/presets/launch-kit.md ===',
+    '# Preset launch-kit',
+    '=== END .claude/skills/sample-domain/references/presets/launch-kit.md (1 lines) ===',
+    '=== END DOMAIN SKILLS (2 files) ===',
+    'BRANCH:',
+  ].join('\n');
+  assert.ok(res.stdout.startsWith(expectedTop), `expected status stdout to start with:\n${expectedTop}\n--- got ---\n${res.stdout}`);
+  assert.ok(res.stdout.endsWith(expectedMeta.stdout), `expected status stdout to end with:\n${expectedMeta.stdout}\n--- got ---\n${res.stdout}`);
+  assert.ok(res.stdout.indexOf('=== END DOMAIN SKILLS (2 files) ===') < res.stdout.indexOf('BRANCH:'));
+  assert.ok(res.stdout.indexOf('=== END DOMAIN SKILLS (2 files) ===') < res.stdout.indexOf('FEATURE_SKILLS='));
+  has(res, 'FEATURE_SKILLS=sample-domain(preset:launch-kit)\n');
+  has(res, 'READ_FIRST=.claude/skills/sample-domain/SKILL.md\n');
+  has(res, 'READ_FIRST=.claude/skills/sample-domain/references/presets/launch-kit.md\n');
+  has(res, '[prompt]\nDOMAIN_SKILL=sample-domain (preset: launch-kit) | Read first:');
+  has(res, '[audit]\nDOMAIN_SKILL=sample-domain (preset: launch-kit) | Read first:');
+});
+
+test('status#082 main branch with single pending feature puts inlined bodies + END marker at top and key lines at bottom', (t) => {
+  const r = repo(t);
+  withDocsRoot(r);
+  const featRel = featurePath('0042F-landing');
+  writeIn(
+    r,
+    path.join(featRel, 'about.md'),
+    '---\nid: 0042F\nbranch: feature/0042F-landing\n---\n\n- Skills: `sample-domain` (preset: `launch-kit`)\n',
+  );
+  writeDomainSkill(r.repo, 'sample-domain', 'launch-kit');
+
+  const expectedMeta = h.runScript('feature-skills', [path.join(featRel, 'about.md')], { cwd: r.repo });
+  assert.equal(expectedMeta.status, 0, expectedMeta.output);
+
+  const res = status(r);
+  assert.equal(res.status, 0, res.output);
+  assert.ok(res.stdout.startsWith('READ_FIRST=.claude/skills/sample-domain/SKILL.md\n'));
+  has(res, '=== END DOMAIN SKILLS (2 files) ===\nBRANCH:');
+  has(res, 'PENDING:0042F-landing PHASE:documented');
+  assert.ok(res.stdout.endsWith(expectedMeta.stdout), `expected status stdout to end with:\n${expectedMeta.stdout}\n--- got ---\n${res.stdout}`);
+  has(res, SAMPLE_SKILL_MD);
+  has(res, '# Preset launch-kit\n');
+});
+
+test('status#083 main branch with multiple pending features does not guess FEATURE_SKILLS', (t) => {
+  const r = repo(t);
+  withDocsRoot(r);
+  writeIn(
+    r,
+    featurePath('0041F-one', 'about.md'),
+    '---\nid: 0041F\n---\n\n- Skills: `sample-domain` (preset: `launch-kit`)\n',
+  );
+  writeIn(
+    r,
+    featurePath('0042F-two', 'about.md'),
+    '---\nid: 0042F\n---\n\n# Plain feature\n',
+  );
+  writeDomainSkill(r.repo, 'sample-domain', 'launch-kit');
+
+  const res = status(r);
+  assert.equal(res.status, 0, res.output);
+  hasNot(res, 'FEATURE_SKILLS=');
+  hasNot(res, 'READ_FIRST=');
+});
+
+test('status#084 feature without Skills or with Skills: none stays byte-identical to plain feature', (t) => {
+  const buildFixture = (aboutBody, onFeatureBranch) => {
+    const r = repo(t);
+    withDocsRoot(r);
+    writeIn(r, featurePath('0042F-plain', 'about.md'), aboutBody);
+    if (onFeatureBranch) onBranch(r, 'feature/0042F-plain');
+    return status(r);
+  };
+
+  const baseBranch = buildFixture('---\nid: 0042F\nbranch: feature/0042F-plain\n---\n\n# About\n', true);
+  const noneBranch = buildFixture('---\nid: 0042F\nbranch: feature/0042F-plain\n---\n\n- Skills: none\n', true);
+  assert.equal(baseBranch.status, 0);
+  assert.equal(noneBranch.status, 0);
+  assert.equal(noneBranch.stdout, baseBranch.stdout);
+  hasNot(baseBranch, 'FEATURE_SKILLS=');
+  hasNot(baseBranch, 'SKILL_NOTICE=');
+  hasNot(baseBranch, '=== ');
+  hasNot(baseBranch, '=== END DOMAIN SKILLS ===');
+  assert.ok(baseBranch.stdout.startsWith('BRANCH:'));
+
+  const baseMain = buildFixture('---\nid: 0042F\nbranch: feature/0042F-plain\n---\n\n# About\n', false);
+  const noneMain = buildFixture('---\nid: 0042F\nbranch: feature/0042F-plain\n---\n\n- Skills: none\n', false);
+  assert.equal(baseMain.stdout, noneMain.stdout);
+  hasNot(baseMain, 'FEATURE_SKILLS=');
+  hasNot(baseMain, '=== ');
+  hasNot(baseMain, '=== END DOMAIN SKILLS ===');
+  assert.ok(baseMain.stdout.startsWith('BRANCH:'));
+});
+
+test('status#085 declared but uninstalled skill prints SKILL_NOTICE and exits 0', (t) => {
+  const r = repo(t);
+  withDocsRoot(r);
+  writeIn(
+    r,
+    featurePath('0042F-auth', 'about.md'),
+    '---\nid: 0042F\nbranch: feature/0042F-auth\n---\n\n- Skills: `missing-domain` (preset: `foo`)\n',
+  );
+  onBranch(r, 'feature/0042F-auth');
+  const res = status(r);
+  assert.equal(res.status, 0, res.output);
+  has(res, 'SKILL_NOTICE=Note: domain skill missing-domain listed in about.md is not installed — continuing without it');
+  hasNot(res, 'FEATURE_SKILLS=');
+  hasNot(res, '=== ');
+  hasNot(res, '=== END DOMAIN SKILLS ===');
+  assert.ok(res.stdout.startsWith('BRANCH:'));
+});
+
+test('status#086 epic resolves skills from active subfeature when epic about.md omits Skills', (t) => {
+  const r = repo(t);
+  withDocsRoot(r);
+  const featRel = featurePath('0042F-epic');
+  writeIn(r, path.join(featRel, 'about.md'), '---\nid: 0042F\nbranch: feature/0042F-epic\n---\n# Epic\n');
+  writeIn(
+    r,
+    path.join(featRel, 'epic.md'),
+    ['# Epic', '', '| SF | Title | Status |', '|---|---|---|', '| SF01 | Done | done |', '| SF02 | Active | in_progress |'].join('\n'),
+  );
+  writeIn(r, path.join(featRel, 'subfeatures', 'SF01-done', 'about.md'), '- Skills: `old-skill`\n');
+  writeIn(r, path.join(featRel, 'subfeatures', 'SF02-active', 'about.md'), '- Skills: `sample-domain` (preset: `launch-kit`)\n');
+  writeDomainSkill(r.repo, 'old-skill', null);
+  writeDomainSkill(r.repo, 'sample-domain', 'launch-kit');
+  onBranch(r, 'feature/0042F-epic');
+
+  const res = status(r);
+  assert.equal(res.status, 0, res.output);
+  has(res, 'FEATURE_SKILLS=sample-domain(preset:launch-kit)\n');
+  hasNot(res, 'old-skill');
+});
+
+test('status#087 two-skill fixture exceeding 20000 bytes prints READ_FIRST + INLINE=skipped (size) at top without bodies', (t) => {
+  const r = repo(t);
+  withDocsRoot(r);
+  const featRel = featurePath('0042F-big');
+  writeIn(
+    r,
+    path.join(featRel, 'about.md'),
+    '---\nid: 0042F\nbranch: feature/0042F-big\n---\n\n- Skills: `skill-one`, `skill-two`\n',
+  );
+  const filler = `${'y'.repeat(200)}\n`.repeat(60);
+  h.write(path.join(r.repo, '.claude', 'skills', 'skill-one', 'SKILL.md'), `# Skill One\n${filler}`);
+  h.write(path.join(r.repo, '.claude', 'skills', 'skill-two', 'SKILL.md'), `# Skill Two\n${filler}`);
+  onBranch(r, 'feature/0042F-big');
+
+  const res = status(r);
+  assert.equal(res.status, 0, res.output);
+  const expectedTop = [
+    'READ_FIRST=.claude/skills/skill-one/SKILL.md',
+    'READ_FIRST=.claude/skills/skill-two/SKILL.md',
+    'INLINE=skipped (size): Read every READ_FIRST= path in full before dispatching.',
+    'BRANCH:',
+  ].join('\n');
+  assert.ok(res.stdout.startsWith(expectedTop), res.stdout);
+  hasNot(res, '=== .claude/skills/skill-one/SKILL.md ===');
+  hasNot(res, '=== END DOMAIN SKILLS');
+});
