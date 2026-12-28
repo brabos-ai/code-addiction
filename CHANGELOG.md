@@ -6,8 +6,13 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+## [1.16.1] - 2026-12-28
+
+### Changed
+- **`/add-done` context diet, slice 1 (#216):** the 7 rare or off-route chapters (`ask-route`, `epic-validation`, `hotfix-receipt`, `pr-route`, `promote-qa`, `recovery-route`, `resume-route`) are now loaded on demand, while the 3 chapters the common local route always runs (`changelog`, `delivery-index`, `local-merge`) stay inline. `/add-done` start size drops 46.2% (99,558 B to 53,542 B), `/add-done` cache reads and cost go down, and benchmark acceptance stays 5/5.
+
 ### Fixed
-- **Generic `- Skills:` handoff (`feature-skills.cjs`):** `/add-plan`, `/add-build`, and `/add-review` now resolve `- Skills:` paths and presets via script, read `SKILL.md` and presets in the main thread before dispatching, pass `FEATURE_SKILLS_AUDIT` to `@ux-agent` critique and reviewers, and enforce rubric/block evidence in `doc-gate.cjs` and `--check`.
+- **Domain skills handoff to the main thread and dispatched agents (#217):** `/add-plan`, `/add-build`, and `/add-review` resolve `- Skills:` paths and presets through `feature-skills.cjs` (`--inline`), so the main thread and every dispatched agent receive the full `SKILL.md` and preset content. Failed bootstrap paths are recovered automatically, inline truncation is detected, `doc-gate.cjs` and `--check` verify rubric and block evidence, and audit rubric findings are routed in `/add-review`. Behavior is identical across all 6 providers, and output for features without `- Skills:` stays byte-identical to v1.16.0.
 
 ## [1.16.0] - 2026-12-27
 
